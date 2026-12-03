@@ -90,18 +90,21 @@ if (book) {
       scrollTrigger: { trigger: section, start: "top top", end: "bottom bottom", scrub: 0.6, invalidateOnRefresh: true },
     });
     const TURN = 1, OPEN_FOR = 2.2;
-    const turn = (leaf, at, slide) => { // turn a leaf over the spine onto the left, sliding the book by `slide`
+    const turn = (leaf, at, from, slide) => { // turn a leaf over the spine onto the left, sliding the book by `slide`
       const [out, inn] = shades(leaf);
-      tl.to(leaf, { rotationY: -180, duration: TURN, ease: "power1.inOut" }, at)
-        .to(book, { x: slide, duration: TURN, ease: "power1.inOut" }, at)
+      // fromTo with explicit starts throughout: this timeline re-measures on refresh (for half()), and a plain .to
+      // would re-record its start from wherever the book happens to be at that moment
+      tl.fromTo(leaf, { rotationY: 0 }, { rotationY: -180, duration: TURN, ease: "power1.inOut", immediateRender: false }, at)
+        .fromTo(book, { x: from }, { x: slide, duration: TURN, ease: "power1.inOut", immediateRender: false }, at)
         .fromTo(out, { opacity: 0 }, { opacity: 0.6, duration: TURN / 2, ease: "power1.in" }, at)
         .fromTo(inn, { opacity: 0.6 }, { opacity: 0, duration: TURN / 2, ease: "power1.out", immediateRender: false }, `${at}+=${TURN / 2}`);
     };
     tl.fromTo(book, { x: () => -half(), rotation: TILT }, { x: () => -half(), rotation: TILT, duration: 0.45 }) // closed, front cover centred
       .addLabel("open");
-    turn(front, "open", 0);
-    tl.addLabel("close", `+=${OPEN_FOR}`).set(back, { zIndex: 3 }, "close"); // the right page turns over on top
-    turn(back, "close", () => half());
+    turn(front, "open", () => -half(), 0);
+    tl.addLabel("close", `+=${OPEN_FOR}`)
+      .fromTo(back, { zIndex: 1 }, { zIndex: 3, duration: 0.001, immediateRender: false }, "close"); // the right page turns over on top
+    turn(back, "close", 0, () => half());
     tl.to({}, { duration: 0.45 }); // a beat on the closed back cover
 
     // ---- anime.js: the stickers slap onto the pages as the cover opens (and peel off if you scroll back) ----

@@ -57,7 +57,9 @@
           trigger: stage, start: "top top",
           end: () => `+=${innerHeight * (marks.length * 0.7 + 0.4)}`,
           pin: true, scrub: 0.6, // the line trails the scroll a touch, so drawing and retracting both glide
-          invalidateOnRefresh: true,
+          // no invalidateOnRefresh: none of the tweens depend on layout, and re-recording their start values on a
+          // refresh (fonts, the loader, a reload partway down) could capture "every chapter shown" as the start,
+          // which then stacked all six chapters on screen when scrolling back up
         },
       });
       // draw the line (stroke-dashoffset from full to none) and keep the glowing tip on its end
