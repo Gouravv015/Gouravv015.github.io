@@ -49,7 +49,7 @@ const ROW_TILT = [-0.14, -0.1, -0.05, 0, 0.05, 0.09], ROW_LIFT = [0.07, 0.05, 0.
 const KIND = {
   a: { side: 0x242428, top: ["#2e2e33", "#222226"], text: "#ebe7df" },
   m: { side: 0x3b3b41, top: ["#4a4a51", "#3c3c42"], text: "#ebe7df" },
-  x: { side: 0xa8353a, top: ["#ea5a5f", "#d6444a"], text: "#fbf3ef" },
+  x: { side: 0x92292d, top: ["#d4454a", "#bd3439"], text: "#fbf3ef" },
 };
 
 const canvas = document.getElementById("keyboard");
@@ -140,7 +140,7 @@ for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
   board.add(s);
 }
 // red underglow under the front edge
-const glow = new THREE.Mesh(new THREE.BoxGeometry(W - 0.6, 0.05, 0.05), new THREE.MeshBasicMaterial({ color: 0xe5484d }));
+const glow = new THREE.Mesh(new THREE.BoxGeometry(W - 0.6, 0.05, 0.05), new THREE.MeshBasicMaterial({ color: 0xc9373c }));
 glow.position.set(0, -0.58, D / 2 - 0.12);
 board.add(glow);
 // engraved name badge on the front wall
@@ -148,7 +148,7 @@ board.add(glow);
   const c = document.createElement("canvas");
   c.width = 1024; c.height = 64;
   const x = c.getContext("2d");
-  x.fillStyle = "rgba(229,72,77,.8)";
+  x.fillStyle = "rgba(201,55,60,.8)";
   x.font = "600 40px 'JetBrains Mono', monospace";
   x.textBaseline = "middle";
   x.fillText("AKHIL.SAURABH  //  75%", 8, 34);
@@ -246,7 +246,7 @@ LAYOUT.forEach((row, r) => {
       const knob = new THREE.Group();
       const body = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.42, 0.46, 48), new THREE.MeshStandardMaterial({ color: 0xb9b9c0, metalness: 1, roughness: 0.3 })));
       const ridges = new THREE.Mesh(new THREE.CylinderGeometry(0.425, 0.445, 0.3, 48, 1, true), new THREE.MeshStandardMaterial({ color: 0x8a8a92, metalness: 1, roughness: 0.55, wireframe: true }));
-      const dot = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 0.18), new THREE.MeshBasicMaterial({ color: 0xe5484d }));
+      const dot = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 0.18), new THREE.MeshBasicMaterial({ color: 0xc9373c }));
       dot.position.set(0, 0.235, -0.22);
       knob.add(body, ridges, dot);
       knob.position.set(cx, 0.3, z);
@@ -266,7 +266,7 @@ LAYOUT.forEach((row, r) => {
     g.add(cap);
     housings.push([cx, z]);
     // backlight: red light that leaks out around the cap when it's pressed
-    const glowMat = new THREE.MeshBasicMaterial({ color: 0xe5484d, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xc9373c, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
     const glowPlane = new THREE.Mesh(new THREE.PlaneGeometry(key.w * U + 0.05, U + 0.05).rotateX(-Math.PI / 2), glowMat);
     glowPlane.position.set(cx, 0.03, z);
     board.add(glowPlane);
