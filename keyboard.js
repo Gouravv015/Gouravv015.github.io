@@ -204,11 +204,11 @@ function legendTexture(key) {
     x.fillStyle = st.text; x.textBaseline = "middle";
     if (key.skill) {
       if (logo) {
-        // highlighted: a soft halo in the logo's own colour behind it, and a glow around its edges
+        // very lightly highlighted: a faint halo in the logo's own colour and a thin soft edge glow
         const hex = "#" + onDark(key.skill[2]), halo = x.createRadialGradient(64, 64, 6, 64, 64, 62);
-        halo.addColorStop(0, hex + "55"); halo.addColorStop(1, hex + "00");
+        halo.addColorStop(0, hex + "1a"); halo.addColorStop(1, hex + "00");
         x.fillStyle = halo; x.fillRect(0, 0, 128, 128);
-        x.save(); x.shadowColor = hex; x.shadowBlur = 14;
+        x.save(); x.shadowColor = hex + "66"; x.shadowBlur = 6;
         x.drawImage(logo, 16, 16, 96, 96);
         x.restore();
       }
@@ -268,7 +268,7 @@ LAYOUT.forEach((row, r) => {
     const side = sideMats[key.kind];
     const legendTex = legendTexture(key);
     const legend = new THREE.MeshStandardMaterial({ map: legendTex, roughness: 0.68, bumpMap: grain, bumpScale: 0.6 });
-    if (key.skill) Object.assign(legend, { emissive: new THREE.Color(0xffffff), emissiveMap: legendTex, emissiveIntensity: 0.45 }); // skill logos glow a little
+    if (key.skill) Object.assign(legend, { emissive: new THREE.Color(0xffffff), emissiveMap: legendTex, emissiveIntensity: 0.12 }); // skill logos glow a little
     const cap = new THREE.Mesh(capGeometry(key.w), [side, side, legend, side, side, side]); // +x -x +y -y +z -z
     cap.castShadow = cap.receiveShadow = true;
     const rest = CAP_H / 2 + 0.1 + ROW_LIFT[r];
