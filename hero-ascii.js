@@ -232,7 +232,7 @@ function drawScramble(now) {
     if (cellAt.has(i) || blocked.has(i)) continue; // face
     if (band && r >= band.r0 && r < band.r0 + band.rows && mask[(r - band.r0) * maskW + (Math.floor((c + 0.5) * cw + off) % maskW)]) continue; // name
     if (Math.random() < 0.08) s.g = SCRAMBLE[(Math.random() * SCRAMBLE.length) | 0]; // keeps flickering while it lives
-    paint(ctx, c, r, s.g, `rgba(235,235,240,${(0.12 * Math.min(1, left / 400)).toFixed(3)})`);
+    paint(ctx, c, r, s.g, `rgba(235,235,240,${(0.07 * Math.min(1, left / 400)).toFixed(3)})`);
   }
 }
 

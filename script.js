@@ -3,18 +3,16 @@ document.getElementById("year").textContent = new Date().getFullYear();
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// Preloader: count to 100 over a minimum time, but don't finish until the page has loaded.
+// Preloader: count to 100 over a minimum time, but don't finish until the hero's 3D face
+// (hero-ascii.js) is ready, so the hero never appears without it. Only the face is waited for:
+// the rest of the page (logos, fonts, keyboard) keeps loading behind the hero.
 const loader = document.getElementById("loader");
 const pct = document.getElementById("loader-pct");
 const MIN = reduce ? 500 : 2400;
 const t0 = performance.now();
-let loaded = false;
-addEventListener("load", () => (loaded = true));
-setTimeout(() => (loaded = true), 8000); // never trap the visitor if something stalls
-// Also wait for the hero's 3D face (hero-ascii.js), so the hero never appears without it.
 let heroReady = !!window.__heroReady;
 addEventListener("hero:ready", () => (heroReady = true));
-setTimeout(() => (heroReady = true), 10000);
+setTimeout(() => (heroReady = true), 7000); // never trap the visitor if something stalls
 
 // Reloads always start at the top, with the preloader and the hero, not mid-page.
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
@@ -54,7 +52,9 @@ function travel(p) {
 
 const hold = new URLSearchParams(location.search).has("hold"); // debug: ?hold keeps the loader up
 (function step(now) {
-  const p = Math.min((now - t0) / MIN, loaded && heroReady ? 1 : 0.95);
+  const q = (now - t0) / MIN;
+  // still waiting at 90%: keep creeping toward 99 so it never looks frozen
+  const p = heroReady ? Math.min(q, 1) : q < 0.9 ? q : 0.99 - 0.09 * Math.exp(-(q - 0.9) * 1.5);
   pct.textContent = Math.round(p * 100);
   showMood(p);
   travel(p);
