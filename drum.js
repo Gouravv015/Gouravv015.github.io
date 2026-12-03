@@ -200,6 +200,9 @@ function initWork(section, { reduced, lenis, openCase }) {
       if (!on) { aim.rx = aim.ry = 0; aim.sc = 1; }
       spring(s, "rx", aim.rx, dt); spring(s, "ry", aim.ry, dt); spring(s, "sc", aim.sc, dt);
       tilt.style.transform = `perspective(1600px) rotateX(${s.rx.toFixed(3)}deg) rotateY(${s.ry.toFixed(3)}deg) scale(${s.sc.toFixed(4)})`;
+      // feeds the buttons' 3D float (style.css): they ride above the card and shift with the tilt
+      tilt.style.setProperty("--rx", s.rx.toFixed(3)); tilt.style.setProperty("--ry", s.ry.toFixed(3));
+      tilt.style.setProperty("--hover", Math.max(0, (s.sc - 1) / (SCALE - 1)).toFixed(3));
     });
     renderer.render(scene, camera);
   }
