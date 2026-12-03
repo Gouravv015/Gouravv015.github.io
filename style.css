@@ -157,12 +157,18 @@ a { color: inherit; }
 }
 .statement .w { transition: color .3s; }
 .statement .w.lit { color: var(--accent); }
+/* sticker tags start folded away (zero width, so the passage reads straight through) and pop open when
+   the word fill reaches them; the text around them slides apart to make room */
 .tag {
-  display: inline-block; vertical-align: .16em;
+  display: inline-block; vertical-align: .16em; white-space: nowrap; overflow: hidden;
   font-size: .4em; line-height: 1; letter-spacing: .02em; text-transform: uppercase; font-weight: 700;
-  background: #e8dfcc; color: #0b0b0c; padding: .5em .6em .45em; border-radius: .15em;
-  transform: rotate(var(--r, -3deg));
+  background: #e8dfcc; color: #0b0b0c; border-radius: .15em;
+  max-width: 0; padding: .5em 0 .45em; margin-inline: -.32em; /* eats the extra space next to a folded tag */
+  transform: rotate(var(--r, -3deg)) scale(0);
+  transition: max-width .55s cubic-bezier(.2,.8,.2,1), padding .55s cubic-bezier(.2,.8,.2,1), margin .55s cubic-bezier(.2,.8,.2,1),
+              transform .6s cubic-bezier(.34,1.7,.5,1) .12s;
 }
+.tag.lit { max-width: 14em; padding-inline: .6em; margin-inline: 0; transform: rotate(var(--r, -3deg)) scale(1); }
 .nw { white-space: nowrap; }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem; border-top: 1px solid var(--line); padding-top: 2rem; }
 .stats dt { color: var(--muted); font-size: .85rem; }
