@@ -105,11 +105,11 @@ a { color: inherit; }
 .work { padding-top: 85svh; } /* About is ~3/4 off the screen before the giant title arrives */
 .work-intro { height: 100svh; display: grid; place-items: center; overflow: hidden; margin-inline: calc(-1 * var(--pad)); }
 .work-title {
+  /* like the reference: a small heading (~30px) that starts at 10x, so one readable line spans the screen */
   display: flex; flex-direction: column; align-items: center; text-align: center;
-  font-family: "Urbanist", sans-serif; font-weight: 800; color: #d9d0bf; line-height: 1; letter-spacing: -.02em;
-  font-size: clamp(2.5rem, 6vw, 5.5rem); text-transform: uppercase; will-change: transform;
+  font-family: "Urbanist", sans-serif; font-weight: 700; color: #c4b9a5; line-height: 1.15; letter-spacing: 0;
+  font-size: clamp(1.4rem, 2.2vw, 1.9rem); text-transform: uppercase; will-change: transform;
 }
-.work-title .mono { font-size: .85rem; letter-spacing: .1em; margin-bottom: 1rem; }
 
 /* Projects */
 .project {
