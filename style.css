@@ -139,9 +139,6 @@ a { color: inherit; }
 .keyboard-caption { text-align: center; margin-top: .5rem; min-height: 1.5em; }
 .keyboard-caption strong { color: var(--accent); font-weight: 400; }
 
-/* everything after the intro slides up over the held About screen */
-.intro ~ * { position: relative; z-index: 2; background: var(--bg); }
-
 /* Intro (after armaankachhawadev.vercel.app): as the page scrolls, the hero rectangle shrinks and tilts
    away (script.js), and the About statement below fills with colour word by word */
 .intro { position: relative; overflow: hidden; }

@@ -169,12 +169,13 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
       trigger: statement, start: "top 85%", endTrigger: ".about-inner", end: "top top",
       onUpdate: (st) => fill(st.progress), onRefresh: (st) => fill(st.progress),
     });
-    // exit: the About screen holds in frame and shrinks + tilts away (like the hero) as Work slides over it
+    // exit: the About screen holds in frame and slides out on its own, shrinking + tilting up and away
+    // (like the hero); nothing covers it, the next section only follows once it has gone
     const aboutOut = gsap.timeline({
-      scrollTrigger: { trigger: ".about-inner", start: "top top", end: "+=100%", pin: true, pinSpacing: false, scrub: 0.4, invalidateOnRefresh: true },
+      scrollTrigger: { trigger: ".about-inner", start: "top top", end: "+=100%", pin: true, scrub: 0.4, invalidateOnRefresh: true },
     })
-      .fromTo(".about-inner", { scale: 1, rotation: 0, y: 0 }, { scale: 0.4, rotation: 6, y: () => -innerHeight * 0.1, ease: "power1.in", duration: 1 }, 0)
-      .to(".about-inner", { autoAlpha: 0, duration: 0.2 }, 0.8);
+      .fromTo(".about-inner", { scale: 1, rotation: 0, y: 0 }, { scale: 0.4, rotation: 6, y: () => -innerHeight * 0.45, ease: "power1.in", duration: 1 }, 0)
+      .to(".about-inner", { autoAlpha: 0, duration: 0.25 }, 0.75);
     // Work: its screen holds while the title shrinks from 10x (spilling off every edge) down to its size
     const workIn = gsap.fromTo(".work-title", { scale: 10 }, {
       scale: 1, ease: "power2.out",
