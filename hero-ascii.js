@@ -20,7 +20,7 @@ const ACCENT = "#c8ff3d";
 const DIM = 0.6; // everything except the face is drawn at 60%
 const NAME = "AKHIL SAURABH";
 const NAME_GLYPHS = NAME.replace(/ /g, "");
-const MARQUEE_COLOR = "rgba(200,255,61,.55)"; // site accent, behind the face
+const MARQUEE_COLOR = "rgba(200,255,61,.38)"; // site accent, behind the face (kept below the face)
 const MARQUEE_SPEED = 70;                      // CSS px per second
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -29,9 +29,10 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 100);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x6b5a4a, 2.6));
-const key = new THREE.DirectionalLight(0xffffff, 2.2);
-key.position.set(2, 3, 4);
+// low fill + strong key light from upper left: real shadows under brows, nose, cheekbones and jaw
+scene.add(new THREE.HemisphereLight(0xffffff, 0x3a2e26, 1.2));
+const key = new THREE.DirectionalLight(0xffffff, 3.4);
+key.position.set(-2.5, 3, 4);
 scene.add(key);
 let model = null;
 new GLTFLoader().load("assets/head.glb", ({ scene: m }) => {
@@ -68,7 +69,7 @@ function build() {
   dpr = Math.min(devicePixelRatio, 2);
   const W = hero.clientWidth, H = hero.clientHeight;
   out.width = W * dpr; out.height = H * dpr;
-  const fs = Math.max(8, Math.min(16, Math.round(H / 72)));
+  const fs = Math.max(7, Math.min(14, Math.round(H / 88))); // smaller cells = more facial detail
   ctx.font = `${fs * dpr}px "JetBrains Mono", monospace`;
   ctx.textBaseline = "top";
   cw = ctx.measureText("M").width; ch = fs * dpr * 1.05;
@@ -120,18 +121,25 @@ function renderHead() {
   renderer.render(scene, camera);
   renderer.readRenderTargetPixels(rt, 0, 0, cols, rows, buf);
   cells = []; cellAt = new Map();
+  const px = [];
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const i = ((rows - 1 - r) * cols + c) * 4; // render target rows are bottom-up
-      if (buf[i + 3] < 128) continue;
-      const raw = [buf[i], buf[i + 1], buf[i + 2]];
-      const lum = (0.3 * raw[0] + 0.59 * raw[1] + 0.11 * raw[2]) / 255;
-      // boost dark tones (hair) so they read on the dark background, push saturation
-      const m = Math.max(...raw, 1), k = Math.min(4, Math.max(1.25, 200 / m)), gray = (raw[0] + raw[1] + raw[2]) / 3;
-      const [R8, G8, B8] = raw.map((v) => Math.min(255, (gray + (v - gray) * 1.6) * k) | 0);
-      const cell = { c, r, raw, color: `rgb(${R8},${G8},${B8})`, glyph: RAMP[1 + Math.min(RAMP.length - 2, (lum * (RAMP.length - 1)) | 0)] };
-      cells.push(cell); cellAt.set(r * cols + c, cell);
+      if (buf[i + 3] >= 128) px.push([c, r, i, (0.3 * buf[i] + 0.59 * buf[i + 1] + 0.11 * buf[i + 2]) / 255]);
     }
+  }
+  if (!px.length) return;
+  // stretch this frame's own dark..bright range over the full ramp, so features separate clearly
+  const sorted = px.map((p) => p[3]).sort((a, b) => a - b);
+  const lo = sorted[(sorted.length * 0.03) | 0], hi = sorted[(sorted.length * 0.985) | 0], span = Math.max(hi - lo, 0.05);
+  for (const [c, r, i, lum] of px) {
+    const n = Math.min(1, Math.max(0, (lum - lo) / span));
+    const raw = [buf[i], buf[i + 1], buf[i + 2]], gray = (raw[0] + raw[1] + raw[2]) / 3;
+    // keep the texture's hue, set brightness from the stretched value (hair stays dark but readable)
+    const f = ((0.2 + 0.8 * n) * 255) / Math.max(lum * 255, 6);
+    const [R8, G8, B8] = raw.map((v) => Math.min(255, Math.max(0, (gray + (v - gray) * 1.3) * f)) | 0);
+    const cell = { c, r, raw, color: `rgb(${R8},${G8},${B8})`, glyph: RAMP[1 + Math.min(RAMP.length - 2, (n * (RAMP.length - 1)) | 0)] };
+    cells.push(cell); cellAt.set(r * cols + c, cell);
   }
 }
 function cellBox() {
