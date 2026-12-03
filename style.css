@@ -102,8 +102,9 @@ a { color: inherit; }
 
 /* Work intro (after the reference): one screen whose title starts 10x too big and shrinks into place
    while the screen is held (script.js) */
-.work { padding-top: 85svh; } /* About is ~3/4 off the screen before the giant title arrives */
-.work-intro { height: 100svh; display: grid; place-items: center; overflow: hidden; margin-inline: calc(-1 * var(--pad)); }
+.work { padding: 85svh 0 clamp(5rem, 12vw, 10rem); } /* About is ~3/4 off the screen before the giant title arrives */
+.work > :not(.work-intro) { margin-inline: var(--pad); } /* the intro screen is full width (it gets pinned) */
+.work-intro { height: 100svh; display: grid; place-items: center; overflow: hidden; }
 .work-title {
   /* like the reference: a small heading (~30px) that starts at 10x, so one readable line spans the screen */
   display: flex; flex-direction: column; align-items: center; text-align: center;

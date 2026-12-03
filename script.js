@@ -173,9 +173,18 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
       scale: 0.65, rotation: 6, y: () => innerHeight * 0.25, ease: "power1.out",
       scrollTrigger: { trigger: ".about-inner", start: "top top", end: "bottom top", scrub: 0.6, invalidateOnRefresh: true },
     });
-    // Work: its screen holds while the title shrinks from 10x (spilling off every edge) down to its size
-    const workIn = gsap.fromTo(".work-title", { scale: 10 }, {
-      scale: 1, ease: "power2.out",
+    // Work: the title arrives blown up so its first line ("THINGS I'VE") spans the screen exactly edge to
+    // edge, centred; once its screen is in place, scrolling on shrinks it down to its real size
+    const firstLine = document.querySelector(".work-title span");
+    const workTitle = document.querySelector(".work-title");
+    const lineMid = () => firstLine.offsetTop + firstLine.offsetHeight / 2; // first line's centre inside the title
+    const workIn = gsap.fromTo(workTitle, {
+      // scaled around the first line's centre, and nudged down so that line sits in the middle of the screen
+      transformOrigin: () => `50% ${lineMid()}px`,
+      scale: () => document.documentElement.clientWidth / firstLine.offsetWidth,
+      y: () => workTitle.offsetHeight / 2 - lineMid(),
+    }, {
+      scale: 1, y: 0, ease: "power2.out",
       scrollTrigger: { trigger: ".work-intro", start: "top top", end: "+=100%", pin: true, scrub: 0.4, invalidateOnRefresh: true },
     });
     // after a re-measure GSAP can keep a stale frame: nudge so each redraws at its trigger's real progress
