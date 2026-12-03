@@ -448,6 +448,16 @@ a { color: inherit; }
 .cover__fl--br { bottom: calc(var(--pw) * -.03); right: calc(var(--pw) * -.03); }
 .cover__orn { font-size: calc(var(--pw) * .09); margin-block: calc(var(--pw) * .01); }
 .cover__fleuron { font-size: calc(var(--pw) * .26); }
+/* back cover: the quote pressed (debossed) into the leather: a touch darker than the leather, with the light
+   catching the lower edge of each letter and shadow along the top, as if stamped in with no ink */
+.cover__quote {
+  font: italic calc(var(--pw) * .13)/1 "IM Fell English", serif; text-align: center; letter-spacing: .01em;
+  color: #8f1515;
+  text-shadow: 0 -1px 1px rgba(30, 0, 0, .75), 0 1.5px 1px rgba(255, 170, 150, .28), 0 0 6px rgba(40, 0, 0, .25);
+}
+.cover__quote em { font-style: normal; }
+.cover__fleuron--sm { font-size: calc(var(--pw) * .09); }
+.cover__fleuron--flip { rotate: 180deg; }
 /* old letterpress lettering */
 .cover__small { font: calc(var(--pw) * .045)/1 "IM Fell English SC", serif; letter-spacing: .12em; }
 .cover__title { font: calc(var(--pw) * .135)/1 "IM Fell English", serif; letter-spacing: .01em; }
