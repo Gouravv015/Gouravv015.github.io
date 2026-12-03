@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Urbanist:wght@700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=135">
+  <link rel="stylesheet" href="style.css?v=136">
 </head>
 <body class="loading">
   <div class="loader" id="loader" role="status" aria-label="Loading">
@@ -97,6 +97,47 @@
       </div>
     </section>
 
+    <!-- Things that fuel me (fuel.js): a sketchbook that opens, turns its pages and closes again as you scroll.
+         Four leaves stacked on the right half of the spread; each turns over its spine onto the left. -->
+    <section class="fuel" id="fuel" aria-labelledby="fuel-title">
+      <h2 class="sr-only" id="fuel-title">Things that fuel me</h2>
+      <div class="fuel__stage">
+        <div class="book">
+          <div class="book__leaf">
+            <div class="book__face book__face--front cover">
+              <span class="cover__strap"></span>
+              <span class="cover__vol">VOL. 01</span>
+              <p class="cover__title">THINGS<br>THAT<br>FUEL ME</p>
+              <span class="cover__by">AKHIL SAURABH</span>
+              <span class="book__shade"></span>
+            </div>
+            <div class="book__face book__face--back page page--title">
+              <span class="page__label">This book is</span>
+              <p class="page__intro">a scrapbook of the people, machines and ideas I keep coming back to.</p>
+              <p class="page__hint">Scroll to turn the pages.</p>
+              <span class="book__shade"></span>
+            </div>
+          </div>
+          <div class="book__leaf">
+            <div class="book__face book__face--front page"><span class="page__label">Builders</span><ul class="page__stickers"><li class="spot"><span>Tony Stark</span></li><li class="spot"><span>Spider-Man</span></li></ul><span class="page__n">01</span><span class="book__shade"></span></div>
+            <div class="book__face book__face--back page"><span class="page__label">Inventors &amp; machines</span><ul class="page__stickers"><li class="spot"><span>Nikola Tesla</span></li><li class="spot"><span>Porsche 911</span></li></ul><span class="page__n">02</span><span class="book__shade"></span></div>
+          </div>
+          <div class="book__leaf">
+            <div class="book__face book__face--front page"><span class="page__label">Athletes</span><ul class="page__stickers"><li class="spot"><span>Ronaldo</span></li><li class="spot"><span>Steph Curry</span></li></ul><span class="page__n">03</span><span class="book__shade"></span></div>
+            <div class="book__face book__face--back page"><span class="page__label">Discipline</span><ul class="page__stickers"><li class="spot"><span>Bruce Lee</span></li><li class="spot"><span>Jin Sakai</span></li></ul><span class="page__n">04</span><span class="book__shade"></span></div>
+          </div>
+          <div class="book__leaf">
+            <div class="book__face book__face--front page"><span class="page__label">Grit</span><ul class="page__stickers"><li class="spot"><span>Thomas Shelby</span></li><li class="spot"><span>Build, don't talk</span></li></ul><span class="page__n">05</span><span class="book__shade"></span></div>
+            <div class="book__face book__face--back cover cover--back">
+              <span class="cover__strap"></span>
+              <span class="cover__by">AKHIL<b>.</b></span>
+              <span class="book__shade"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="section contact" id="contact">
       <h2 class="section-title reveal"><span class="mono">04</span> Contact</h2>
       <p class="contact__note">Open to AI engineering roles and interesting agent, RAG and MCP problems.</p>
@@ -112,7 +153,7 @@
   <footer class="footer mono"><span>© <span id="year"></span> Akhil Saurabh</span><span>AI Software Engineer · Ahmedabad, India</span><a href="#top">Back to top ↑</a></footer>
 
   <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "animejs": "https://cdn.jsdelivr.net/npm/animejs@4.2.2/dist/bundles/anime.esm.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
-  <script type="module" src="hero-ascii.js?v=135"></script>
+  <script type="module" src="hero-ascii.js?v=136"></script>
   <!-- case-study panel, filled by drum.js -->
   <!-- Praveg.ai logo (from praveg.ai), inlined so it never depends on a separate image request; drum.js copies it into cards 1-3, tinted with each card's colour -->
   <template id="praveg-logo"><svg viewBox="0 0 39 45" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -167,9 +208,10 @@
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js"></script>
-  <script src="script.js?v=135"></script>
-  <script type="module" src="drum.js?v=135"></script>
-  <script src="journey.js?v=135"></script>
-  <script src="motion.js?v=135"></script>
+  <script src="script.js?v=136"></script>
+  <script type="module" src="drum.js?v=136"></script>
+  <script src="journey.js?v=136"></script>
+  <script src="fuel.js?v=136"></script>
+  <script src="motion.js?v=136"></script>
 </body>
 </html>
