@@ -148,11 +148,11 @@ if (book) {
     gsap.set(wrap, { transformPerspective: 1800 });
     gsap.fromTo(wrap,
       { yPercent: 35, rotationX: 48, rotation: -16, scale: 0.8, autoAlpha: 0 },
-      { yPercent: 0, rotationX: 0, rotation: 0, scale: 1, autoAlpha: 1, ease: "power2.out",
+      { yPercent: 0, rotationX: 0, rotation: 0, scale: 1, autoAlpha: 1, ease: "power1.out",
         scrollTrigger: { trigger: section, start: "top bottom", end: "top top", scrub: 1.2 } });
     gsap.fromTo(wrap,
       { yPercent: 0, rotationX: 0, rotation: 0, scale: 1, autoAlpha: 1 },
-      { yPercent: -30, rotationX: -40, rotation: 14, scale: 0.82, autoAlpha: 0, ease: "power2.in", immediateRender: false,
+      { yPercent: -30, rotationX: -40, rotation: 14, scale: 0.82, autoAlpha: 0, ease: "power1.in", immediateRender: false,
         scrollTrigger: { trigger: section, start: "bottom bottom", end: "bottom top", scrub: 1.2 } });
   }
 }
