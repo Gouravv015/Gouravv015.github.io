@@ -175,7 +175,7 @@ if (canvas) {
   canvas.addEventListener("pointerdown", (e) => {
     const [x, y] = local(e);
     if (!ready || !hitsCard(x, y)) return;
-    e.preventDefault(); canvas.setPointerCapture(e.pointerId);
+    e.preventDefault(); try { canvas.setPointerCapture(e.pointerId); } catch {} // (fails only for synthetic pointers)
     const p = toWorld(x, y, C.z);
     drag = { offset: C.clone().sub(p), sx: x, sy: y, t0: performance.now(), moved: false };
     canvas.classList.add("is-dragging"); canvas.style.touchAction = "none";
