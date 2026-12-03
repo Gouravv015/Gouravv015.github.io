@@ -8,7 +8,6 @@
   if (stage) {
     const svg = stage.querySelector(".journey__line");
     const path = stage.querySelector(".journey__draw");
-    const layers = [...stage.querySelectorAll(".journey__depth, .journey__draw, .journey__shine")]; // drawn together
     const tip = stage.querySelector(".journey__tip");
     const marks = [...stage.querySelectorAll(".journey__mark")];
     const chapters = [...stage.querySelectorAll(".journey__chapter")];
@@ -25,8 +24,7 @@
     function layout() {
       const w = svg.clientWidth, h = svg.clientHeight;
       svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
-      const d = scalePath(ROUTE, w / BOX[0], h / BOX[1]);
-      layers.forEach((l) => l.setAttribute("d", d));
+      path.setAttribute("d", scalePath(ROUTE, w / BOX[0], h / BOX[1]));
       L = path.getTotalLength();
       const nearest = (x, y) => {
         let best = 0;
@@ -46,12 +44,12 @@
         mark.style.visibility = "visible";
         return at;
       });
-      layers.forEach((l) => (l.style.strokeDasharray = `${L} ${L}`));
+      path.style.strokeDasharray = `${L} ${L}`;
     }
     layout();
 
     if (reduce || !window.gsap || !window.ScrollTrigger) {
-      layers.forEach((l) => (l.style.strokeDashoffset = 0));
+      path.style.strokeDashoffset = 0;
     } else {
       const story = gsap.timeline({
         defaults: { ease: "none" },
@@ -67,7 +65,7 @@
       story.fromTo(draw, { p: 0 }, {
         p: 1, duration: 1,
         onUpdate() {
-          layers.forEach((l) => (l.style.strokeDashoffset = L * (1 - draw.p)));
+          path.style.strokeDashoffset = L * (1 - draw.p);
           const q = path.getPointAtLength(draw.p * L);
           tip.setAttribute("cx", q.x);
           tip.setAttribute("cy", q.y);
@@ -97,7 +95,7 @@
       story.to({}, { duration: 0.1 }); // a beat on the last chapter before the section moves on
       // the line area's size changes with the window: re-fit the route and markers
       let lastW = innerWidth;
-      addEventListener("resize", () => { if (innerWidth !== lastW) { lastW = innerWidth; layout(); layers.forEach((l) => (l.style.strokeDashoffset = L * (1 - draw.p))); } });
+      addEventListener("resize", () => { if (innerWidth !== lastW) { lastW = innerWidth; layout(); path.style.strokeDashoffset = L * (1 - draw.p); } });
     }
   }
 }
