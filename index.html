@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Urbanist:wght@700;800&family=JetBrains+Mono:wght@400;500;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=119">
+  <link rel="stylesheet" href="style.css?v=120">
 </head>
 <body class="loading">
   <div class="loader" id="loader" role="status" aria-label="Loading">
@@ -42,16 +42,15 @@
 
     <section class="about" id="about" aria-label="About">
       <div class="about-inner">
+      <div class="statement-wrap">
       <p class="statement" id="statement">
         I build <span class="tag">agentic AI</span> and <span class="tag" style="--r:3deg;--d:.08s">RAG</span> systems for production.
         Retrieval that finds the right answer, agents that <span class="nw"><span class="tag" style="--d:.16s">cite their sources</span>,</span>
         and evaluation that <span class="nw"><span class="tag" style="--r:3deg;--d:.24s">measures both</span>.</span>
       </p>
-      <aside class="about-card" aria-label="Currently">
-        <span class="about-card__label">Currently</span>
-        <p class="about-card__text">AI Software Engineer at Productsquads, building Praveg.ai</p>
-        <span class="about-card__stat">RAG accuracy 56% &rarr; 87%</span>
-      </aside>
+      <!-- portrait photo frame: pops up over the middle of the statement once it has filled; drop an <img> in here -->
+      <figure class="about-card" aria-hidden="true"><span class="about-card__ph">Photo</span></figure>
+      </div>
       </div>
     </section>
   </div>
@@ -115,7 +114,7 @@
   <footer class="footer mono"><span>© <span id="year"></span> Akhil Saurabh</span><span>AI Software Engineer · Ahmedabad, India</span><a href="#top">Back to top ↑</a></footer>
 
   <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "animejs": "https://cdn.jsdelivr.net/npm/animejs@4.2.2/dist/bundles/anime.esm.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
-  <script type="module" src="hero-ascii.js?v=119"></script>
+  <script type="module" src="hero-ascii.js?v=120"></script>
   <!-- case-study panel, filled by drum.js -->
   <dialog class="case" id="case" aria-label="Case study">
     <form method="dialog"><button class="case__close" aria-label="Close">CLOSE ✕</button></form>
@@ -124,9 +123,9 @@
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js"></script>
-  <script src="script.js?v=119"></script>
-  <script type="module" src="drum.js?v=119"></script>
-  <script src="journey.js?v=119"></script>
-  <script src="motion.js?v=119"></script>
+  <script src="script.js?v=120"></script>
+  <script type="module" src="drum.js?v=120"></script>
+  <script src="journey.js?v=120"></script>
+  <script src="motion.js?v=120"></script>
 </body>
 </html>
