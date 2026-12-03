@@ -110,26 +110,39 @@ const io = new IntersectionObserver((entries) => {
 
 document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
 
-// Hero -> About, a two-card scroll stack (after React Bits' Scroll Stack): the hero is one card that
-// pins, shrinks back and dims into a rounded rectangle while the About card slides up over it.
-// The About statement starts small and tilted and grows/straightens as it scrolls in; its tags pop on.
+// Hero -> About (after armaankachhawadev.vercel.app): the hero scrolls away as one rectangle that shrinks
+// and tilts; the About statement below fills with colour word by word as you scroll through it, and
+// each sticker tag pops on as the fill reaches it.
 {
-  const hero = document.getElementById("top"), about = document.getElementById("about"), statement = document.getElementById("statement");
+  const hero = document.getElementById("top"), statement = document.getElementById("statement");
+  // wrap every word (and each tag as a whole) so the fill can step through them in reading order
+  const units = [];
+  (function wrap(node) {
+    for (const n of [...node.childNodes]) {
+      if (n.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        for (const part of n.textContent.split(/(\s+)/)) {
+          if (!part) continue;
+          if (/^\s+$/.test(part)) { frag.append(part); continue; }
+          const w = document.createElement("span");
+          w.className = "w"; w.textContent = part; units.push(w); frag.append(w);
+        }
+        n.replaceWith(frag);
+      } else if (n.classList?.contains("tag")) units.push(n);
+      else if (n.nodeType === 1 && n.getAttribute("aria-hidden") !== "true") wrap(n);
+    }
+  })(statement);
   const clamp = (v) => Math.min(1, Math.max(0, v));
-  let queued = false;
-  function update() {
-    queued = false;
-    const h = innerHeight, top = about.getBoundingClientRect().top;
-    const p = clamp(1 - top / h); // 0 when About is just below the fold, 1 when it reaches the top
-    const e = 1 - (1 - p) ** 3; // ease-out
-    hero.style.transform = `translateY(${2.5 * e}rem) scale(${1 - 0.1 * e})`; // top edge peeks above the next card
-    hero.style.borderRadius = `${28 * Math.min(1, e * 3)}px`;
-    hero.style.outlineColor = `rgba(255,255,255,${0.12 * Math.min(1, e * 3)})`;
-    hero.style.filter = `brightness(${1 - 0.55 * e})`;
-    statement.style.transform = `scale(${0.45 + 0.55 * e}) rotate(${6 * (1 - e)}deg)`;
-    statement.classList.toggle("on", p > 0.7);
+  function update() { // run straight from the scroll event (no rAF hop, which a busy GPU can stall)
+    const h = innerHeight;
+    const p = clamp(scrollY / h), e = 1 - (1 - p) ** 2; // hero: 0 at the top, 1 one screen down
+    hero.style.transform = `translateY(${0.3 * h * e}px) scale(${1 - 0.3 * e}) rotate(${7 * e}deg)`;
+    hero.style.outlineColor = `rgba(255,255,255,${0.18 * Math.min(1, p * 4)})`;
+    const r = statement.getBoundingClientRect(); // fill runs while the statement crosses the middle of the screen
+    const q = clamp((h * 0.8 - r.top) / (r.height + h * 0.3));
+    const n = Math.round(q * units.length);
+    units.forEach((u, i) => u.classList.toggle(u.classList.contains("tag") ? "on" : "lit", i < n));
   }
-  const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
-  if (reduce) statement.classList.add("on");
-  else { addEventListener("scroll", onScroll, { passive: true }); addEventListener("resize", onScroll); update(); }
+  if (reduce) units.forEach((u) => u.classList.add(u.classList.contains("tag") ? "on" : "lit"));
+  else { addEventListener("scroll", update, { passive: true }); addEventListener("resize", update); update(); }
 }
