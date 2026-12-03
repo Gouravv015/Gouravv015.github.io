@@ -56,7 +56,9 @@ if (book) {
       id = null; el.classList.remove("is-lifted");
       const pg = x + w / 2 < book.offsetWidth / 2 ? pages.left : pages.right, [px, py] = origin(pg);
       const pw = pg.clientWidth, ph = pg.clientHeight, h = spot.offsetHeight;
-      const lx = Math.max(-w / 2, Math.min(pw - w / 2, x - px)), ly = Math.max(-h / 2, Math.min(ph - h / 2, y - py)); // middle stays on the page
+      // each page is clipped at its edges (the gutter too), so the whole sticker has to land on it: keep it inside,
+      // with a little room for its tilt and any badge sticking out
+      const m = w * 0.08, lx = Math.max(m, Math.min(pw - w - m, x - px)), ly = Math.max(m, Math.min(ph - h - m, y - py));
       spot.style.setProperty("--x", `${(lx / pw) * 100}%`); spot.style.setProperty("--y", `${(ly / ph) * 100}%`); spot.style.setProperty("--w", `${(w / pw) * 100}%`);
       Object.assign(spot.style, { left: "", top: "", width: "" });
       pg.querySelector(".page__stickers").append(spot);
