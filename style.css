@@ -114,9 +114,82 @@ a { color: inherit; }
 /* Project drum (drum.js, after Gouravv015/akhil-portfolio): a tall track whose sticky screen holds the WebGL drum */
 .drum { height: 700vh; position: relative; }
 .drum-pin { position: sticky; top: 0; height: 100vh; overflow: hidden; }
-.work-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-/* drawn on the focused card; the real elements stay for keyboard and screen readers */
-.work-info { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.work-3d { position: absolute; inset: 0; }
+.work-3d > div { overflow: visible !important; }
+
+/* drum card (drum.js): previous style (project colour over white, picture on the left), now HTML */
+.dcard { position: relative; }
+.tc { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
+.tc > .border-glow-card { position: absolute; inset: 0; }
+.dc { position: relative; display: grid; grid-template-columns: 40.6% 1fr; height: 100%; border-radius: 26px; overflow: hidden; background: #121214; }
+.dc__pic { position: relative; overflow: hidden; }
+.dc__pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; }
+.dc__body { position: relative; display: flex; flex-direction: column; padding: 40px 56px 44px 48px; color: #fff;
+  background: linear-gradient(180deg, var(--c) 0%, var(--c) 36%, #fff 56%); }
+.dc__top { display: flex; align-items: flex-start; gap: 14px; }
+.dc__n { font: 800 128px/.8 "Urbanist", sans-serif; letter-spacing: -.02em; }
+.dc__of { padding-top: 4px; font: 500 24px/1 "JetBrains Mono", monospace; opacity: .7; }
+.dc__k { margin-left: auto; padding: 11px 18px; border-radius: 999px; background: rgba(255, 255, 255, .2); font: 500 20px/1 "JetBrains Mono", monospace; white-space: nowrap; }
+.dc__t { margin-top: 36px; font: 800 66px/1 "Urbanist", sans-serif; letter-spacing: -.01em; }
+.dc__note { margin-top: 12px; font: 500 20px/1 "JetBrains Mono", monospace; opacity: .8; }
+.dc__d { margin-top: auto; font: 500 29px/1.38 "Space Grotesk", sans-serif; color: #151515; }
+.dc__tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; list-style: none; }
+.dc__tags li { padding: 9px 15px; border: 2px solid rgba(0, 0, 0, .28); border-radius: 999px; font: 500 18px/1 "JetBrains Mono", monospace; color: #333; }
+.dc__btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+.dc__btn { display: inline-flex; align-items: center; height: 56px; padding: 0 24px; border: 3px solid #0d0d0d; background: #fff; color: #0d0d0d;
+  font: 700 22px/1 "Space Grotesk", sans-serif; text-decoration: none; cursor: pointer; transition: background .25s, color .25s, border-color .25s; }
+.dc__btn--solid { background: #0d0d0d; color: #fff; }
+.dc__btn:hover, .dc__btn:focus-visible { background: var(--c); border-color: var(--c); color: #fff; outline: none; }
+/* Tilted Card glare: a soft light that follows the cursor across the card */
+.dc__glare { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; opacity: 0; transition: opacity .4s;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, .35), transparent 55%); mix-blend-mode: soft-light; }
+.tc.is-hover .dc__glare { opacity: 1; }
+
+/* ---- Border Glow (React Bits, src/content/Components/BorderGlow/BorderGlow.css) ---- */
+.border-glow-card {
+  --edge-proximity: 0; --cursor-angle: 45deg; --edge-sensitivity: 30; --color-sensitivity: calc(var(--edge-sensitivity) + 20);
+  --border-radius: 28px; --glow-padding: 40px; --cone-spread: 25;
+  position: relative; border-radius: var(--border-radius); isolation: isolate; transform: translate3d(0, 0, 0.01px); display: grid;
+  border: 1px solid rgb(255 255 255 / 15%); background: var(--card-bg, #120F17); overflow: visible;
+  box-shadow: rgba(0,0,0,.1) 0 1px 2px, rgba(0,0,0,.1) 0 2px 4px, rgba(0,0,0,.1) 0 4px 8px, rgba(0,0,0,.1) 0 8px 16px, rgba(0,0,0,.1) 0 16px 32px, rgba(0,0,0,.1) 0 32px 64px;
+}
+.border-glow-card::before, .border-glow-card::after, .border-glow-card > .edge-light {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; transition: opacity .25s ease-out; z-index: -1; }
+.border-glow-card:not(:hover)::before, .border-glow-card:not(:hover)::after, .border-glow-card:not(:hover) > .edge-light { opacity: 0; transition: opacity .75s ease-in-out; }
+.border-glow-card::before {
+  border: 1px solid transparent;
+  background: linear-gradient(var(--card-bg, #120F17) 0 100%) padding-box, linear-gradient(rgb(255 255 255 / 0%) 0% 100%) border-box,
+    var(--gradient-one) border-box, var(--gradient-two) border-box, var(--gradient-three) border-box, var(--gradient-four) border-box,
+    var(--gradient-five) border-box, var(--gradient-six) border-box, var(--gradient-seven) border-box, var(--gradient-base) border-box;
+  opacity: calc((var(--edge-proximity) - var(--color-sensitivity)) / (100 - var(--color-sensitivity)));
+  mask-image: conic-gradient(from var(--cursor-angle) at center, black calc(var(--cone-spread) * 1%), transparent calc((var(--cone-spread) + 15) * 1%), transparent calc((100 - var(--cone-spread) - 15) * 1%), black calc((100 - var(--cone-spread)) * 1%));
+}
+.border-glow-card::after {
+  border: 1px solid transparent;
+  background: var(--gradient-one) padding-box, var(--gradient-two) padding-box, var(--gradient-three) padding-box, var(--gradient-four) padding-box,
+    var(--gradient-five) padding-box, var(--gradient-six) padding-box, var(--gradient-seven) padding-box, var(--gradient-base) padding-box;
+  mask-image: linear-gradient(to bottom, black, black), radial-gradient(ellipse at 50% 50%, black 40%, transparent 65%),
+    radial-gradient(ellipse at 66% 66%, black 5%, transparent 40%), radial-gradient(ellipse at 33% 33%, black 5%, transparent 40%),
+    radial-gradient(ellipse at 66% 33%, black 5%, transparent 40%), radial-gradient(ellipse at 33% 66%, black 5%, transparent 40%),
+    conic-gradient(from var(--cursor-angle) at center, transparent 5%, black 15%, black 85%, transparent 95%);
+  mask-composite: subtract, add, add, add, add, add;
+  opacity: calc(var(--fill-opacity, .5) * (var(--edge-proximity) - var(--color-sensitivity)) / (100 - var(--color-sensitivity)));
+  mix-blend-mode: soft-light;
+}
+.border-glow-card > .edge-light {
+  inset: calc(var(--glow-padding) * -1); pointer-events: none; z-index: 1;
+  mask-image: conic-gradient(from var(--cursor-angle) at center, black 2.5%, transparent 10%, transparent 90%, black 97.5%);
+  opacity: calc((var(--edge-proximity) - var(--edge-sensitivity)) / (100 - var(--edge-sensitivity)));
+  mix-blend-mode: plus-lighter;
+}
+.border-glow-card > .edge-light::before {
+  content: ""; position: absolute; inset: var(--glow-padding); border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--glow-color), inset 0 0 1px 0 var(--glow-color-60), inset 0 0 3px 0 var(--glow-color-50), inset 0 0 6px 0 var(--glow-color-40),
+    inset 0 0 15px 0 var(--glow-color-30), inset 0 0 25px 2px var(--glow-color-20), inset 0 0 50px 2px var(--glow-color-10),
+    0 0 1px 0 var(--glow-color-60), 0 0 3px 0 var(--glow-color-50), 0 0 6px 0 var(--glow-color-40), 0 0 15px 0 var(--glow-color-30),
+    0 0 25px 2px var(--glow-color-20), 0 0 50px 2px var(--glow-color-10);
+}
 
 /* Case-study panel (drum.js) */
 .case { margin: auto; width: min(760px, 92vw); max-height: 86vh; padding: 0; border: 1px solid var(--line); border-radius: 18px; background: #121214; color: var(--fg); overflow: hidden; }
