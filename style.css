@@ -126,14 +126,16 @@ a { color: inherit; }
 
 /* Intro: the hero stays pinned while About slides up over it (script.js scales it into a card) */
 .intro { position: relative; }
-.intro .hero { position: sticky; top: 0; transform-origin: 50% 0; will-change: transform; }
+.intro .hero { position: sticky; top: 0; transform-origin: 50% 0; will-change: transform; outline: 1px solid transparent; }
 
 /* About: one big statement that grows + straightens as it scrolls in, with sticker tags */
 .about {
   position: relative; z-index: 1; background: var(--bg);
   min-height: 100svh; padding: clamp(5rem, 10vw, 8rem) var(--pad) clamp(4rem, 8vw, 6rem);
   display: flex; flex-direction: column; justify-content: center; gap: clamp(3rem, 7vw, 6rem);
-  border-radius: 28px 28px 0 0; box-shadow: 0 -30px 60px rgba(0,0,0,.6);
+  /* the next card in the stack: a rounded rectangle that slides up over the hero card */
+  margin-inline: clamp(.5rem, 1.5vw, 1.25rem); border: 1px solid var(--line); border-radius: 28px;
+  background: #111114; box-shadow: 0 -30px 60px rgba(0,0,0,.6);
 }
 .statement {
   font-family: "Urbanist", sans-serif; font-weight: 800; color: #d9d0bf;

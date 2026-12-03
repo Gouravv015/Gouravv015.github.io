@@ -110,9 +110,9 @@ const io = new IntersectionObserver((entries) => {
 
 document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
 
-// Hero -> About (after armaankachhawadev.vercel.app): while About slides up over the pinned hero,
-// the hero sinks back into a rounded card; the About statement starts small and tilted and grows
-// to full size and straightens as it scrolls in, then its sticker tags pop on.
+// Hero -> About, a two-card scroll stack (after React Bits' Scroll Stack): the hero is one card that
+// pins, shrinks back and dims into a rounded rectangle while the About card slides up over it.
+// The About statement starts small and tilted and grows/straightens as it scrolls in; its tags pop on.
 {
   const hero = document.getElementById("top"), about = document.getElementById("about"), statement = document.getElementById("statement");
   const clamp = (v) => Math.min(1, Math.max(0, v));
@@ -122,9 +122,10 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
     const h = innerHeight, top = about.getBoundingClientRect().top;
     const p = clamp(1 - top / h); // 0 when About is just below the fold, 1 when it reaches the top
     const e = 1 - (1 - p) ** 3; // ease-out
-    hero.style.transform = `scale(${1 - 0.12 * e})`;
-    hero.style.borderRadius = `${28 * e}px`;
-    hero.style.filter = `brightness(${1 - 0.6 * e})`;
+    hero.style.transform = `translateY(${2.5 * e}rem) scale(${1 - 0.1 * e})`; // top edge peeks above the next card
+    hero.style.borderRadius = `${28 * Math.min(1, e * 3)}px`;
+    hero.style.outlineColor = `rgba(255,255,255,${0.12 * Math.min(1, e * 3)})`;
+    hero.style.filter = `brightness(${1 - 0.55 * e})`;
     statement.style.transform = `scale(${0.45 + 0.55 * e}) rotate(${6 * (1 - e)}deg)`;
     statement.classList.toggle("on", p > 0.7);
   }
