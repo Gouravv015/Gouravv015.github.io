@@ -141,15 +141,15 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
   // Photo frame: once every word is lit (and the last tag has popped), the frame opens in the middle of the
   // statement and the text flows around it. CSS can't float something in the middle of a paragraph, so each
   // line the frame covers gets an inline spacer as wide as the gap, inserted at the first word that would run
-  // into the frame; the frame is centred vertically on the result.
+  // into the frame.
   const card = document.querySelector(".about-card");
   let holeOpen = false, holeTimer = 0;
   const holes = () => [...statement.querySelectorAll(".about-hole")];
   const topLevel = (n) => { while (n.parentNode !== statement) n = n.parentNode; return n; };
-  function carve(imgTop) {
+  function carve(imgTop, cx) {
     holes().forEach((h) => { h.nextSibling?.nodeType === 3 && h.nextSibling.remove(); h.remove(); });
     const fs = parseFloat(getComputedStyle(statement).fontSize), W = card.offsetWidth, H = card.offsetHeight, gap = fs * 0.3;
-    const cx = statement.clientWidth / 2, left = cx - W / 2 - gap, right = cx + W / 2 + gap;
+    const left = cx - W / 2 - gap, right = cx + W / 2 + gap;
     const top = imgTop - gap * 0.4, bottom = imgTop + H + gap * 0.4, done = []; // baselines of lines already gapped (a unit's middle sits ~.35em above its baseline)
     for (let guard = 0; guard < 30; guard++) {
       const u = units.find((u) => {
@@ -167,15 +167,13 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
   function layoutHole() { // run with transitions off; leaves the spacers at their final widths
     const narrow = matchMedia("(max-width: 700px)").matches;
     statement.classList.toggle("holed", !narrow);
-    if (narrow) return carve(-1e9);
-    let imgTop = (statement.offsetHeight - card.offsetHeight) / 2;
-    for (let i = 0; i < 4; i++) { // the gaps add lines, which moves the centre: settle it
-      carve(imgTop);
-      const next = Math.max(0, (statement.offsetHeight - card.offsetHeight) / 2);
-      if (Math.abs(next - imgTop) < 4) break;
-      imgTop = next;
-    }
+    if (narrow) return carve(-1e9, 0);
+    // like the sketch: the frame's top lines up with the first line, just after "I build", and the lines
+    // below run past it on both sides and then underneath it
+    const imgTop = -parseFloat(getComputedStyle(statement).fontSize) * 0.1, cx = statement.clientWidth * 0.4;
+    carve(imgTop, cx);
     card.style.top = `${imgTop}px`;
+    card.style.left = `${cx}px`;
   }
   function openHole() {
     statement.classList.add("measuring");
