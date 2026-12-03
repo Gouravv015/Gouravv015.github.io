@@ -1,7 +1,7 @@
 // Things that fuel me. Two engines, each on its own element so they never fight:
 //  - anime.js moves the .book-anim wrapper: the book drops in out of the air onto the "table" (falling, tipping
-//    flat and settling with an elastic wobble) as the section arrives, the brass corners and gold tooling flash
-//    on, and once you've scrolled past it's flung up and away. Scrolling back reverses each of these.
+//    flat and settling with an elastic wobble) as the section arrives, the corner flourishes and tooled frame press
+//    in, and once you've scrolled past it's flung up and away. Scrolling back reverses each of these.
 //  - GSAP's scrubbed timeline drives .book and its leaves: the front cover swings open onto one messy spread, it
 //    stays open for a while, then the right page turns over so the back cover comes to the front. The book slides
 //    half a page as it opens and closes so whatever is showing stays centred.
@@ -45,7 +45,7 @@ if (book) {
     tl.to({}, { duration: 0.45 }); // a beat on the closed back cover
 
     // ---- anime.js: entry and exit ----
-    const shine = [...book.querySelectorAll(".cover__corner, .cover__frame")];
+    const shine = [...book.querySelectorAll(".cover__fl, .cover__frame")];
     const below = { y: "75vh", rotateX: 58, rotateZ: -26, scale: 0.7, opacity: 0 };
     const above = { y: "-85vh", rotateX: -40, rotateZ: 22, scale: 0.75, opacity: 0 };
     utils.set(wrap, below);
