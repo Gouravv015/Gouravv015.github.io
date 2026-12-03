@@ -17,6 +17,7 @@ const FIELD = "abcdefghijklmnopqrstuvwxyz0123456789";    // dim background chara
 const STARS = "+.*+.+";
 const GREETING = ["hey, i'm akhil :)", "i build fast, sharp software."];
 const ACCENT = "#c8ff3d";
+const DIM = 0.6; // everything except the face is drawn at 60%
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -136,10 +137,9 @@ function cellBox() {
 
 function fieldCell(c, r) {
   if (blocked.has(r * cols + c)) return;
-  const v = 0.5 + 0.5 * Math.sin(c * 0.19 + Math.sin(r * 0.15) * 2.2) * Math.cos(r * 0.11 - c * 0.04);
   bgx.fillStyle = BG; bgx.fillRect(c * cw, r * ch, cw + 1, ch + 1);
   if (Math.random() < 0.3) return; // gaps keep it airy
-  bgx.fillStyle = `rgba(205,210,220,${(0.05 + 0.13 * v).toFixed(3)})`;
+  bgx.fillStyle = `rgba(205,210,220,${(0.03 + 0.08 * Math.random()).toFixed(3)})`; // even, no pattern
   bgx.fillText(FIELD[(Math.random() * FIELD.length) | 0], c * cw, r * ch);
 }
 
@@ -198,7 +198,7 @@ function frame(now) {
   for (const s of stars) {
     const near = active ? Math.max(0, 1 - Math.hypot(s.c - pc, (s.r - pr) * 2) / 21) : 0;
     const a = reduce ? 0.5 : 0.2 + 0.7 * Math.max(0, Math.sin(t * s.sp + s.ph)) ** 3;
-    ctx.fillStyle = `rgba(235,240,255,${Math.min(1, a + near)})`;
+    ctx.fillStyle = `rgba(235,240,255,${(DIM * Math.min(1, a + near)).toFixed(3)})`;
     ctx.fillText(s.ch, s.c * cw, s.r * ch);
   }
 
@@ -232,7 +232,7 @@ function frame(now) {
     }
     drawEyes(t, active, pc, pr, ease(12));
   }
-  if (greetAt !== null && t > greetAt) drawGreeting(t - greetAt, t);
+  if (greetAt !== null && t > greetAt) { ctx.globalAlpha = DIM; drawGreeting(t - greetAt, t); ctx.globalAlpha = 1; }
   raf = requestAnimationFrame(frame);
 }
 
