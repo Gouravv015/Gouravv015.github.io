@@ -16,6 +16,40 @@ if (book) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const half = () => book.offsetWidth / 4; // half a board
   const TILT = -4;
+  const stickers = [...book.querySelectorAll(".sticker")];
+
+  // ---- drag the stickers about their page: they lift (bigger, a deeper shadow), follow the pointer and slap
+  //      back down with a wobble. Moves the spot (--dx/--dy, in page space: the book is tilted, so undo that). ----
+  let top = 10;
+  for (const el of stickers) {
+    const spot = el.parentElement, page = spot.closest(".page");
+    let sx, sy, ox = 0, oy = 0, id = null;
+    el.addEventListener("pointerdown", (e) => {
+      if (e.button) return;
+      id = e.pointerId; el.setPointerCapture(id); e.preventDefault();
+      sx = e.clientX; sy = e.clientY;
+      ox = parseFloat(spot.style.getPropertyValue("--dx")) || 0; oy = parseFloat(spot.style.getPropertyValue("--dy")) || 0;
+      spot.style.zIndex = ++top;
+      el.classList.add("is-lifted");
+      animate(el, { scale: 1.12, rotate: utils.random(-8, 8), duration: 300, ease: "outBack(2)" });
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== id) return;
+      const a = (-TILT * Math.PI) / 180, mx = e.clientX - sx, my = e.clientY - sy;
+      let dx = ox + mx * Math.cos(a) - my * Math.sin(a), dy = oy + mx * Math.sin(a) + my * Math.cos(a);
+      // keep the sticker's middle on its page
+      const cx = spot.offsetLeft + spot.offsetWidth / 2, cy = spot.offsetTop + spot.offsetHeight / 2;
+      dx = Math.max(-cx, Math.min(page.clientWidth - cx, dx)); dy = Math.max(-cy, Math.min(page.clientHeight - cy, dy));
+      spot.style.setProperty("--dx", `${dx}px`); spot.style.setProperty("--dy", `${dy}px`);
+    });
+    const drop = (e) => {
+      if (e.pointerId !== id) return;
+      id = null; el.classList.remove("is-lifted");
+      animate(el, { scale: [1.12, 1], rotate: 0, duration: 900, ease: "outElastic(1, .45)" });
+    };
+    el.addEventListener("pointerup", drop);
+    el.addEventListener("pointercancel", drop);
+  }
 
   if (reduce || !window.gsap || !window.ScrollTrigger) {
     // no motion: just show the book open
@@ -29,7 +63,7 @@ if (book) {
       defaults: { ease: "none" },
       scrollTrigger: { trigger: section, start: "top top", end: "bottom bottom", scrub: 0.6, invalidateOnRefresh: true },
     });
-    const TURN = 1, OPEN_FOR = 1.5;
+    const TURN = 1, OPEN_FOR = 2.2;
     const turn = (leaf, at, slide) => { // turn a leaf over the spine onto the left, sliding the book by `slide`
       const [out, inn] = shades(leaf);
       tl.to(leaf, { rotationY: -180, duration: TURN, ease: "power1.inOut" }, at)
@@ -43,6 +77,18 @@ if (book) {
     tl.addLabel("close", `+=${OPEN_FOR}`).set(back, { zIndex: 3 }, "close"); // the right page turns over on top
     turn(back, "close", () => half());
     tl.to({}, { duration: 0.45 }); // a beat on the closed back cover
+
+    // ---- anime.js: the stickers slap onto the pages as the cover opens (and peel off if you scroll back) ----
+    utils.set(stickers, { scale: 0, opacity: 0 });
+    let shown = false;
+    tl.call(() => {
+      const show = tl.scrollTrigger.direction > 0;
+      if (show === shown) return;
+      shown = show;
+      animate(stickers, show
+        ? { scale: [0, 1], opacity: [0, 1], rotate: () => [utils.random(-35, 35), 0], duration: 750, ease: "outBack(2.2)", delay: stagger(65, { from: "random" }) }
+        : { scale: 0, opacity: 0, duration: 250, ease: "inQuad", delay: stagger(20) });
+    }, [], "open+=0.55");
 
     // ---- anime.js: entry and exit ----
     const shine = [...book.querySelectorAll(".cover__fl, .cover__frame")];
