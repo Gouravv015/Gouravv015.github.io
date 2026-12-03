@@ -193,12 +193,16 @@ function legendTexture(key) {
     if (key.skill) {
       if (logo) x.drawImage(logo, 16, 16, 96, 96);
       else { x.font = "700 18px 'Space Grotesk', sans-serif"; x.textAlign = "center"; x.fillText(key.skill[0], Wpx / 2, H / 2); }
+    } else if (key.code === "Backspace") { // long left arrow across the key
+      const y = H / 2, l = Wpx * 0.28, r = Wpx * 0.72;
+      x.strokeStyle = st.text; x.lineWidth = 5; x.lineCap = x.lineJoin = "round";
+      x.beginPath(); x.moveTo(r, y); x.lineTo(l, y); x.moveTo(l + 16, y - 14); x.lineTo(l, y); x.lineTo(l + 16, y + 14); x.stroke();
     } else if (key.label.length === 1) {
-      x.font = "700 62px 'Space Grotesk', sans-serif"; x.textAlign = "center"; x.fillText(key.label, Wpx / 2, H / 2 + 3);
+      x.font = "500 50px 'Space Grotesk', sans-serif"; x.textAlign = "center"; x.fillText(key.label, Wpx / 2, H / 2 + 3);
     } else if (key.w > 1) { // modifiers: legend top-left, like real caps
-      x.font = "700 34px 'Space Grotesk', sans-serif"; x.textAlign = "left"; x.fillText(key.label, 16, 36);
+      x.font = "500 28px 'Space Grotesk', sans-serif"; x.textAlign = "left"; x.fillText(key.label, 16, 34);
     } else {
-      x.font = `700 ${key.label.length > 3 ? 28 : key.label.length > 2 ? 32 : 40}px 'Space Grotesk', sans-serif`; x.textAlign = "center"; x.fillText(key.label, Wpx / 2, H / 2 + 2);
+      x.font = `500 ${key.label.length > 3 ? 24 : key.label.length > 2 ? 27 : 32}px 'Space Grotesk', sans-serif`; x.textAlign = "center"; x.fillText(key.label, Wpx / 2, H / 2 + 2);
     }
     tex.needsUpdate = true;
   };
