@@ -21,6 +21,7 @@ a { color: inherit; }
 .accent { color: var(--accent); }
 
 .skip { position: absolute; left: -999px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip:focus { left: 1rem; top: 1rem; background: var(--accent); color: var(--bg); padding: .5rem 1rem; z-index: 99; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 
