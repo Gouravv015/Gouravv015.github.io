@@ -23,13 +23,17 @@ const projects = [
     blurb: "An AI Readiness quiz for the company website, owned end to end, from the React interface to the emailed report." },
 ];
 
+// case-study write-ups for the CASE STUDY button (from the other site's content.js)
+const cases = [{"context": "Praveg.ai is an agentic enterprise data platform. Its RAG answers over a 500-document enterprise corpus started at 56% accuracy.", "built": ["Optimized the chunking strategies.", "Hybrid retrieval in Qdrant: dense embeddings plus BM25 sparse vectors.", "Cross-encoder reranking.", "Validation against golden datasets covering direct, multi-turn, table/chart and summarization queries."], "role": "AI SOFTWARE ENGINEER INTERN", "impact": [{"label": "ANSWER ACCURACY", "before": 56, "after": 87, "unit": "%"}], "stats": [["500", "DOCUMENT CORPUS"], ["4", "QUERY TYPES IN THE GOLDEN SET"]], "facts": null, "stack": ["Qdrant", "Dense embeddings", "BM25", "Cross-encoder reranking"], "linkNote": "The platform code is not public. The link opens the product Akhil works on."}, {"context": "Agent answers on the platform measured 45% grounded. The goal was answers backed by evidence, and a refusal when there is not enough of it.", "built": ["Enforced grounding checks in the LangGraph orchestrator.", "Source citations.", "Low-evidence refusal.", "Measurement through Langfuse traces and an automated evaluation harness."], "role": "AI SOFTWARE ENGINEER INTERN", "impact": [{"label": "AGENT GROUNDEDNESS", "before": 45, "after": 90, "unit": "%"}], "stats": null, "facts": null, "stack": ["LangGraph", "Langfuse", "Evaluation harness"], "linkNote": "The platform code is not public. The link opens the product Akhil works on."}, {"context": "Platform agents needed to find and call tools that live on remote servers, next to toolkits managed by Composio.", "built": ["MCP host and client for discovering and invoking tools on remote MCP servers.", "Tool-catalog caching and token handling.", "Works alongside Composio-managed toolkits.", "Co-built in-house MCP servers for an enterprise client."], "role": "AI SOFTWARE ENGINEER INTERN", "impact": null, "stats": null, "facts": ["HOST + CLIENT", "TOOL-CATALOG CACHING", "ENTERPRISE MCP SERVERS"], "stack": ["MCP", "Composio"], "linkNote": "The platform code is not public. The link opens the product Akhil works on."}, {"context": "Agents can call tools with risky permissions, and a wrong RAG answer rarely says what went wrong. Aegis works on both.", "built": ["A layer that scans and guards MCP servers and tool calls for risky permissions and unsafe actions before agents execute them.", "A RAG failure diagnoser that traces retrieval and generation through Langfuse.", "It pinpoints a retrieval miss, weak grounding or a prompt issue, and recommends fixes."], "role": "PERSONAL PROJECT", "impact": null, "stats": null, "facts": ["TOOL-CALL GUARD", "RAG FAILURE DIAGNOSER", "IN PROGRESS"], "stack": ["Python", "LangGraph", "MCP", "Langfuse", "Open-source LLMs"], "linkNote": null}, {"context": "A resume says what someone claims to know, not how well they know it. BUDDY tests the claim in conversation and plans what to learn next.", "built": ["Parses the job description and resume with parallel async LLM calls.", "Maps matched, missing and adjacent skills.", "Adaptive LLaMA-3-70B interview: difficulty moves with each answer, scored by a deterministic 0-100 state machine.", "FAISS RAG over learning resources, with the embedding model lazy-loaded for faster cold starts.", "Week-by-week roadmap and Plotly gap-analysis dashboards, deployed on Render."], "role": "PERSONAL PROJECT", "impact": null, "stats": [["0-100", "SCORED INTERVIEW"], ["3-6", "QUESTIONS PER SKILL"], ["70B", "LLAMA-3 INTERVIEWER"]], "facts": null, "stack": ["Python", "FastAPI", "FAISS", "SentenceTransformers", "LLaMA-3", "Groq", "Streamlit", "Plotly"], "linkNote": "The live demo sleeps when idle and can take a few minutes to wake. The video shows it straight away."}, {"context": "The AI Readiness Scorecard is a quiz on the company website that reports back by email and routes leads.", "built": ["React quiz interface.", "FastAPI validation.", "Automated email reports.", "Lead routing."], "role": "AI SOFTWARE ENGINEER INTERN", "impact": null, "stats": null, "facts": ["REACT QUIZ", "FASTAPI VALIDATION", "EMAIL REPORTS + LEAD ROUTING"], "stack": ["React", "FastAPI"], "linkNote": null}];
+projects.forEach((p, i) => (p.case = cases[i]));
+
 const N = projects.length;
 const FOCUS = 6.6; // camera -> focused card
 const DRUM_Z = 1; // drum axis sits just behind the camera
 const DRUM_R = FOCUS + DRUM_Z;
-const STEP = 0.3; // angle between cards on the drum (rad)
+const STEP = 0.38; // angle between cards on the drum (rad): wide enough that big cards never touch
 const SKEW = 0.45; // tilts the drum axis: top cards drift left, bottom cards right
-const CARD_W = 3.3;
+const CARD_W = 3.8;
 const CARD_H = CARD_W * 0.625;
 
 // ---------- card shader: CRT-curved plane ----------
@@ -160,7 +164,7 @@ function paintCard(g, p, i, actions, hot = -1, focus = -1) {
   return rects;
 }
 
-function initWork(section, { reduced, scrollTo, lenis }) {
+function initWork(section, { reduced, scrollTo, lenis, openCase }) {
   const canvas = section.querySelector('.work-gl');
   
 
@@ -194,7 +198,8 @@ function initWork(section, { reduced, scrollTo, lenis }) {
     });
     const m = new THREE.Mesh(geo, mat);
     // the card's buttons: each public link
-    m.userData.actions = p.links.map(([label, url]) => ({ label: `${label} ->`, cursor: 'VISIT', run: () => open(url, '_blank', 'noopener') }));
+    m.userData.actions = [{ label: 'CASE STUDY ->', cursor: 'OPEN', run: () => openCase(i) },
+      ...p.links.map(([label, url]) => ({ label: `${label} ->`, cursor: 'VISIT', run: () => open(url, '_blank', 'noopener') }))];
     m.userData.paint = (hot, focus) => {
       m.userData.rects = paintCard(art.getContext('2d'), p, i, m.userData.actions, hot, focus);
       tex.needsUpdate = true;
@@ -384,8 +389,28 @@ const section = document.querySelector(".drum");
 if (section && window.ScrollTrigger) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const lenis = window.lenis;
+  const dlg = document.getElementById("case");
+  const openCase = (i) => {
+    const p = projects[i], c = p.case, esc = (t) => String(t).replace(/[&<>"]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[m]);
+    const nums = [...(c.impact || []).map((x) => [`${x.before}${x.unit} → ${x.after}${x.unit}`, x.label]), ...(c.stats || [])];
+    dlg.querySelector(".case__body").innerHTML = `
+      <p class="case__k">${esc(p.note)} · ${esc(c.role)}</p>
+      <h2 class="case__t">${esc(p.title)}</h2>
+      <p class="case__lead">${esc(c.context)}</p>
+      ${nums.length ? `<dl class="case__nums">${nums.map(([v, l]) => `<div><dt>${esc(l)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
+      ${c.facts ? `<ul class="case__facts">${c.facts.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}
+      <h3>What was built</h3><ul class="case__built">${c.built.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>
+      <h3>Stack</h3><ul class="case__stack">${c.stack.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+      ${p.links.length ? `<div class="case__links">${p.links.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)} ↗</a>`).join("")}</div>` : ""}
+      ${c.linkNote ? `<p class="case__note">${esc(c.linkNote)}</p>` : ""}`;
+    dlg.querySelector(".case__body").scrollTop = 0;
+    lenis?.stop();
+    dlg.showModal();
+  };
+  dlg.addEventListener("close", () => lenis?.start());
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); }); // click outside the panel
   const start = () => initWork(section, {
-    reduced, lenis,
+    reduced, lenis, openCase,
     scrollTo: (y) => (lenis ? lenis.scrollTo(y, { duration: 1 }) : scrollTo({ top: y, behavior: "smooth" })),
   });
   // the cards are drawn in the site's fonts: wait for them so the first paint isn't in a fallback font
