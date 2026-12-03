@@ -149,7 +149,7 @@ board.add(glow);
   c.width = 1024; c.height = 64;
   const x = c.getContext("2d");
   x.fillStyle = "rgba(240,45,58,.8)";
-  x.font = "600 40px 'JetBrains Mono', monospace";
+  x.font = "700 40px 'Space Grotesk', sans-serif";
   x.textBaseline = "middle";
   x.fillText("AKHIL.SAURABH  //  75%", 8, 34);
   const t = new THREE.CanvasTexture(c);

@@ -17,12 +17,12 @@ html.lenis { scroll-behavior: auto; }
 body {
   background: var(--bg);
   color: var(--fg);
-  font-family: "Space Grotesk", system-ui, sans-serif;
+  font-family: "Space Grotesk", system-ui, sans-serif; /* two fonts only: Urbanist for headings, Space Grotesk for everything else */
   line-height: 1.5;
   overflow-x: hidden;
 }
 a { color: inherit; }
-.mono { font-family: "JetBrains Mono", monospace; color: var(--muted); font-size: .85rem; }
+.mono { font-family: "Space Grotesk", sans-serif; color: var(--muted); font-size: .85rem; }
 .accent { color: var(--accent); }
 
 .skip { position: absolute; left: -999px; }
@@ -48,7 +48,7 @@ a { color: inherit; }
           drop-shadow(0 10px 14px rgba(0,0,0,.22));
 }
 /* counter travels left -> right along the bottom edge (script.js sets `left`); tight line-height so the digits sit on the edge */
-.loader-pct { position: absolute; left: 0; bottom: 0; will-change: transform; font-variant-numeric: tabular-nums; line-height: .74; font-size: clamp(2.75rem, 8.5vw, 6rem); font-weight: 800; color: var(--bg); }
+.loader-pct { font-family: "Urbanist", sans-serif; position: absolute; left: 0; bottom: 0; will-change: transform; font-variant-numeric: tabular-nums; line-height: .74; font-size: clamp(2.75rem, 8.5vw, 6rem); font-weight: 800; color: var(--bg); }
 .loader-pct::after { content: "%"; }
 
 /* Hero ASCII scene (hero-ascii.js): canvas behind the hero text */
@@ -63,7 +63,7 @@ a { color: inherit; }
   padding: 1.25rem var(--pad);
   mix-blend-mode: difference;
 }
-.logo { font-weight: 700; text-decoration: none; letter-spacing: .05em; }
+.logo { font-family: "Urbanist", sans-serif; font-weight: 800; text-decoration: none; letter-spacing: .05em; }
 .logo span { color: var(--accent); }
 .nav nav { display: flex; gap: 1.75rem; }
 .nav nav a { text-decoration: none; font-size: .95rem; transition: color .35s var(--ease), opacity .35s var(--ease); }
@@ -97,7 +97,7 @@ a { color: inherit; }
 /* Sections */
 .section { padding: clamp(5rem, 12vw, 10rem) var(--pad); }
 .section-title {
-  font-size: clamp(2rem, 5vw, 4rem); letter-spacing: -.03em; margin-bottom: 3rem;
+  font-family: "Urbanist", sans-serif; font-weight: 800; font-size: clamp(2rem, 5vw, 4rem); letter-spacing: -.03em; margin-bottom: 3rem;
   display: flex; align-items: baseline; gap: 1rem;
 }
 
@@ -130,8 +130,8 @@ a { color: inherit; }
   background: linear-gradient(180deg, var(--c) 0%, var(--c) 36%, #fff 56%); }
 .dc__top { display: flex; align-items: flex-start; gap: 14px; }
 .dc__n { font: 800 170px/.78 "Urbanist", sans-serif; letter-spacing: -.03em; }
-.dc__of { padding-top: 4px; font: 500 24px/1 "JetBrains Mono", monospace; opacity: .7; }
-.dc__k { margin-left: auto; padding: 11px 18px; border-radius: 999px; background: rgba(255, 255, 255, .2); font: 500 20px/1 "JetBrains Mono", monospace; white-space: nowrap; }
+.dc__of { padding-top: 4px; font: 500 24px/1 "Space Grotesk", sans-serif; opacity: .7; }
+.dc__k { margin-left: auto; padding: 11px 18px; border-radius: 999px; background: rgba(255, 255, 255, .2); font: 500 20px/1 "Space Grotesk", sans-serif; white-space: nowrap; }
 .dc__t { margin-top: 36px; font: 800 66px/1 "Urbanist", sans-serif; letter-spacing: -.01em; }
 /* Praveg.ai logo (cards built there) to the right of the title: a white tile that, like the number and
    buttons, floats off the card with the tilt (--rx/--ry/--hover from drum.js); inside it the sparkles keep
@@ -150,10 +150,10 @@ a { color: inherit; }
   58.1%   { transform: translateY(20px); opacity: 0; animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
   85%, 100% { transform: translateY(0); opacity: 1; }
 }
-.dc__note { margin-top: 12px; font: 500 20px/1 "JetBrains Mono", monospace; opacity: .8; }
+.dc__note { margin-top: 12px; font: 500 20px/1 "Space Grotesk", sans-serif; opacity: .8; }
 .dc__d { margin-top: auto; font: 500 29px/1.38 "Space Grotesk", sans-serif; color: #151515; }
 .dc__tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; list-style: none; }
-.dc__tags li { padding: 9px 15px; border: 2px solid rgba(0, 0, 0, .28); border-radius: 999px; font: 500 18px/1 "JetBrains Mono", monospace; color: #333; }
+.dc__tags li { padding: 9px 15px; border: 2px solid rgba(0, 0, 0, .28); border-radius: 999px; font: 500 18px/1 "Space Grotesk", sans-serif; color: #333; }
 .dc__btns { display: flex; flex-wrap: wrap; gap: calc(14px + var(--hover, 0) * 16px); margin-top: 30px; } /* opens up as the buttons grow on hover */
 .dc__btn { display: inline-flex; align-items: center; height: 56px; padding: 0 24px; border: 3px solid #0d0d0d; background: #fff; color: #0d0d0d;
   font: 700 22px/1 "Space Grotesk", sans-serif; text-decoration: none; cursor: pointer; transition: background .25s var(--ease), color .25s var(--ease), border-color .25s var(--ease); }
@@ -239,14 +239,14 @@ a { color: inherit; }
 .journey__mark { position: absolute; width: 0; height: 0; visibility: hidden; }
 .journey__dot { position: absolute; left: -19px; top: -19px; width: 38px; height: 38px; border: 4px solid var(--accent); border-radius: 50%; background: var(--bg); }
 .journey__fill { position: absolute; inset: 6px; border-radius: 50%; background: var(--accent); }
-.journey__label { position: absolute; left: 0; bottom: 32px; transform: translateX(-50%); color: var(--muted); font: 500 12px/1 "JetBrains Mono", monospace; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.journey__label { position: absolute; left: 0; bottom: 32px; transform: translateX(-50%); color: var(--muted); font: 500 12px/1 "Space Grotesk", sans-serif; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
 /* the chapters all share one spot; the scroll timeline shows one at a time */
 .journey__chapters { position: absolute; left: var(--pad); right: var(--pad); bottom: 8svh; list-style: none; }
 .journey__chapter { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; gap: clamp(1.5rem, 4vw, 4.5rem); }
 .journey__year-mask { display: block; overflow: hidden; flex: none; }
 .journey__year { display: block; color: #f5f5f5; font: 800 clamp(5.5rem, 14vw, 14rem)/.9 "Urbanist", sans-serif; letter-spacing: -.03em; padding-top: .1em; }
 .journey__body { max-width: 34rem; padding-bottom: .4rem; }
-.journey__count { display: block; margin-bottom: 1rem; color: var(--accent); font: 500 12px/1 "JetBrains Mono", monospace; letter-spacing: .08em; }
+.journey__count { display: block; margin-bottom: 1rem; color: var(--accent); font: 500 12px/1 "Space Grotesk", sans-serif; letter-spacing: .08em; }
 .journey__title { margin: 0 0 .75rem; color: var(--fg); font-size: clamp(1.5rem, 2.6vw, 2.6rem); font-weight: 500; letter-spacing: -.02em; line-height: 1.05; }
 .journey__text { max-width: 34ch; color: var(--muted); font-size: clamp(1rem, 1.15vw, 1.15rem); line-height: 1.5; }
 @media (max-width: 767px) {
@@ -267,18 +267,18 @@ a { color: inherit; }
 .case::backdrop { background: rgba(5, 5, 6, .72); backdrop-filter: blur(6px); }
 .case[open] { animation: case-in .45s cubic-bezier(.16, 1, .3, 1); }
 @keyframes case-in { from { opacity: 0; transform: translateY(24px) scale(.98); } }
-.case__close { position: absolute; top: 16px; right: 16px; z-index: 1; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: #121214; color: var(--fg); font: 500 12px/1 "JetBrains Mono", monospace; letter-spacing: .06em; cursor: pointer; }
+.case__close { position: absolute; top: 16px; right: 16px; z-index: 1; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: #121214; color: var(--fg); font: 500 12px/1 "Space Grotesk", sans-serif; letter-spacing: .06em; cursor: pointer; }
 .case__close:hover { border-color: var(--accent); color: var(--accent); }
 .case__body { max-height: 86vh; overflow-y: auto; padding: clamp(28px, 5vw, 56px); }
-.case__k { font: 500 12px/1.5 "JetBrains Mono", monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.case__k { font: 500 12px/1.5 "Space Grotesk", sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
 .case__t { margin: 10px 0 16px; font: 800 clamp(36px, 6vw, 64px)/1 "Urbanist", sans-serif; letter-spacing: -.02em; }
 .case__lead { font-size: clamp(16px, 1.4vw, 19px); color: rgba(242, 239, 233, .78); }
-.case h3 { margin: 32px 0 12px; font: 500 12px/1.5 "JetBrains Mono", monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.case h3 { margin: 32px 0 12px; font: 500 12px/1.5 "Space Grotesk", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .case__nums { display: flex; flex-wrap: wrap; gap: 28px; margin-top: 28px; }
-.case__nums dt { font: 500 11px/1.4 "JetBrains Mono", monospace; letter-spacing: .06em; color: var(--muted); }
+.case__nums dt { font: 500 11px/1.4 "Space Grotesk", sans-serif; letter-spacing: .06em; color: var(--muted); }
 .case__nums dd { font: 800 clamp(28px, 4vw, 44px)/1.1 "Urbanist", sans-serif; color: var(--accent); }
 .case__facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; list-style: none; }
-.case__facts li, .case__stack li { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font: 500 12px/1.2 "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .04em; }
+.case__facts li, .case__stack li { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font: 500 12px/1.2 "Space Grotesk", sans-serif; text-transform: uppercase; letter-spacing: .04em; }
 .case__built { display: grid; gap: 10px; padding-left: 1.1em; color: rgba(242, 239, 233, .82); }
 .case__built li::marker { color: var(--accent); }
 .case__stack { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
@@ -348,7 +348,7 @@ a { color: inherit; }
 
 /* Contact */
 .contact-big {
-  display: inline-block; text-decoration: none;
+  display: inline-block; text-decoration: none; font-family: "Urbanist", sans-serif;
   font-size: clamp(3rem, 11vw, 10rem); font-weight: 700; letter-spacing: -.04em; line-height: 1;
   transition: color .3s var(--ease);
 }

@@ -75,7 +75,7 @@ function build() {
   const W = hero.clientWidth, H = hero.clientHeight;
   out.width = W * dpr; out.height = H * dpr;
   const fs = Math.max(7, Math.min(14, Math.round(H / 88))); // smaller cells = more facial detail
-  ctx.font = `${fs * dpr}px "JetBrains Mono", monospace`;
+  ctx.font = `500 ${fs * dpr}px "Space Grotesk", sans-serif`; // glyphs sit in fixed "M"-wide cells, so a proportional font still keeps the grid
   ctx.textBaseline = "top";
   cw = ctx.measureText("M").width; ch = fs * dpr * 1.05;
   cols = Math.ceil(out.width / cw); rows = Math.ceil(out.height / ch);
@@ -192,7 +192,7 @@ function makeMarquee() {
   const bandRows = Math.max(6, Math.round(rows * 0.3));
   const H = bandRows * ch, text = NAME + "  •  ";
   const m = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-  const font = `700 ${Math.round(H * 0.95)}px "Space Grotesk", sans-serif`;
+  const font = `800 ${Math.round(H * 0.95)}px "Urbanist", sans-serif`;
   m.font = font;
   maskW = Math.ceil(m.measureText(text).width);
   m.canvas.width = maskW; m.canvas.height = Math.ceil(H);
@@ -207,7 +207,7 @@ function makeMarquee() {
   }
   band = { r0: Math.round(rows / 2 - bandRows / 2), rows: bandRows }; // centred on the face
 }
-document.fonts?.ready.then(() => { if (cols) makeMarquee(); }); // redo once Space Grotesk has loaded
+document.fonts?.ready.then(() => { if (cols) build(); }); // rebuild glyph tiles + marquee once Space Grotesk / Urbanist have loaded
 
 function fieldCell(c, r) {
   if (blocked.has(r * cols + c)) return;
