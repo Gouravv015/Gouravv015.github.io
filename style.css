@@ -395,9 +395,8 @@ a { color: inherit; }
 .book-anim { will-change: transform; } /* anime.js owns this wrapper (drop in / throw out); GSAP owns .book inside it */
 .book {
   --pw: min(45vw, 62svh); /* one board's width; a board is 1.38x as tall, so the open book fills the screen */
-  --leather: #a8151e; /* red book cloth */
-  --gold: linear-gradient(135deg, #e6cf97, #b8934f 45%, #dcc283 60%, #9c7a3c); /* old, rubbed gilt: used only for the title */
-  --blind: rgba(60, 0, 6, .68); /* "blind" tooling: pressed into the cloth, no gilt */
+  --leather: #a51b1b; /* red leather */
+  --blind: rgba(45, 4, 4, .82); /* stamped decoration: pressed in dark, no gilt */
   position: relative; width: calc(var(--pw) * 2); height: calc(var(--pw) * 1.38);
 }
 .book::after { /* the book's shadow on the "table" */
@@ -410,59 +409,50 @@ a { color: inherit; }
 .book__face--back { transform: rotateY(180deg); border-radius: 12px 3px 3px 12px; }
 .book__shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(0, 0, 0, .6), rgba(0, 0, 0, .15)); opacity: 0; }
 
-/* leather: mottled, grained, rubbed lighter where hands held it and darker at the worn edges */
+/* red pebbled leather, like an old hardback: an even grain (a lit noise texture, overlaid), slightly rubbed
+   and darker toward the edges */
 .cover, .board {
   background:
-    radial-gradient(55% 35% at 68% 22%, rgba(255, 150, 120, .1), transparent 70%),
-    radial-gradient(28% 22% at 24% 74%, rgba(30, 0, 0, .4), transparent 70%),
-    radial-gradient(18% 14% at 82% 86%, rgba(255, 210, 170, .09), transparent),
-    radial-gradient(22% 16% at 40% 40%, rgba(60, 0, 5, .25), transparent 70%),
-    radial-gradient(140% 110% at 50% 45%, transparent 48%, rgba(25, 4, 0, .65)),
-    repeating-radial-gradient(circle at 30% 30%, rgba(0, 0, 0, .06) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(115deg, rgba(255, 255, 255, .025) 0 1px, transparent 1px 4px),
+    radial-gradient(50% 35% at 65% 25%, rgba(255, 160, 130, .08), transparent 70%),
+    radial-gradient(140% 110% at 50% 45%, transparent 55%, rgba(30, 4, 0, .45)),
     var(--leather);
-  box-shadow: inset 0 0 0 2px rgba(150, 80, 40, .35), inset 0 0 28px rgba(20, 0, 0, .65);
+  box-shadow: inset 0 0 0 1px rgba(40, 0, 0, .5), inset 0 0 22px rgba(20, 0, 0, .5);
 }
-.cover { padding: calc(var(--pw) * .085) calc(var(--pw) * .085) calc(var(--pw) * .085) calc(var(--pw) * .14); }
-.cover--back { padding: calc(var(--pw) * .085) calc(var(--pw) * .14) calc(var(--pw) * .085) calc(var(--pw) * .085); }
-/* the spine, with its raised bands and gold rules */
+.cover::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27260%27%20height%3D%27260%27%3E%3Cfilter%20id%3D%27g%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%27.6%27%20numOctaves%3D%273%27%20seed%3D%277%27/%3E%3CfeDiffuseLighting%20lighting-color%3D%27%23fff%27%20surfaceScale%3D%271.8%27%3E%3CfeDistantLight%20azimuth%3D%27235%27%20elevation%3D%2755%27/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect%20width%3D%27100%25%27%20height%3D%27100%25%27%20filter%3D%27url%28%23g%29%27/%3E%3C/svg%3E") 0 0 / 260px; mix-blend-mode: overlay; opacity: .55;
+}
+.cover { padding: calc(var(--pw) * .07) calc(var(--pw) * .07) calc(var(--pw) * .07) calc(var(--pw) * .11); }
+.cover--back { padding: calc(var(--pw) * .07) calc(var(--pw) * .11) calc(var(--pw) * .07) calc(var(--pw) * .07); }
+/* the hinge: a narrow strip along the spine, set off by a pressed groove */
 .cover__spine {
-  position: absolute; top: 0; bottom: 0; left: 0; width: 9%;
-  background:
-    repeating-linear-gradient(180deg, transparent 0 15.5%, rgba(0, 0, 0, .4) 15.5% 16%, rgba(255, 160, 150, .14) 16% 16.4%, #7a0b13 16.4% 18.6%, rgba(255, 160, 150, .12) 18.6% 19%, rgba(0, 0, 0, .4) 19% 19.5%, transparent 19.5% 20%),
-    linear-gradient(90deg, rgba(0, 0, 0, .55), rgba(255, 255, 255, .08) 55%, rgba(0, 0, 0, .5));
-  box-shadow: 2px 0 3px rgba(0, 0, 0, .45);
+  position: absolute; top: 0; bottom: 0; left: 0; width: 5.5%;
+  background: linear-gradient(90deg, rgba(0, 0, 0, .45), rgba(255, 255, 255, .06) 60%, rgba(0, 0, 0, .15));
+  box-shadow: 1px 0 0 rgba(30, 0, 0, .7), 2px 0 0 rgba(255, 170, 150, .15);
 }
-.cover--back .cover__spine { left: auto; right: 0; box-shadow: -2px 0 3px rgba(0, 0, 0, .45); }
-/* blind-tooled frame: a double rule and a beaded inner rule pressed into the cloth, flourishes in the corners */
+.cover--back .cover__spine { left: auto; right: 0; background: linear-gradient(270deg, rgba(0, 0, 0, .45), rgba(255, 255, 255, .06) 60%, rgba(0, 0, 0, .15)); box-shadow: -1px 0 0 rgba(30, 0, 0, .7), -2px 0 0 rgba(255, 170, 150, .15); }
+/* stamped decoration (dark, pressed into the leather): a thin double-ruled frame with scrolling vine corners */
 .cover__frame {
   position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
-  gap: calc(var(--pw) * .035); border: 5px double var(--blind); border-radius: 4px;
-  box-shadow: 0 1px 0 rgba(255, 170, 160, .18), inset 0 1px 0 rgba(255, 170, 160, .18);
+  gap: calc(var(--pw) * .03); border: 3px double var(--blind);
+  box-shadow: 0 1px 0 rgba(255, 170, 150, .16), inset 0 1px 0 rgba(255, 170, 150, .16);
 }
-.cover__frame::before { content: ""; position: absolute; inset: calc(var(--pw) * .025); border: 2px dotted var(--blind); border-radius: 2px; pointer-events: none; }
-.cover__fl, .cover__orn, .cover__rule, .cover__fleuron, .cover__frame > .cover__small, .cover__vol { color: var(--blind); text-shadow: 0 1px 0 rgba(255, 170, 160, .22), 0 -1px 0 rgba(0, 0, 0, .25); line-height: 1; }
-.cover__fl { position: absolute; font-size: calc(var(--pw) * .17); }
-.cover__fl--tl { top: calc(var(--pw) * .035); left: calc(var(--pw) * .035); rotate: 180deg; }
-.cover__fl--tr { top: calc(var(--pw) * .035); right: calc(var(--pw) * .035); scale: -1 1; rotate: 180deg; }
-.cover__fl--bl { bottom: calc(var(--pw) * .035); left: calc(var(--pw) * .035); scale: -1 1; }
-.cover__fl--br { bottom: calc(var(--pw) * .035); right: calc(var(--pw) * .035); }
-.cover__orn { font-size: calc(var(--pw) * .07); }
-.cover__rule { font-size: calc(var(--pw) * .04); }
-.cover__fleuron { font-size: calc(var(--pw) * .2); }
-/* the title: a recessed panel, with the only gilt on the book, rubbed and faded */
-.cover__plate {
-  padding: calc(var(--pw) * .045) calc(var(--pw) * .06); border-radius: 6px; background: rgba(90, 0, 10, .35);
-  box-shadow: inset 0 2px 5px rgba(0, 0, 0, .45), inset 0 -1px 0 rgba(255, 170, 160, .15), 0 0 0 2px var(--blind);
-  display: flex; flex-direction: column; gap: calc(var(--pw) * .02);
+.cover__fl, .cover__orn, .cover__fleuron, .cover__small, .cover__title, .cover__vol {
+  color: var(--blind); text-shadow: 0 1px 0 rgba(255, 170, 150, .2), 0 -1px 0 rgba(0, 0, 0, .2);
 }
-.cover__plate > * {
-  background: var(--gold); -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .5)); opacity: .85;
-}
-.cover__small { font-size: calc(var(--pw) * .03); letter-spacing: .32em; text-transform: uppercase; }
-.cover__title { font: 800 calc(var(--pw) * .1)/.98 "Urbanist", sans-serif; letter-spacing: .04em; text-transform: uppercase; }
-.cover__vol { font-size: calc(var(--pw) * .024); letter-spacing: .3em; text-transform: uppercase; }
+.cover__fl, .cover__orn, .cover__fleuron { font-family: "Noto Sans Symbols 2", serif; line-height: 1; }
+.cover__fl { position: absolute; font-size: calc(var(--pw) * .2); }
+.cover__fl--tl { top: calc(var(--pw) * -.03); left: calc(var(--pw) * -.03); }
+.cover__fl--tr { top: calc(var(--pw) * -.03); right: calc(var(--pw) * -.03); }
+.cover__fl--bl { bottom: calc(var(--pw) * -.03); left: calc(var(--pw) * -.03); }
+.cover__fl--br { bottom: calc(var(--pw) * -.03); right: calc(var(--pw) * -.03); }
+.cover__orn { font-size: calc(var(--pw) * .09); margin-block: calc(var(--pw) * .01); }
+.cover__fleuron { font-size: calc(var(--pw) * .26); }
+/* old letterpress lettering */
+.cover__small { font: calc(var(--pw) * .045)/1 "IM Fell English SC", serif; letter-spacing: .12em; }
+.cover__title { font: calc(var(--pw) * .135)/1 "IM Fell English", serif; letter-spacing: .01em; }
+.cover__title i { font-size: .8em; }
+.cover__vol { font: calc(var(--pw) * .036)/1 "IM Fell English SC", serif; letter-spacing: .3em; opacity: .85; }
 
 /* inside the boards: the leather turn-in shows round the edge of the paper */
 .board { box-shadow: inset 0 0 18px rgba(20, 0, 0, .7); }
