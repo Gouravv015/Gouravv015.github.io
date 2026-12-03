@@ -111,13 +111,13 @@ const io = new IntersectionObserver((entries) => {
 
 document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
 
-// Hero -> About (after armaankachhawadev.vercel.app): the hero scrolls away as one rectangle that shrinks
-// and tilts; the About statement below fills with colour word by word as you scroll through it, and
-// each sticker tag pops on as the fill reaches it.
+// Hero -> About (after armaankachhawadev.vercel.app): the hero scrolls away as one rectangle that shrinks,
+// tilts and rounds; once it's gone the About statement plays React Bits' Scroll Reveal: it untilts while
+// each word (and tag) goes from faint and blurred to sharp, in reading order, with the scroll.
 {
   const hero = document.getElementById("top"), statement = document.getElementById("statement");
-  const aboutBits = [statement, document.querySelector(".about .stats")];
-  // wrap every word (and each tag as a whole) so the fill can step through them in reading order
+  const stats = document.querySelector(".about .stats");
+  // wrap every word (and each tag as a whole) so the reveal can step through them in reading order
   const units = [];
   (function wrap(node) {
     for (const n of [...node.childNodes]) {
@@ -141,18 +141,13 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
     hero.style.transform = `translateY(${0.3 * h * e}px) scale(${1 - 0.3 * e}) rotate(${7 * e}deg)`;
     hero.style.borderRadius = `${40 * e}px`;
     hero.style.outlineColor = `rgba(255,255,255,${0.18 * Math.min(1, p * 4)})`;
-    const k = clamp((p - 1) / 0.3);
-    for (const el of aboutBits) { el.style.opacity = k; el.style.transform = `translateY(${120 * (1 - k)}px)`; }
-    const r = statement.getBoundingClientRect(); // fill runs while the statement crosses the middle of the screen
-    fill(clamp((h * 0.8 - r.top) / (r.height + h * 0.3)));
+    const r = statement.getBoundingClientRect(); // reveal runs while the statement crosses the screen
+    const q = clamp((h * 0.42 - r.top) / (r.height + h * 0.2));
+    units.forEach((u, i) => { const k = clamp(q * units.length - i); u.style.opacity = 0.1 + 0.9 * k; u.style.filter = `blur(${4 * (1 - k)}px)`; });
   }
-  const fill = (q) => {
-    const n = Math.round(q * units.length);
-    units.forEach((u, i) => u.classList.toggle(u.classList.contains("tag") ? "on" : "lit", i < n));
-  };
-  if (reduce) fill(1);
+  if (reduce) { /* words simply stay fully visible */ }
   else if (window.gsap && window.ScrollTrigger && window.Lenis) {
-    // Lenis smooths the scroll itself; GSAP ScrollTrigger drives the hero and the word fill off it
+    // Lenis smooths the scroll itself; GSAP ScrollTrigger drives the hero and the reveal off it
     gsap.registerPlugin(ScrollTrigger);
     const lenis = new Lenis({ lerp: 0.1, anchors: true });
     window.lenis = lenis; // handy for scrollTo from the console
@@ -169,15 +164,22 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
       y: () => innerHeight * 0.3, scale: 0.7, rotation: 7, borderRadius: 40, outlineColor: "rgba(255,255,255,0.18)", ease: "power1.out",
       scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.4, invalidateOnRefresh: true },
     });
-    const aboutIn = gsap.fromTo(aboutBits, { autoAlpha: 0, y: 120 }, {
-      autoAlpha: 1, y: 0, ease: "power2.out", stagger: 0.1,
-      scrollTrigger: { trigger: statement, start: "top 50%", end: "top 20%", scrub: 0.4 },
+    // React Bits Scroll Reveal (baseOpacity .1, baseRotation 3deg, blurStrength 4px, stagger .05, scrub),
+    // started only once the hero card has scrolled off
+    gsap.fromTo(statement, { rotate: 3, transformOrigin: "0% 50%" }, {
+      rotate: 0, ease: "none", scrollTrigger: { trigger: statement, start: "top bottom", end: "top 25%", scrub: true },
     });
-    ScrollTrigger.create({ trigger: statement, start: "top 80%", end: "bottom 45%", onUpdate: (st) => fill(st.progress) });
+    const reveal = gsap.fromTo(units, { opacity: 0.1, filter: "blur(4px)" }, {
+      opacity: 1, filter: "blur(0px)", ease: "none", stagger: 0.05,
+      scrollTrigger: { trigger: statement, start: "top 42%", end: "bottom 35%", scrub: true },
+    });
+    const statsIn = gsap.fromTo(stats, { autoAlpha: 0, y: 80 }, {
+      autoAlpha: 1, y: 0, ease: "power2.out", scrollTrigger: { trigger: stats, start: "top 95%", end: "top 65%", scrub: 0.4 },
+    });
     // after a re-measure GSAP can keep a stale frame (seen: About fully shown at the top of the page);
     // nudge each scrubbed animation so it redraws at its trigger's real progress
     ScrollTrigger.addEventListener("refresh", () => {
-      for (const anim of [aboutIn]) { const p = anim.scrollTrigger.progress; anim.progress(p > 0.5 ? p - 0.01 : p + 0.01).progress(p); }
+      for (const anim of [reveal, statsIn]) { const p = anim.scrollTrigger.progress; anim.progress(p > 0.5 ? p - 0.01 : p + 0.01).progress(p); }
     });
   } else { // CDN didn't load: same effect straight off native scroll
     addEventListener("scroll", update, { passive: true }); addEventListener("resize", update); update();
