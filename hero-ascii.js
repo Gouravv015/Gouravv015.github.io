@@ -1,9 +1,9 @@
-// Hero: the 3D head (assets/head.glb) drawn as coloured ASCII, facing forward, over a dim
-// black-and-white ASCII field and twinkling ASCII stars.
+// Hero: Akhil's photo (assets/hero-face.webp, a small cut-out) drawn as coloured ASCII over a dim
+// black-and-white ASCII field and twinkling ASCII stars. The photo is wrapped on a gently curved surface
+// in 3D, so it can still turn toward the pointer.
 // The head turns a little toward the pointer (eases back to front when idle); the eyes follow
 // the pointer and blink, characters near it scramble, and the first hover pops a typed greeting.
 import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const hero = document.querySelector(".hero");
 const out = document.getElementById("ascii");
@@ -29,19 +29,17 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 100);
-// low fill + strong key light from upper left: real shadows under brows, nose, cheekbones and jaw
-scene.add(new THREE.HemisphereLight(0xffffff, 0x3a2e26, 1.2));
-const key = new THREE.DirectionalLight(0xffffff, 3.4);
-key.position.set(-2.5, 3, 4);
-scene.add(key);
 let model = null;
-new GLTFLoader().load("assets/head.glb", ({ scene: m }) => {
-  m.traverse((o) => { if (o.isMesh) { o.material.flatShading = true; o.material.side = THREE.DoubleSide; } });
-  const box = new THREE.Box3().setFromObject(m);
-  m.position.sub(box.getCenter(new THREE.Vector3()));
+new THREE.TextureLoader().load("assets/hero-face.webp", (tex) => {
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const H = 1.75, W = H * (tex.image.width / tex.image.height), R = 1.3; // a slice of a cylinder, like a face
+  const surf = new THREE.Mesh(
+    new THREE.CylinderGeometry(R, R, H, 48, 1, true, -W / R / 2, W / R),
+    new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide }), // photo is already lit
+  );
+  surf.position.z = -R; // bring the front of the curve to the origin, so it turns about its own middle
   const g = new THREE.Group();
-  g.scale.setScalar(1.75 / box.getSize(new THREE.Vector3()).y);
-  g.add(m);
+  g.add(surf);
   scene.add(g);
   model = g;
   build();
@@ -55,7 +53,7 @@ let dpr, cols, rows, cw, ch, bgLayer, bgx, rt, buf;
 // glyph tiles, so a frame is a few image copies instead of thousands of fillText calls
 let faceLayer, faceCtx, faceDirty = true, marqueeTiles = {}, lastDraw = 0, headAt = 0;
 let cells = [], cellAt = new Map(), blocked = new Set(), stars = [], eyes = [], box = null;
-const MAX_YAW = 0.45, MAX_PITCH = 0.22; // how far the head turns toward the pointer (radians)
+const MAX_YAW = 0.3, MAX_PITCH = 0.14; // how far the face turns toward the pointer (radians); a photo can't turn far
 let yaw = 0, pitch = 0, renderedAt = null, lastT = 0;
 
 function layer() {
@@ -165,15 +163,14 @@ function letterHead() {
   }
   if (!px.length) return; // empty read: keep the face we already have
   cells = []; cellAt = new Map();
-  // stretch this frame's own dark..bright range over the full ramp, so features separate clearly
+  // a real photo already has its own light: map its brightness gently onto the ramp (with a slight lift
+  // so dark hair still reads) and print each letter in the photo's own colour
   const sorted = px.map((p) => p[3]).sort((a, b) => a - b);
-  const lo = sorted[(sorted.length * 0.03) | 0], hi = sorted[(sorted.length * 0.985) | 0], span = Math.max(hi - lo, 0.05);
+  const lo = sorted[(sorted.length * 0.02) | 0], hi = sorted[(sorted.length * 0.995) | 0], span = Math.max(hi - lo, 0.05);
   for (const [c, r, i, lum] of px) {
-    const n = Math.min(1, Math.max(0, (lum - lo) / span));
-    const raw = [buf[i], buf[i + 1], buf[i + 2]], gray = (raw[0] + raw[1] + raw[2]) / 3;
-    // keep the texture's hue, set brightness from the stretched value (hair stays dark but readable)
-    const f = ((0.2 + 0.8 * n) * 255) / Math.max(lum * 255, 6);
-    const [R8, G8, B8] = raw.map((v) => Math.min(255, Math.max(0, (gray + (v - gray) * 1.3) * f)) | 0);
+    const n = Math.min(1, Math.max(0, (lum - lo) / span)) ** 0.85;
+    const raw = [buf[i], buf[i + 1], buf[i + 2]];
+    const [R8, G8, B8] = raw.map((v) => Math.min(255, 22 + v * 1.12) | 0);
     const cell = { c, r, raw, color: `rgb(${R8},${G8},${B8})`, glyph: RAMP[1 + Math.min(RAMP.length - 2, (n * (RAMP.length - 1)) | 0)] };
     cells.push(cell); cellAt.set(r * cols + c, cell);
   }
