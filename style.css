@@ -120,7 +120,7 @@ a { color: inherit; }
 
 /* Toolkit: 3D keyboard (keyboard.js) */
 .keyboard-wrap { position: relative; }
-#keyboard { width: 100%; height: clamp(300px, min(62vh, 115vw), 640px); display: block; touch-action: pan-y; }
+#keyboard { width: 100%; height: clamp(240px, min(46vw, 70vh), 620px); display: block; touch-action: pan-y; } /* a 75% board is ~2.2:1 */
 .keyboard-caption { text-align: center; margin-top: .5rem; min-height: 1.5em; }
 .keyboard-caption strong { color: var(--accent); font-weight: 400; }
 

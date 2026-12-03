@@ -1,137 +1,252 @@
-// Toolkit section: a 3D mechanical keyboard whose keycaps carry the logos of Akhil's skills.
-// Hover dips a key, click presses it, typing on your real keyboard presses the matching keys,
-// and the board tilts toward the pointer. Logos: Simple Icons (CC0), loaded from jsDelivr.
+// Toolkit section: a detailed 75% mechanical keyboard in 3D. Akhil's skills are the logo keycaps
+// on the main typing rows; every other key has normal legends. Every key you press on your real
+// keyboard presses the matching 3D key; hover dips, click presses, idle = it types "akhil saurabh".
+// Logos: Simple Icons (CC0), loaded from jsDelivr.
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
-// Akhil's toolkit. Edit freely: [name, simpleicons.org slug, logo colour]. 16 keys = 4 rows of 4.
+// Akhil's toolkit. Edit freely: [name, simpleicons.org slug, logo colour].
+// They go on these keys, in order (up to 26 — any letter keys work):
+const SKILL_KEYS = "QWERTYUIOPASDFGHJKLZXCVBNM";
 const SKILLS = [
   ["JavaScript", "javascript", "F7DF1E"], ["TypeScript", "typescript", "3178C6"], ["React", "react", "61DAFB"], ["Next.js", "nextdotjs", "F2EFE9"],
   ["Node.js", "nodedotjs", "5FA04E"], ["Python", "python", "3776AB"], ["Three.js", "threedotjs", "F2EFE9"], ["Tailwind CSS", "tailwindcss", "06B6D4"],
   ["HTML5", "html5", "E34F26"], ["Git", "git", "F05032"], ["GitHub", "github", "F2EFE9"], ["Docker", "docker", "2496ED"],
   ["PostgreSQL", "postgresql", "4169E1"], ["MongoDB", "mongodb", "47A248"], ["Figma", "figma", "F24E1E"], ["Vercel", "vercel", "F2EFE9"],
 ];
-const COLS = 4;
-const LEGENDS = "1234QWERASDFZXCV"; // physical keys that press each cap, row by row
 const ICONS = "https://cdn.jsdelivr.net/npm/simple-icons@13/icons/";
+const IDLE_TEXT = "akhil saurabh ";
+
+// --- 75% layout: [legend, width in units, KeyboardEvent.code, kind]  kind: a = alpha, m = modifier, x = accent
+const k = (label, w = 1, code = null, kind = "a") => ({ label, w, code, kind });
+const letters = (s) => [...s].map((c) => k(c, 1, "Key" + c));
+const LAYOUT = [
+  [k("Esc", 1, "Escape", "x"), ...Array.from({ length: 12 }, (_, i) => k("F" + (i + 1), 1, "F" + (i + 1), "m")), k("Del", 1, "Delete", "m"), k("", 1, null, "knob")],
+  [k("~", 1, "Backquote"), ...[..."1234567890"].map((d) => k(d, 1, "Digit" + d)), k("-", 1, "Minus"), k("=", 1, "Equal"), k("⌫", 2, "Backspace", "m")],
+  [k("Tab", 1.5, "Tab", "m"), ...letters("QWERTYUIOP"), k("[", 1, "BracketLeft"), k("]", 1, "BracketRight"), k("\\", 1.5, "Backslash", "m")],
+  [k("Caps", 1.75, "CapsLock", "m"), ...letters("ASDFGHJKL"), k(";", 1, "Semicolon"), k("'", 1, "Quote"), k("Enter", 2.25, "Enter", "x")],
+  [k("Shift", 2.25, "ShiftLeft", "m"), ...letters("ZXCVBNM"), k(",", 1, "Comma"), k(".", 1, "Period"), k("/", 1, "Slash"), k("Shift", 1.75, "ShiftRight", "m"), k("↑", 1, "ArrowUp", "m")],
+  [k("Ctrl", 1.25, "ControlLeft", "m"), k("Win", 1.25, "MetaLeft", "m"), k("Alt", 1.25, "AltLeft", "m"), k("", 6.25, "Space"), k("Alt", 1, "AltRight", "m"),
+   k("Fn", 1, null, "m"), k("←", 1, "ArrowLeft", "m"), k("↓", 1, "ArrowDown", "m"), k("→", 1, "ArrowRight", "m")],
+];
+// sculpted profile: each row angled and raised a little differently, like an OEM keycap set
+const ROW_TILT = [-0.14, -0.1, -0.05, 0, 0.05, 0.09], ROW_LIFT = [0.07, 0.05, 0.02, 0, 0, 0.02];
+const KIND = {
+  a: { side: 0x242428, top: ["#2e2e33", "#222226"], text: "#ebe7df" },
+  m: { side: 0x3b3b41, top: ["#4a4a51", "#3c3c42"], text: "#ebe7df" },
+  x: { side: 0xa7d42c, top: ["#d4ff5c", "#b8e83a"], text: "#151515" },
+};
 
 const canvas = document.getElementById("keyboard");
 const caption = document.getElementById("keyboard-caption");
 document.getElementById("skills-list").innerHTML = SKILLS.map(([n]) => `<li>${n}</li>`).join("");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// --- renderer / scene ---
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
 const scene = new THREE.Scene();
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-sun.position.set(-3, 8, 4);
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
+const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+sun.position.set(-6, 14, 7);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
-Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 });
-sun.shadow.radius = 4;
-scene.add(sun, new THREE.AmbientLight(0xffffff, 0.25));
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 6, bottom: -6, far: 40 });
+sun.shadow.radius = 3;
+scene.add(sun, new THREE.AmbientLight(0xffffff, 0.2));
 
-// --- the board ---
-const PITCH = 1.08, CAP = 0.9, CAP_H = 0.42, TRAVEL = 0.16;
-const rows = Math.ceil(SKILLS.length / COLS);
+const U = 1, GAP = 0.07, CAP_H = 0.46, TAPER = 0.075, TRAVEL = 0.16, FROW_GAP = 0.3, BEZEL = 0.5;
+const KEYS_W = 15 * U, KEYS_D = 6 * U + FROW_GAP;
+const W = KEYS_W + 2 * BEZEL, D = KEYS_D + 2 * BEZEL;
 const board = new THREE.Group();
+board.rotation.x = 0.06; // typing angle
 scene.add(board);
 
-const W = COLS * PITCH + 0.5, D = rows * PITCH + 0.5;
-const caseMesh = new THREE.Mesh(
-  new RoundedBoxGeometry(W, 0.5, D, 4, 0.18),
-  new THREE.MeshStandardMaterial({ color: 0x17171a, metalness: 0.7, roughness: 0.35 }),
-);
-caseMesh.position.y = -0.25;
-caseMesh.receiveShadow = true;
-const plate = new THREE.Mesh(
-  new THREE.BoxGeometry(W - 0.3, 0.02, D - 0.3),
-  new THREE.MeshStandardMaterial({ color: 0x0c0c0e, roughness: 0.9 }),
-);
-plate.position.y = 0.011;
+// --- case: base + raised bezel walls around a recessed plate ---
+const metal = new THREE.MeshStandardMaterial({ color: 0x1d1d21, metalness: 0.75, roughness: 0.32 });
+const shadowed = (m) => { m.castShadow = m.receiveShadow = true; return m; };
+const base = shadowed(new THREE.Mesh(new RoundedBoxGeometry(W, 0.6, D, 5, 0.22), metal));
+base.position.y = -0.3;
+const plate = new THREE.Mesh(new THREE.BoxGeometry(KEYS_W + 0.1, 0.02, KEYS_D + 0.1), new THREE.MeshStandardMaterial({ color: 0x0b0b0d, roughness: 0.85 }));
+plate.position.y = 0.012;
 plate.receiveShadow = true;
-// lime underglow along the front edge
-const glow = new THREE.Mesh(new THREE.BoxGeometry(W - 0.4, 0.05, 0.04), new THREE.MeshBasicMaterial({ color: 0xc8ff3d }));
-glow.position.set(0, -0.42, D / 2 - 0.05);
-board.add(caseMesh, plate, glow);
-
-function capTexture(i) {
-  const [name, slug, hex] = SKILLS[i];
+board.add(base, plate);
+const wall = (w, d, x, z) => {
+  const m = shadowed(new THREE.Mesh(new RoundedBoxGeometry(w, 0.34, d, 3, 0.06), metal));
+  m.position.set(x, 0.17, z);
+  board.add(m);
+};
+wall(W, BEZEL, 0, -(D - BEZEL) / 2);
+wall(W, BEZEL, 0, (D - BEZEL) / 2);
+wall(BEZEL, D, -(W - BEZEL) / 2, 0);
+wall(BEZEL, D, (W - BEZEL) / 2, 0);
+// screws in the bezel corners
+const screwGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.03, 20);
+const screwMat = new THREE.MeshStandardMaterial({ color: 0x9a9aa2, metalness: 1, roughness: 0.25 });
+for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+  const s = new THREE.Mesh(screwGeo, screwMat);
+  s.position.set(sx * (W / 2 - BEZEL / 2), 0.35, sz * (D / 2 - BEZEL / 2));
+  board.add(s);
+}
+// lime underglow under the front edge
+const glow = new THREE.Mesh(new THREE.BoxGeometry(W - 0.6, 0.05, 0.05), new THREE.MeshBasicMaterial({ color: 0xc8ff3d }));
+glow.position.set(0, -0.58, D / 2 - 0.12);
+board.add(glow);
+// engraved name badge on the front wall
+{
   const c = document.createElement("canvas");
-  c.width = c.height = 256;
+  c.width = 1024; c.height = 64;
   const x = c.getContext("2d");
-  const tex = new THREE.CanvasTexture(c);
+  x.fillStyle = "rgba(200,255,61,.75)";
+  x.font = "600 40px 'JetBrains Mono', monospace";
+  x.textBaseline = "middle";
+  x.fillText("AKHIL.SAURABH  //  75%", 8, 34);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  const badge = new THREE.Mesh(new THREE.PlaneGeometry(4, 0.25), new THREE.MeshBasicMaterial({ map: t, transparent: true }));
+  badge.position.set(-W / 2 + 2.6, -0.2, D / 2 + 0.002);
+  board.add(badge);
+}
+// USB-C cable out of the back
+{
+  const path = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, -0.15, -D / 2), new THREE.Vector3(0, -0.25, -D / 2 - 0.6),
+    new THREE.Vector3(0.5, -0.5, -D / 2 - 1.1), new THREE.Vector3(1.4, -0.6, -D / 2 - 1.5),
+  ]);
+  const cable = new THREE.Mesh(new THREE.TubeGeometry(path, 48, 0.07, 10), new THREE.MeshStandardMaterial({ color: 0x101012, roughness: 0.6 }));
+  cable.castShadow = true;
+  const plug = new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.2, 0.5, 2, 0.06), new THREE.MeshStandardMaterial({ color: 0xc8ff3d, roughness: 0.4 }));
+  plug.position.set(0, -0.15, -D / 2 - 0.2);
+  board.add(cable, plug);
+}
+
+// --- keycaps ---
+const capGeoCache = new Map();
+function capGeometry(wu) { // tapered, rounded keycap: the top is TAPER smaller than the base on each side
+  if (capGeoCache.has(wu)) return capGeoCache.get(wu);
+  const w = wu * U - GAP, d = U - GAP, g = new RoundedBoxGeometry(w, CAP_H, d, 3, 0.07), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const t = (p.getY(i) + CAP_H / 2) / CAP_H; // 0 bottom .. 1 top
+    p.setX(i, p.getX(i) * (1 - (TAPER * 2 * t) / w));
+    p.setZ(i, p.getZ(i) * (1 - (TAPER * 2 * t) / d));
+  }
+  g.computeVertexNormals();
+  capGeoCache.set(wu, g);
+  return g;
+}
+const sideMats = Object.fromEntries(Object.entries(KIND).map(([kd, v]) => [kd, new THREE.MeshStandardMaterial({ color: v.side, roughness: 0.6 })]));
+
+function legendTexture(key) {
+  const st = KIND[key.kind], H = 128, Wpx = Math.round(H * key.w);
+  const c = document.createElement("canvas");
+  c.width = Wpx; c.height = H;
+  const x = c.getContext("2d"), tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
   const draw = (logo) => {
-    const g = x.createLinearGradient(0, 0, 0, 256);
-    g.addColorStop(0, "#2c2c31"); g.addColorStop(1, "#1c1c20");
-    x.fillStyle = g; x.fillRect(0, 0, 256, 256);
-    x.fillStyle = "rgba(242,239,233,.45)";
-    x.font = "600 30px 'JetBrains Mono', monospace";
-    x.textAlign = "left"; x.fillText(LEGENDS[i] || "", 22, 46);
-    if (logo) x.drawImage(logo, 68, 68, 120, 120);
-    else { // until (or if never) the logo loads: the skill's name
-      x.fillStyle = "#f2efe9"; x.font = "700 30px 'Space Grotesk', sans-serif";
-      x.textAlign = "center"; x.fillText(name, 128, 140);
+    const g = x.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, st.top[0]); g.addColorStop(1, st.top[1]);
+    x.fillStyle = g; x.fillRect(0, 0, Wpx, H);
+    x.fillStyle = st.text; x.textBaseline = "middle";
+    if (key.skill) {
+      x.globalAlpha = 0.5; x.font = "600 20px 'JetBrains Mono', monospace"; x.textAlign = "left";
+      x.fillText(key.label, 12, 20); x.globalAlpha = 1;
+      if (logo) x.drawImage(logo, 30, 30, 68, 68);
+      else { x.font = "700 18px 'Space Grotesk', sans-serif"; x.textAlign = "center"; x.fillText(key.skill[0], Wpx / 2, H / 2); }
+    } else if (key.label.length === 1) {
+      x.font = "500 44px 'Space Grotesk', sans-serif"; x.textAlign = "center"; x.fillText(key.label, Wpx / 2, H / 2 + 2);
+    } else if (key.w > 1) { // modifiers: legend top-left, like real caps
+      x.font = "500 24px 'Space Grotesk', sans-serif"; x.textAlign = "left"; x.fillText(key.label, 16, 30);
+    } else {
+      x.font = "500 28px 'Space Grotesk', sans-serif"; x.textAlign = "center"; x.fillText(key.label, Wpx / 2, H / 2 + 2);
     }
     tex.needsUpdate = true;
   };
   draw(null);
-  fetch(ICONS + slug + ".svg")
-    .then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
-    .then((svg) => {
-      const img = new Image();
-      img.onload = () => draw(img);
-      img.src = URL.createObjectURL(new Blob([svg.replace("<svg ", `<svg fill="#${hex}" width="240" height="240" `)], { type: "image/svg+xml" }));
-    })
-    .catch(() => {});
+  if (key.skill) {
+    const [, slug, hex] = key.skill;
+    fetch(ICONS + slug + ".svg")
+      .then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
+      .then((svg) => {
+        const img = new Image();
+        img.onload = () => draw(img);
+        img.src = URL.createObjectURL(new Blob([svg.replace("<svg ", `<svg fill="#${hex}" width="136" height="136" `)], { type: "image/svg+xml" }));
+      })
+      .catch(() => {});
+  }
+  document.fonts?.ready.then(() => draw(null)); // re-letter once the web fonts are in (logo keys redraw on load)
   return tex;
 }
 
-const capGeo = new RoundedBoxGeometry(CAP, CAP_H, CAP, 4, 0.12);
-const capMat = new THREE.MeshStandardMaterial({ color: 0x222226, metalness: 0.05, roughness: 0.55 });
-const topGeo = new THREE.PlaneGeometry(CAP * 0.84, CAP * 0.84).rotateX(-Math.PI / 2);
-const REST_Y = CAP_H / 2 + 0.1; // caps float on (hidden) switches above the plate
-const keys = SKILLS.map((_, i) => {
-  const g = new THREE.Group();
-  const capMesh = new THREE.Mesh(capGeo, capMat);
-  capMesh.castShadow = true;
-  const top = new THREE.Mesh(topGeo, new THREE.MeshStandardMaterial({ map: capTexture(i), roughness: 0.6 }));
-  top.position.y = CAP_H / 2 + 0.002;
-  capMesh.userData.key = top.userData.key = i;
-  g.add(capMesh, top);
-  g.position.set(((i % COLS) - (COLS - 1) / 2) * PITCH, REST_Y, (Math.floor(i / COLS) - (rows - 1) / 2) * PITCH);
-  board.add(g);
-  return { g, y: 0, pressedUntil: 0 };
+const keys = [], byCode = new Map(), hitTargets = [];
+LAYOUT.forEach((row, r) => {
+  let x = -KEYS_W / 2;
+  const z = -KEYS_D / 2 + 0.5 * U + r * U + (r > 0 ? FROW_GAP : 0);
+  for (const key of row) {
+    const cx = x + (key.w * U) / 2;
+    x += key.w * U;
+    if (key.kind === "knob") { // rotary encoder instead of a key
+      const knob = new THREE.Group();
+      const body = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.42, 0.46, 48), new THREE.MeshStandardMaterial({ color: 0xb9b9c0, metalness: 1, roughness: 0.3 })));
+      const ridges = new THREE.Mesh(new THREE.CylinderGeometry(0.425, 0.445, 0.3, 48, 1, true), new THREE.MeshStandardMaterial({ color: 0x8a8a92, metalness: 1, roughness: 0.55, wireframe: true }));
+      const dot = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 0.18), new THREE.MeshBasicMaterial({ color: 0xc8ff3d }));
+      dot.position.set(0, 0.235, -0.22);
+      knob.add(body, ridges, dot);
+      knob.position.set(cx, 0.3, z);
+      board.add(knob);
+      keys.knob = knob;
+      continue;
+    }
+    const letter = key.code?.startsWith("Key") ? key.label : null;
+    const si = letter ? SKILL_KEYS.indexOf(letter) : -1;
+    if (si >= 0 && si < SKILLS.length) key.skill = SKILLS[si];
+    const g = new THREE.Group();
+    const cap = new THREE.Mesh(capGeometry(key.w), sideMats[key.kind]);
+    cap.castShadow = cap.receiveShadow = true;
+    const tw = key.w * U - GAP - 2 * TAPER - 0.05, td = U - GAP - 2 * TAPER - 0.05;
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(tw, td).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: legendTexture(key), roughness: 0.55 }));
+    top.position.y = CAP_H / 2 + 0.002;
+    const rest = CAP_H / 2 + 0.1 + ROW_LIFT[r];
+    g.add(cap, top);
+    g.position.set(cx, rest, z);
+    g.rotation.x = ROW_TILT[r];
+    board.add(g);
+    const entry = { g, key, rest, y: 0, pressedUntil: 0 };
+    cap.userData.k = top.userData.k = keys.length;
+    keys.push(entry);
+    hitTargets.push(cap, top);
+    if (key.code) byCode.set(key.code, entry);
+  }
 });
-const hitTargets = keys.flatMap((k) => k.g.children);
 
 // --- interaction ---
 const ptr = new THREE.Vector2(9, 9), ray = new THREE.Raycaster();
-let hovered = -1, tiltX = 0, tiltY = 0, inView = false;
-const say = (i) => { caption.innerHTML = i < 0 ? "hover, click or type on the keys" : `<strong>${SKILLS[i][0]}</strong>`; };
-function press(i) {
-  keys[i].pressedUntil = performance.now() + 160;
-  say(i);
+let hovered = -1, tiltX = 0, tiltY = 0, inView = false, lastInput = -1e9, idleAt = 0, idleIdx = 0, typed = "";
+const DEFAULT_CAPTION = "hover, click or type on any key";
+function show(entry) {
+  if (!entry) { caption.textContent = DEFAULT_CAPTION; return; }
+  caption.innerHTML = entry.key.skill ? `<strong>${entry.key.skill[0]}</strong>` : `<span>${entry.key.label || "space"}</span>`;
+}
+function press(entry, user = true) {
+  entry.pressedUntil = performance.now() + 150;
+  if (user) { lastInput = performance.now(); show(entry); }
 }
 canvas.addEventListener("pointermove", (e) => {
   const b = canvas.getBoundingClientRect();
   ptr.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1);
+  lastInput = performance.now();
 });
-canvas.addEventListener("pointerleave", () => { ptr.set(9, 9); hovered = -1; say(-1); canvas.style.cursor = ""; });
-canvas.addEventListener("pointerdown", () => { if (hovered >= 0) press(hovered); });
+canvas.addEventListener("pointerleave", () => { ptr.set(9, 9); hovered = -1; show(null); canvas.style.cursor = ""; });
+canvas.addEventListener("pointerdown", () => { if (hovered >= 0) press(keys[hovered]); });
 addEventListener("keydown", (e) => {
-  if (!inView || e.repeat || e.metaKey || e.ctrlKey || e.altKey || /input|textarea/i.test(document.activeElement?.tagName)) return;
-  const i = LEGENDS.indexOf(e.key.toUpperCase());
-  if (i >= 0 && i < keys.length) press(i);
+  if (!inView || e.repeat || /input|textarea|select/i.test(document.activeElement?.tagName)) return;
+  const entry = byCode.get(e.code);
+  if (entry) press(entry);
 });
 
 // --- sizing, visibility, render loop ---
@@ -139,10 +254,24 @@ function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  const dist = 9.5 * Math.max(1, 1.35 / camera.aspect); // narrow screens: step back so the (tilting) board fits
-  camera.position.set(0, dist * 0.78, dist * 0.62);
-  camera.lookAt(0, -0.2, 0.15);
-  camera.updateProjectionMatrix();
+  // Fit: project the case's corners (+ the cable's end) and back the camera off until they sit
+  // inside the frame with room for the pointer tilt. Perspective makes the near edge widest.
+  const el = THREE.MathUtils.degToRad(52); // looking down at a typing angle
+  const pts = [];
+  for (const x of [-W / 2, W / 2]) for (const y of [-0.6, 0.85]) for (const z of [-D / 2, D / 2]) pts.push(new THREE.Vector3(x, y, z));
+  pts.push(new THREE.Vector3(1.4, -0.6, -D / 2 - 1.5));
+  board.rotation.set(0.06, 0, 0);
+  board.updateMatrixWorld();
+  let dist = 15;
+  for (let i = 0; i < 6; i++) {
+    camera.position.set(0, dist * Math.sin(el), dist * Math.cos(el));
+    camera.lookAt(0, -0.3, 0.2);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    let m = 0;
+    for (const p of pts) { const q = board.localToWorld(p.clone()).project(camera); m = Math.max(m, Math.abs(q.x) / 0.88, Math.abs(q.y) / 0.9); }
+    dist *= m;
+  }
 }
 new ResizeObserver(resize).observe(canvas);
 resize();
@@ -156,26 +285,41 @@ new IntersectionObserver(([e]) => {
 function frame(now) {
   raf = 0;
   if (!inView) return;
-  const dt = Math.min((now - last) / 1000, 0.1), k = (rate) => (reduce ? 1 : 1 - Math.exp(-dt * rate));
+  const dt = Math.min((now - last) / 1000, 0.1), ease = (rate) => (reduce ? 1 : 1 - Math.exp(-dt * rate));
   last = now;
 
   ray.setFromCamera(ptr, camera);
   const hit = ray.intersectObjects(hitTargets)[0];
-  const h = hit ? hit.object.userData.key : -1;
-  if (h !== hovered) { hovered = h; if (h >= 0) say(h); canvas.style.cursor = h >= 0 ? "pointer" : ""; }
+  const h = hit ? hit.object.userData.k : -1;
+  if (h !== hovered) { hovered = h; if (h >= 0) show(keys[h]); canvas.style.cursor = h >= 0 ? "pointer" : ""; }
 
-  for (const [i, key] of keys.entries()) {
-    const target = now < key.pressedUntil ? -TRAVEL : i === hovered ? -0.05 : 0;
-    key.y += (target - key.y) * k(target < key.y ? 40 : 18); // snappy down, springier up
-    key.g.position.y = REST_Y + key.y;
+  // idle: the keyboard types "akhil saurabh" by itself
+  if (!reduce && now - lastInput > 3000 && now > idleAt) {
+    const ch = IDLE_TEXT[idleIdx % IDLE_TEXT.length];
+    const entry = byCode.get(ch === " " ? "Space" : "Key" + ch.toUpperCase());
+    if (entry) press(entry, false);
+    typed = idleIdx % IDLE_TEXT.length === 0 ? ch : typed + ch;
+    caption.textContent = typed.trimEnd() + "_";
+    idleIdx++;
+    idleAt = now + (ch === " " ? 900 : 170 + Math.random() * 120);
   }
 
+  for (const [i, entry] of keys.entries()) {
+    const target = now < entry.pressedUntil ? -TRAVEL : i === hovered ? -0.05 : 0;
+    entry.y += (target - entry.y) * ease(target < entry.y ? 45 : 18); // snappy down, springier up
+    entry.g.position.y = entry.rest + entry.y;
+  }
+  if (keys.knob && !reduce) keys.knob.rotation.y = -scrollY * 0.004; // the volume knob turns as you scroll
+
   // tilt toward the pointer; gentle idle sway otherwise
-  const px = Math.abs(ptr.x) <= 1 ? ptr.x : reduce ? 0 : Math.sin(now / 2400) * 0.25;
+  const px = Math.abs(ptr.x) <= 1 ? ptr.x : reduce ? 0 : Math.sin(now / 2600) * 0.3;
   const py = Math.abs(ptr.y) <= 1 ? ptr.y : 0;
-  tiltY += (px * 0.22 - tiltY) * k(4); tiltX += (-py * 0.12 - tiltX) * k(4);
-  board.rotation.set(tiltX, tiltY, 0);
+  tiltY += (px * 0.18 - tiltY) * ease(4);
+  tiltX += (-py * 0.08 - tiltX) * ease(4);
+  board.rotation.set(0.06 + tiltX, tiltY, 0);
 
   renderer.render(scene, camera);
   raf = requestAnimationFrame(frame);
 }
+
+
