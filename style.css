@@ -397,7 +397,7 @@ a { color: inherit; }
   --pw: min(45vw, 62svh); /* one board's width; a board is 1.38x as tall, so the open book fills the screen */
   --leather: #a8151e; /* red book cloth */
   --gold: linear-gradient(135deg, #e6cf97, #b8934f 45%, #dcc283 60%, #9c7a3c); /* old, rubbed gilt: used only for the title */
-  --blind: rgba(70, 0, 8, .55); /* "blind" tooling: pressed into the cloth, no gilt */
+  --blind: rgba(60, 0, 6, .68); /* "blind" tooling: pressed into the cloth, no gilt */
   position: relative; width: calc(var(--pw) * 2); height: calc(var(--pw) * 1.38);
 }
 .book::after { /* the book's shadow on the "table" */
@@ -442,7 +442,7 @@ a { color: inherit; }
 }
 .cover__frame::before { content: ""; position: absolute; inset: calc(var(--pw) * .025); border: 2px dotted var(--blind); border-radius: 2px; pointer-events: none; }
 .cover__fl, .cover__orn, .cover__rule, .cover__fleuron, .cover__frame > .cover__small, .cover__vol { color: var(--blind); text-shadow: 0 1px 0 rgba(255, 170, 160, .22), 0 -1px 0 rgba(0, 0, 0, .25); line-height: 1; }
-.cover__fl { position: absolute; font-size: calc(var(--pw) * .11); }
+.cover__fl { position: absolute; font-size: calc(var(--pw) * .17); }
 .cover__fl--tl { top: calc(var(--pw) * .035); left: calc(var(--pw) * .035); rotate: 180deg; }
 .cover__fl--tr { top: calc(var(--pw) * .035); right: calc(var(--pw) * .035); scale: -1 1; rotate: 180deg; }
 .cover__fl--bl { bottom: calc(var(--pw) * .035); left: calc(var(--pw) * .035); scale: -1 1; }
