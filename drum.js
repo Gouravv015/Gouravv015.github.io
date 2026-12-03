@@ -64,6 +64,10 @@ function borderGlowVars(p) {
   return Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(";");
 }
 
+// Each card gets its own copy of the logo's gradient/clip ids: shared ids all resolve to the first card's copy,
+// which the browser may not have painted yet (that's what made card 3's logo show up late)
+const logoSVG = (i) => (document.getElementById("praveg-logo")?.innerHTML ?? "").replace(/(paint\d_linear_763_1493|praveg-face)/g, `$1-${i}`);
+
 function cardHTML(p, i) {
   const buttons = [p.noCase ? "" : `<button type="button" class="dc__btn dc__btn--solid" data-case="${i}">CASE STUDY →</button>`,
     ...p.links.map(([l, u], n) => `<a class="dc__btn${p.noCase && !n ? " dc__btn--solid" : ""}" href="${esc(u)}" target="_blank" rel="noopener">${esc(l)} ↗</a>`)].join("");
@@ -74,7 +78,7 @@ function cardHTML(p, i) {
         <div class="dc__pic"><img src="${p.img}" alt="" draggable="false"></div>
         <div class="dc__body">
           <div class="dc__top"><span class="dc__n">${i + 1}</span><span class="dc__of">/ ${N}</span><span class="dc__k">${esc(p.tag)}</span></div>
-          <h3 class="dc__t">${esc(p.title)}${p.logo ? `<span class="dc__logo" aria-hidden="true">${document.getElementById("praveg-logo")?.innerHTML ?? ""}</span>` : ""}</h3>
+          <h3 class="dc__t">${esc(p.title)}${p.logo ? `<span class="dc__logo" aria-hidden="true">${logoSVG(i)}</span>` : ""}</h3>
           <p class="dc__note">${esc(p.note)}</p>
           <p class="dc__d">${esc(p.blurb)}</p>
           <ul class="dc__tags">${p.stack.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
