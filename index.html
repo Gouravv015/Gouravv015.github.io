@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Akhil — Software Developer</title>
+  <meta name="description" content="Akhil is a software developer building fast, thoughtful web products.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="loading">
+  <div class="loader" id="loader" role="status" aria-label="Loading">
+    <div class="loader-row">
+      <span>Akhil</span>
+      <img id="mood" class="cutout" src="assets/moods/1-neutral.webp" alt="" aria-hidden="true">
+      <span>Portfolio</span>
+    </div>
+    <span class="loader-pct mono" id="loader-pct">0</span>
+  </div>
+
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav">
+    <a href="#top" class="logo">AKHIL<span>.</span></a>
+    <nav aria-label="Primary">
+      <a href="#work">Work</a>
+      <a href="#about">About</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <p class="mono reveal">// software developer</p>
+      <h1 class="hero-title">
+        <span class="line"><span>I build</span></span>
+        <span class="line"><span class="accent">fast, sharp</span></span>
+        <span class="line"><span>software.</span></span>
+      </h1>
+      <p class="hero-sub reveal">
+        <!-- TODO: replace with Akhil's real one-liner -->
+        Full-stack developer turning ideas into products people actually enjoy using.
+      </p>
+      <a href="#work" class="btn reveal">See my work ↓</a>
+    </section>
+
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <!-- TODO: Akhil's real stack -->
+        <span>JavaScript ✦ TypeScript ✦ React ✦ Node.js ✦ Python ✦ SQL ✦ Git ✦ Docker ✦&nbsp;</span>
+        <span>JavaScript ✦ TypeScript ✦ React ✦ Node.js ✦ Python ✦ SQL ✦ Git ✦ Docker ✦&nbsp;</span>
+      </div>
+    </div>
+
+    <section class="section" id="work">
+      <h2 class="section-title reveal"><span class="mono">01</span> Selected work</h2>
+
+      <!-- TODO: replace these three with Akhil's real projects (copy an <article> to add more) -->
+      <article class="project reveal">
+        <span class="project-num mono">/01</span>
+        <div>
+          <h3>Project One</h3>
+          <p>Short description of what it does, the problem it solves, and the result.</p>
+          <ul class="tags"><li>React</li><li>Node.js</li><li>MongoDB</li></ul>
+        </div>
+        <div class="project-links">
+          <a href="#" target="_blank" rel="noopener">Live ↗</a>
+          <a href="#" target="_blank" rel="noopener">Code ↗</a>
+        </div>
+      </article>
+
+      <article class="project reveal">
+        <span class="project-num mono">/02</span>
+        <div>
+          <h3>Project Two</h3>
+          <p>Short description of what it does, the problem it solves, and the result.</p>
+          <ul class="tags"><li>Python</li><li>FastAPI</li><li>PostgreSQL</li></ul>
+        </div>
+        <div class="project-links">
+          <a href="#" target="_blank" rel="noopener">Live ↗</a>
+          <a href="#" target="_blank" rel="noopener">Code ↗</a>
+        </div>
+      </article>
+
+      <article class="project reveal">
+        <span class="project-num mono">/03</span>
+        <div>
+          <h3>Project Three</h3>
+          <p>Short description of what it does, the problem it solves, and the result.</p>
+          <ul class="tags"><li>TypeScript</li><li>Next.js</li><li>Tailwind</li></ul>
+        </div>
+        <div class="project-links">
+          <a href="#" target="_blank" rel="noopener">Live ↗</a>
+          <a href="#" target="_blank" rel="noopener">Code ↗</a>
+        </div>
+      </article>
+    </section>
+
+    <section class="section about" id="about">
+      <h2 class="section-title reveal"><span class="mono">02</span> About</h2>
+      <div class="about-grid">
+        <!-- TODO: Akhil's real bio -->
+        <p class="big reveal">I'm Akhil — a developer who cares about clean code, quick load times and interfaces that feel good to use.</p>
+        <div class="reveal">
+          <p>I enjoy taking a product from a rough idea to something shipped and polished. Lately I've been working across the stack, from APIs and databases to motion-heavy frontends.</p>
+          <dl class="stats">
+            <div><dt>Years coding</dt><dd data-count="3">0</dd></div>
+            <div><dt>Projects shipped</dt><dd data-count="15">0</dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="section contact" id="contact">
+      <h2 class="section-title reveal"><span class="mono">03</span> Contact</h2>
+      <!-- TODO: Akhil's real email + profile URLs -->
+      <a class="contact-big reveal" href="mailto:hello@example.com">Let's talk →</a>
+      <div class="socials reveal">
+        <a href="https://github.com/" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://linkedin.com/" target="_blank" rel="noopener">LinkedIn</a>
+        <a href="#" target="_blank" rel="noopener">Resume</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer mono">© <span id="year"></span> Akhil</footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

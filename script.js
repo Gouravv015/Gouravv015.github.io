@@ -1,0 +1,75 @@
+document.documentElement.classList.add("js");
+document.getElementById("year").textContent = new Date().getFullYear();
+
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Preloader: count to 100 over a minimum time, but don't finish until the page has loaded.
+const loader = document.getElementById("loader");
+const pct = document.getElementById("loader-pct");
+const MIN = reduce ? 500 : 3000;
+const t0 = performance.now();
+let loaded = false;
+addEventListener("load", () => (loaded = true));
+setTimeout(() => (loaded = true), 8000); // never trap the visitor if something stalls
+
+// Mood swings: one cutout frame per stage of loading (assets/moods, made by tools/cutout.py).
+// A frame that hasn't loaded yet falls back to the first one.
+const MOODS = ["1-neutral", "2-bored", "3-impatient", "4-excited", "5-wink"];
+const mood = document.getElementById("mood");
+const FALLBACK = mood.src;
+const frames = MOODS.map((name) => {
+  const img = new Image();
+  img.src = `assets/moods/${name}.webp`;
+  return img;
+});
+let current = FALLBACK;
+function showMood(p) {
+  const f = frames[Math.min(Math.floor(p * MOODS.length), MOODS.length - 1)];
+  const src = f.complete && f.naturalWidth ? f.src : FALLBACK; // swaps in late-loading frames too
+  if (src === current) return;
+  current = mood.src = src;
+  jitter(4);
+}
+// Stop-motion "boil": re-place the cutout a little every ~150ms, like hand-animated paper.
+function jitter(deg) {
+  const r = () => Math.random() * 2 - 1;
+  mood.style.transform = `translate(${r() * 3}px, ${r() * 3}px) rotate(${r() * deg}deg)`;
+}
+const boil = reduce ? 0 : setInterval(() => jitter(1.5), 150);
+
+const hold = new URLSearchParams(location.search).has("hold"); // debug: ?hold keeps the loader up
+(function step(now) {
+  const p = Math.min((now - t0) / MIN, loaded ? 1 : 0.95);
+  pct.textContent = Math.round(p * 100);
+  showMood(p);
+  if (p < 1 || hold) return requestAnimationFrame(step);
+  setTimeout(() => { // hold the final (wink) frame for a beat, then slide away
+    clearInterval(boil);
+    document.body.classList.remove("loading");
+    loader.classList.add("done");
+    setTimeout(() => loader.remove(), 900);
+  }, 600);
+})(t0);
+
+function countUp(el) {
+  const target = +el.dataset.count;
+  if (reduce) return (el.textContent = target);
+  const start = performance.now();
+  const tick = (now) => {
+    const t = Math.min((now - start) / 1200, 1);
+    el.textContent = Math.round(target * (1 - (1 - t) ** 3));
+    if (t < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+const io = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (!e.isIntersecting) continue;
+    e.target.classList.add("in");
+    e.target.querySelectorAll("[data-count]").forEach(countUp);
+    io.unobserve(e.target);
+  }
+}, { threshold: 0.15 });
+
+document.querySelectorAll(".reveal").forEach((el) => io.observe(el));

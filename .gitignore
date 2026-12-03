@@ -1,0 +1,5 @@
+# local preview config
+.claude/
+# original photo: not used by the site, keep it off the public repo
+assets/akhil.jpg
+__pycache__/
