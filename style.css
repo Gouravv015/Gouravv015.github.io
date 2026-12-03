@@ -307,6 +307,19 @@ a { color: inherit; }
 }
 .tag.lit { max-width: 14em; padding-inline: .6em; margin-inline: 0; transform: rotate(var(--r, -3deg)) scale(1); }
 .nw { white-space: nowrap; }
+/* small tilted sticker card that pops up once the whole statement has filled (script.js adds .show) */
+.about-card {
+  width: min(22rem, 78vw); margin: 0 auto; translate: 22% 0; padding: 1.1rem 1.3rem 1.2rem;
+  background: #e8dfcc; color: #0b0b0c; border-radius: .9rem; box-shadow: 0 1.2rem 2.5rem rgba(0,0,0,.45);
+  transform: rotate(-4deg); transform-origin: 30% 80%;
+  transition: transform .7s cubic-bezier(.34,1.7,.5,1), opacity .25s var(--ease);
+}
+.js .about-card:not(.show) { transform: rotate(0deg) scale(0); opacity: 0; } /* without JS it just sits there */
+.about-card__label { font: 500 .72rem/1 "JetBrains Mono", monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.about-card__label::before { content: ""; display: inline-block; width: .5em; height: .5em; margin-right: .5em; border-radius: 50%; background: var(--accent); }
+.about-card__text { margin: .6rem 0 .5rem; font: 700 1.15rem/1.2 "Urbanist", sans-serif; }
+.about-card__stat { font: 500 .78rem/1 "JetBrains Mono", monospace; opacity: .7; }
+@media (max-width: 700px) { .about-card { translate: 0 0; } }
 
 /* Contact */
 .contact-big {

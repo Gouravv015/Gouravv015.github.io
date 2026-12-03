@@ -138,7 +138,11 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
     const r = statement.getBoundingClientRect(); // fill runs while the statement crosses the screen
     fill(clamp((h * 0.85 - r.top) / (r.height + h * 0.3)));
   }
-  const fill = (q) => { const n = Math.round(q * units.length); units.forEach((u, i) => u.classList.toggle("lit", i < n)); };
+  const card = document.querySelector(".about-card");
+  const fill = (q) => {
+    const n = Math.round(q * units.length); units.forEach((u, i) => u.classList.toggle("lit", i < n));
+    card?.classList.toggle("show", n >= units.length); // pops up once every word is lit
+  };
   if (reduce) fill(1);
   else if (window.gsap && window.ScrollTrigger && window.Lenis) {
     // Lenis smooths the scroll itself; GSAP ScrollTrigger drives everything below off it
@@ -162,7 +166,7 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
     });
     // word fill: from when the statement comes up the screen until the About screen reaches the top
     ScrollTrigger.create({
-      trigger: statement, start: "top 85%", endTrigger: ".about-inner", end: "top top",
+      trigger: statement, start: "top 85%", endTrigger: ".about-inner", end: "top 20%", // finishes a little early so the card pops while About is still in frame
       onUpdate: (st) => fill(st.progress), onRefresh: (st) => fill(st.progress),
     });
     // exit: About isn't held; it scrolls up off the screen gradually, shrinking and tilting as it goes
