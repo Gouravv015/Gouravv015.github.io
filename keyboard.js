@@ -294,34 +294,50 @@ function show(entry) {
   if (!entry) { caption.textContent = DEFAULT_CAPTION; return; }
   caption.innerHTML = entry.key.skill ? `<strong>${entry.key.skill[0]}</strong>` : `<span>${entry.key.label || "space"}</span>`;
 }
-function press(entry, user = true) {
+function press(entry, user = true, sound = false) {
   entry.pressedUntil = performance.now() + 150;
   entry.lit = 1;
-  if (user) { lastInput = performance.now(); show(entry); thock(entry.key.w > 1.75); }
+  if (user) { lastInput = performance.now(); show(entry); }
+  if (sound) clack(entry, "down");
 }
-// A soft "thock" (synthesised; only for the visitor's own presses, never the idle typing).
-let actx = null;
-function thock(big) {
+// Mechanical switch sound, only for the visitor's real keyboard (not clicks, not the idle typing).
+// Synthesised once into buffers, modelled on a recorded switch: a sharp stem tick, the bottom-out clack
+// (fast-decaying plastic resonances) and a low case thud; keyup plays the lighter top-out clack.
+// Wide keys get lower modes plus the double-tap rattle of their stabiliser wire.
+let actx = null, bank = null;
+function voice(type, big, pitch) {
+  const sr = actx.sampleRate, buf = actx.createBuffer(1, Math.floor(sr * 0.12), sr), d = buf.getChannelData(0);
+  const up = type === "up", f = pitch * (big ? 0.72 : 1) * (up ? 1.3 : 1);
+  const modes = [[430, 0.016, 0.5], [1180, 0.011, 0.45], [2350, 0.007, 0.34], [3700, 0.0045, 0.24], [5400, 0.003, 0.14]]
+    .map(([hz, dec, amp]) => [hz * f * (0.97 + Math.random() * 0.06), dec, amp * (up ? 0.45 : 1), Math.random() * 6.28]);
+  const hits = big && !up ? [[0, 1], [0.007, 0.45], [0.016, 0.22]] : [[0, 1]]; // stabiliser rattle
+  const thudHz = (big ? 105 : 155) * pitch, thudAmp = up ? 0.08 : big ? 0.85 : 0.6, tickAmp = up ? 0.3 : 0.55;
+  let prev = 0, peak = 0;
+  for (let i = 0; i < d.length; i++) {
+    const t = i / sr, n = Math.random() * 2 - 1, hp = n - prev; prev = n; // differenced noise = bright tick
+    let v = tickAmp * hp * Math.exp(-t / 0.0013);
+    for (const [at, g] of hits) {
+      const u = t - at; if (u < 0) continue;
+      for (const [hz, dec, amp, ph] of modes) v += g * amp * Math.exp(-u / dec) * Math.sin(6.2832 * hz * u + ph);
+    }
+    v += thudAmp * Math.exp(-t / (big ? 0.045 : 0.03)) * (1 - Math.exp(-t / 0.0015)) * Math.sin(6.2832 * thudHz * t);
+    d[i] = v; peak = Math.max(peak, Math.abs(v));
+  }
+  for (let i = 0; i < d.length; i++) d[i] *= 0.9 / peak;
+  return buf;
+}
+function clack(entry, type) {
   try {
     actx ||= new (window.AudioContext || window.webkitAudioContext)();
-    const t = actx.currentTime, out = actx.createGain();
-    out.gain.value = 0.5;
-    out.connect(actx.destination);
-    // click: a short burst of filtered noise
-    const len = Math.floor(actx.sampleRate * 0.03), buf = actx.createBuffer(1, len, actx.sampleRate), data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2;
-    const noise = actx.createBufferSource(), bp = actx.createBiquadFilter(), ng = actx.createGain();
-    noise.buffer = buf; bp.type = "bandpass"; bp.frequency.value = big ? 1400 : 2200; bp.Q.value = 0.9; ng.gain.value = 0.35;
-    noise.connect(bp).connect(ng).connect(out);
-    noise.start(t);
-    // body: a quick low "thock"
-    const osc = actx.createOscillator(), og = actx.createGain();
-    osc.frequency.setValueAtTime(big ? 150 : 210, t);
-    osc.frequency.exponentialRampToValueAtTime(big ? 70 : 110, t + 0.08);
-    og.gain.setValueAtTime(0.28, t);
-    og.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
-    osc.connect(og).connect(out);
-    osc.start(t); osc.stop(t + 0.11);
+    if (actx.state === "suspended") actx.resume();
+    bank ||= Object.fromEntries(["down", "up"].flatMap((ty) => [false, true].map((big) =>
+      [ty + big, [0.95, 0.99, 1.02, 1.06].map((p) => voice(ty, big, p))])));
+    const list = bank[type + (entry.key.w > 1.75)], src = actx.createBufferSource(), g = actx.createGain();
+    src.buffer = list[(Math.random() * list.length) | 0];
+    src.playbackRate.value = 0.98 + Math.random() * 0.04;
+    g.gain.value = (type === "up" ? 0.3 : 0.55) * (0.85 + Math.random() * 0.3);
+    src.connect(g).connect(actx.destination);
+    src.start();
   } catch { /* no audio: fine */ }
 }
 canvas.addEventListener("pointermove", (e) => {
@@ -334,7 +350,12 @@ canvas.addEventListener("pointerdown", () => { if (hovered >= 0) press(keys[hove
 addEventListener("keydown", (e) => {
   if (!inView || e.repeat || /input|textarea|select/i.test(document.activeElement?.tagName)) return;
   const entry = byCode.get(e.code);
-  if (entry) press(entry);
+  if (entry) press(entry, true, true);
+});
+addEventListener("keyup", (e) => {
+  if (!inView || /input|textarea|select/i.test(document.activeElement?.tagName)) return;
+  const entry = byCode.get(e.code);
+  if (entry) clack(entry, "up");
 });
 
 // --- sizing, visibility, render loop ---
