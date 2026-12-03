@@ -86,7 +86,8 @@ if (book) {
     gsap.set([front, back], { transformPerspective: 2600 });
     const tl = gsap.timeline({
       defaults: { ease: "none" },
-      scrollTrigger: { trigger: section, start: "top top", end: "bottom bottom", scrub: 0.6, invalidateOnRefresh: true },
+      // runs between the entry and the exit (each takes one screen of scroll while the stage is held)
+      scrollTrigger: { trigger: section, start: "top -100%", end: "bottom 200%", scrub: 0.6, invalidateOnRefresh: true },
     });
     const TURN = 1, OPEN_FOR = 2.2;
     const turn = (leaf, at, from, slide) => { // turn a leaf over the spine onto the left, sliding the book by `slide`
@@ -146,13 +147,16 @@ if (book) {
     //      "table" as its section reaches the top; once the story is done it tips away and lifts off as the section
     //      scrolls out. scrub: 1.2 lets it trail the scroll a little, so it glides rather than tracking every tick.
     gsap.set(wrap, { transformPerspective: 1800 });
+    // Both happen while the stage is held, so the order is clean: Journey has scrolled fully away before the
+    // book comes up from below the screen, and the book has left over the top before Contact scrolls in.
+    const off = () => innerHeight * 0.5 + book.offsetHeight * 0.75; // far enough to be fully off screen
     gsap.fromTo(wrap,
-      { yPercent: 35, rotationX: 48, rotation: -16, scale: 0.8, autoAlpha: 0 },
-      { yPercent: 0, rotationX: 0, rotation: 0, scale: 1, autoAlpha: 1, ease: "power1.out",
-        scrollTrigger: { trigger: section, start: "top bottom", end: "top top", scrub: 1.2 } });
+      { y: () => off(), rotationX: 40, rotation: -14, scale: 0.85 },
+      { y: 0, rotationX: 0, rotation: 0, scale: 1, ease: "power2.out",
+        scrollTrigger: { trigger: section, start: "top top", end: "top -100%", scrub: 1.2, invalidateOnRefresh: true } });
     gsap.fromTo(wrap,
-      { yPercent: 0, rotationX: 0, rotation: 0, scale: 1, autoAlpha: 1 },
-      { yPercent: -30, rotationX: -40, rotation: 14, scale: 0.82, autoAlpha: 0, ease: "power1.in", immediateRender: false,
-        scrollTrigger: { trigger: section, start: "bottom bottom", end: "bottom top", scrub: 1.2 } });
+      { y: 0, rotationX: 0, rotation: 0, scale: 1 },
+      { y: () => -off(), rotationX: -36, rotation: 12, scale: 0.85, ease: "power2.in", immediateRender: false,
+        scrollTrigger: { trigger: section, start: "bottom 200%", end: "bottom bottom", scrub: 1.2, invalidateOnRefresh: true } });
   }
 }
