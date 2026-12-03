@@ -10,9 +10,10 @@ const out = document.getElementById("ascii");
 const ctx = out.getContext("2d");
 
 const BG = "#0b0b0c";             // page background
-const RAMP = " .:-=+*o%#&@";      // head: dark -> bright
-const GLITCH = "WXM&%$#@o*+=";    // letters that flicker through the head / near the pointer
-const FIELD = ".:-=+*";           // dim background characters
+// Real ASCII text, not just symbols: letters and digits ordered by how much ink they put on screen
+const RAMP = " .,:;ilrtfjvxnuczJLCUYXZO0Qmwqpdbkhao8MW#B@"; // head: dark -> bright
+const GLITCH = "AKHIL0123456789XQWZ";                    // flicker through the face / near the pointer
+const FIELD = "abcdefghijklmnopqrstuvwxyz0123456789";    // dim background characters
 const STARS = "+.*+.+";
 const GREETING = ["hey, i'm akhil :)", "i build fast, sharp software."];
 const ACCENT = "#c8ff3d";
@@ -139,7 +140,7 @@ function fieldCell(c, r) {
   bgx.fillStyle = BG; bgx.fillRect(c * cw, r * ch, cw + 1, ch + 1);
   if (Math.random() < 0.3) return; // gaps keep it airy
   bgx.fillStyle = `rgba(205,210,220,${(0.05 + 0.13 * v).toFixed(3)})`;
-  bgx.fillText(FIELD[Math.min(FIELD.length - 1, (v * FIELD.length) | 0)], c * cw, r * ch);
+  bgx.fillText(FIELD[(Math.random() * FIELD.length) | 0], c * cw, r * ch);
 }
 
 // Eyes: the brightest, least-coloured cells (eye whites) in the eye band of the face, one cluster per side.
@@ -257,8 +258,8 @@ function drawEyes(t, active, pc, pr, k) {
         // white, brown iris ring, dark pupil hole (cells are ~2x taller than wide)
         const d = Math.hypot(c - px, (r - py) * 2);
         if (d < 1) paint(ctx, c, r, " ", BG);
-        else if (d < 2.2) paint(ctx, c, r, "@", "#9a6438");
-        else paint(ctx, c, r, "#", "#ece6dc");
+        else if (d < 2.2) paint(ctx, c, r, "0", "#9a6438");
+        else paint(ctx, c, r, "W", "#ece6dc");
       }
     }
   }
