@@ -215,13 +215,13 @@ a { color: inherit; }
 .journey__stage { position: relative; height: 100svh; overflow: hidden; }
 .journey__map { position: absolute; inset: 13svh 0 auto; height: 48svh; }
 .journey__line { display: block; width: 100%; height: 100%; overflow: visible; }
-.journey__draw { fill: none; stroke: var(--accent); stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; }
+.journey__draw { fill: none; stroke: var(--accent); stroke-width: 20; stroke-linecap: round; stroke-linejoin: round; }
 .journey__tip { fill: var(--accent); filter: drop-shadow(0 0 10px var(--accent)); visibility: hidden; }
 .journey__marks { position: absolute; inset: 0; list-style: none; }
 .journey__mark { position: absolute; width: 0; height: 0; visibility: hidden; }
-.journey__dot { position: absolute; left: -13px; top: -13px; width: 26px; height: 26px; border: 3px solid var(--accent); border-radius: 50%; background: var(--bg); }
-.journey__fill { position: absolute; inset: 4px; border-radius: 50%; background: var(--accent); }
-.journey__label { position: absolute; left: 0; bottom: 24px; transform: translateX(-50%); color: var(--muted); font: 500 12px/1 "JetBrains Mono", monospace; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.journey__dot { position: absolute; left: -19px; top: -19px; width: 38px; height: 38px; border: 4px solid var(--accent); border-radius: 50%; background: var(--bg); }
+.journey__fill { position: absolute; inset: 6px; border-radius: 50%; background: var(--accent); }
+.journey__label { position: absolute; left: 0; bottom: 32px; transform: translateX(-50%); color: var(--muted); font: 500 12px/1 "JetBrains Mono", monospace; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
 /* the chapters all share one spot; the scroll timeline shows one at a time */
 .journey__chapters { position: absolute; left: var(--pad); right: var(--pad); bottom: 8svh; list-style: none; }
 .journey__chapter { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; gap: clamp(1.5rem, 4vw, 4.5rem); }
