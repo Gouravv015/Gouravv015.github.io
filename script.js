@@ -153,18 +153,31 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
   else if (window.gsap && window.ScrollTrigger && window.Lenis) {
     // Lenis smooths the scroll itself; GSAP ScrollTrigger drives the hero and the word fill off it
     gsap.registerPlugin(ScrollTrigger);
-    const lenis = new Lenis({ lerp: 0.085, anchors: true });
+    const lenis = new Lenis({ lerp: 0.07, wheelMultiplier: 0.9, anchors: true });
+    window.lenis = lenis; // handy for scrollTo from the console
     lenis.on("scroll", ScrollTrigger.update);
     gsap.ticker.add((t) => lenis.raf(t * 1000));
     gsap.ticker.lagSmoothing(0);
     if (document.body.classList.contains("loading")) { lenis.stop(); addEventListener("loader:done", () => lenis.start(), { once: true }); }
-    // one scrubbed timeline over the hero's scroll: it shrinks and tilts away the whole way, and the
-    // About content only rises in once the hero is more than half gone
-    gsap.timeline({ scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.5, invalidateOnRefresh: true } })
-      .fromTo(hero, { y: 0, scale: 1, rotation: 0, outlineColor: "rgba(255,255,255,0)" },
-        { y: () => innerHeight * 0.3, scale: 0.7, rotation: 7, outlineColor: "rgba(255,255,255,0.18)", ease: "power1.out", duration: 1 }, 0)
-      .fromTo(aboutBits, { autoAlpha: 0, y: 120 }, { autoAlpha: 1, y: 0, ease: "power2.out", duration: 0.4, stagger: 0.08 }, 0.55);
+    // re-measure once the loader is gone and the web fonts are in (both change the page's layout)
+    addEventListener("loader:done", () => ScrollTrigger.refresh(), { once: true });
+    document.fonts?.ready.then(() => ScrollTrigger.refresh());
+    // The hero pins for an extra 1.2 screens of scroll and slowly shrinks, tilts and rounds into a card
+    // (scrub 1.2 = it trails the wheel by ~a second, so it glides); then it lets go and scrolls away,
+    // and only after that does the About content rise in.
+    gsap.timeline({ scrollTrigger: { trigger: hero, start: "top top", end: "+=120%", pin: true, scrub: 1.2, invalidateOnRefresh: true } })
+      .fromTo(hero, { scale: 1, rotation: 0, borderRadius: 0, outlineColor: "rgba(255,255,255,0)" },
+        { scale: 0.72, rotation: 6, borderRadius: 48, outlineColor: "rgba(255,255,255,0.18)", ease: "power1.inOut" });
+    const aboutIn = gsap.fromTo(aboutBits, { autoAlpha: 0, y: 120 }, {
+      autoAlpha: 1, y: 0, ease: "power2.out", stagger: 0.1,
+      scrollTrigger: { trigger: "#about", start: "top 70%", end: "top 15%", scrub: 1.2 },
+    });
     ScrollTrigger.create({ trigger: statement, start: "top 80%", end: "bottom 45%", onUpdate: (st) => fill(st.progress) });
+    // after a re-measure GSAP can keep a stale frame (seen: About fully shown at the top of the page);
+    // nudge each scrubbed animation so it redraws at its trigger's real progress
+    ScrollTrigger.addEventListener("refresh", () => {
+      for (const anim of [aboutIn]) { const p = anim.scrollTrigger.progress; anim.progress(p > 0.5 ? p - 0.01 : p + 0.01).progress(p); }
+    });
   } else { // CDN didn't load: same effect straight off native scroll
     addEventListener("scroll", update, { passive: true }); addEventListener("resize", update); update();
   }
