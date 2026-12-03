@@ -11,8 +11,8 @@ import { createTimeline, stagger } from "animejs";
 // They go on these keys, in order: number row first, then the letter rows (up to 36).
 const SKILL_KEYS = "1234567890QWERTYUIOPASDFGHJKLZXCVBNM";
 const SKILLS = [
-  ["Python", "python", "3776AB"], ["TypeScript", "typescript", "3178C6"], ["JavaScript", "javascript", "F7DF1E"], ["C++", "cplusplus", "00599C"],
-  ["FastAPI", "fastapi", "009688"], ["Django", "django", "092E20"], ["Pydantic", "pydantic", "E92063"], ["SQLAlchemy", "sqlalchemy", "D71F00"],
+  ["Python", "python", "3776AB"], ["TypeScript", "typescript", "3178C6"], ["Kubernetes", "kubernetes", "326CE5"], ["C++", "cplusplus", "00599C"],
+  ["FastAPI", "fastapi", "009688"], ["Langfuse", "langfuse", "FF5D5F", "assets/icons/langfuse.svg"], ["Pydantic", "pydantic", "E92063"], ["SQLAlchemy", "sqlalchemy", "D71F00"],
   ["LangChain", "langchain", "7FC8FF"], ["LangGraph", "langgraph", "7FC8FF"],
   ["Claude", "claude", "D97757"], ["MCP", "modelcontextprotocol", "000000"], ["Hugging Face", "huggingface", "FFD21E"], ["PyTorch", "pytorch", "EE4C2C"],
   ["TensorFlow", "tensorflow", "FF6F00"], ["Keras", "keras", "D00000"], ["scikit-learn", "scikitlearn", "F7931E"], ["OpenCV", "opencv", "5C3EE8"],
@@ -21,9 +21,10 @@ const SKILLS = [
   ["Tailwind CSS", "tailwindcss", "06B6D4"], ["PostgreSQL", "postgresql", "4169E1"], ["MongoDB", "mongodb", "47A248"], ["Redis", "redis", "FF4438"],
   ["Qdrant", "qdrant", "DC244C"],
   ["Neo4j", "neo4j", "4581C3"], ["AWS", "amazonwebservices", "FF9900", "13"], ["Docker", "docker", "6172FF"], ["GitHub Actions", "githubactions", "2088FF"],
-  ["Git", "git", "F03C2E"], ["GitHub", "github", "181717"], ["JWT", "jsonwebtokens", "000000"],
+  ["Git", "git", "F03C2E"], ["GitHub", "github", "181717"], ["Rust", "rust", "000000"],
 ];
-// Simple Icons (CC0). AWS was dropped from later versions, so it comes from v13.
+// Simple Icons (CC0). AWS was dropped from later versions, so it comes from v13. Langfuse isn't in Simple
+// Icons: its own logo (from langfuse.com, in its brand colours) is served from assets/icons.
 const ICONS = (ver = "16.39.0") => `https://cdn.jsdelivr.net/npm/simple-icons@${ver}/icons/`;
 // near-black brand colours would vanish on the dark caps: print those in off-white
 const onDark = (hex) => {
@@ -229,7 +230,7 @@ function legendTexture(key) {
   draw();
   if (key.skill) {
     const [, slug, hex, ver] = key.skill;
-    fetch(ICONS(ver) + slug + ".svg")
+    fetch(ver?.endsWith(".svg") ? ver : ICONS(ver) + slug + ".svg")
       .then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
       .then((svg) => {
         const img = new Image();
