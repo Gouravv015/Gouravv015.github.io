@@ -203,7 +203,15 @@ function legendTexture(key) {
     x.fillStyle = g; x.fillRect(0, 0, Wpx, H);
     x.fillStyle = st.text; x.textBaseline = "middle";
     if (key.skill) {
-      if (logo) x.drawImage(logo, 16, 16, 96, 96);
+      if (logo) {
+        // highlighted: a soft halo in the logo's own colour behind it, and a glow around its edges
+        const hex = "#" + onDark(key.skill[2]), halo = x.createRadialGradient(64, 64, 6, 64, 64, 62);
+        halo.addColorStop(0, hex + "55"); halo.addColorStop(1, hex + "00");
+        x.fillStyle = halo; x.fillRect(0, 0, 128, 128);
+        x.save(); x.shadowColor = hex; x.shadowBlur = 14;
+        x.drawImage(logo, 16, 16, 96, 96);
+        x.restore();
+      }
       else { x.font = "700 18px 'Space Grotesk', sans-serif"; x.textAlign = "center"; x.fillText(key.skill[0], Wpx / 2, H / 2); }
     } else if (key.code === "Backspace") { // long left arrow across the key
       const y = H / 2, l = Wpx * 0.28, r = Wpx * 0.72;
@@ -258,7 +266,9 @@ LAYOUT.forEach((row, r) => {
     if (si >= 0 && si < SKILLS.length) key.skill = SKILLS[si];
     const g = new THREE.Group();
     const side = sideMats[key.kind];
-    const legend = new THREE.MeshStandardMaterial({ map: legendTexture(key), roughness: 0.68, bumpMap: grain, bumpScale: 0.6 });
+    const legendTex = legendTexture(key);
+    const legend = new THREE.MeshStandardMaterial({ map: legendTex, roughness: 0.68, bumpMap: grain, bumpScale: 0.6 });
+    if (key.skill) Object.assign(legend, { emissive: new THREE.Color(0xffffff), emissiveMap: legendTex, emissiveIntensity: 0.45 }); // skill logos glow a little
     const cap = new THREE.Mesh(capGeometry(key.w), [side, side, legend, side, side, side]); // +x -x +y -y +z -z
     cap.castShadow = cap.receiveShadow = true;
     const rest = CAP_H / 2 + 0.1 + ROW_LIFT[r];
