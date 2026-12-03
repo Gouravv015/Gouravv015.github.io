@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { createTimeline, stagger } from "animejs";
 
 // Akhil's toolkit. Edit freely: [name, simpleicons.org slug, logo colour].
 // They go on these keys, in order (up to 26 — any letter keys work):
@@ -270,7 +271,7 @@ LAYOUT.forEach((row, r) => {
     g.position.set(cx, rest, z);
     g.rotation.x = ROW_TILT[r];
     board.add(g);
-    const entry = { g, key, rest, y: 0, pressedUntil: 0, glow: glowMat, lit: 0 };
+    const entry = { g, key, rest, y: 0, pressedUntil: 0, glow: glowMat, lit: 0, drop: 0, s: 1, spin: 0 };
     cap.userData.k = keys.length;
     keys.push(entry);
     hitTargets.push(cap);
@@ -360,7 +361,7 @@ function resize() {
   const pts = [];
   for (const x of [-W / 2, W / 2]) for (const y of [-0.6, 0.85]) for (const z of [-D / 2, D / 2]) pts.push(new THREE.Vector3(x, y, z));
   pts.push(new THREE.Vector3(1.4, -0.6, -D / 2 - 1.5));
-  board.rotation.set(0.06, 0, 0);
+  board.position.set(0, 0, 0); board.scale.setScalar(1); board.rotation.set(0.06, 0, 0); // fit the resting pose, not a mid-intro one
   board.updateMatrixWorld();
   let dist = 15;
   for (let i = 0; i < 6; i++) {
@@ -377,6 +378,34 @@ new ResizeObserver(resize).observe(canvas);
 resize();
 
 let raf = 0, last = 0;
+// --- entrance (anime.js): the board swings down onto the desk, the caps rain in from the centre
+// outwards and bounce into their switches (each flashing its backlight as it lands), the knob spins,
+// a light sweep runs across the board, then the caption types in. Plays once, the first time it's in view.
+const intro = { y: 0, rx: 0, ry: 0, s: 1, knob: 0, sweep: -99 };
+let introDone = reduce;
+if (!reduce) {
+  Object.assign(intro, { y: -2.4, rx: 1.1, ry: -0.55, s: 0.72, knob: Math.PI * 2 });
+  for (const e of keys) Object.assign(e, { drop: 3.2, s: 0, spin: (Math.random() - 0.5) * 1.4 });
+  caption.style.opacity = 0;
+}
+function playIntro() {
+  introDone = true;
+  lastInput = performance.now() + 2500; // hold the idle typing until the show is over
+  const dist = (e) => Math.hypot(e.g.position.x / 1.6, e.g.position.z); // centre-out ripple, a bit wider than tall
+  const far = Math.max(...keys.map(dist));
+  createTimeline()
+    .add(intro, { y: 0, rx: 0, ry: 0, s: 1, duration: 1500, ease: "outExpo" }, 0)
+    .add(keys, { drop: 0, duration: 900, ease: "outBounce", delay: (e) => (dist(e) / far) * 700 }, 350)
+    .add(keys, { s: 1, spin: 0, duration: 650, ease: "outBack(2)", delay: (e) => (dist(e) / far) * 700 }, 350)
+    .add(intro, { knob: 0, duration: 1600, ease: "outElastic(1, .6)" }, 600)
+    .add(intro, { sweep: [-KEYS_W / 2 - 1, KEYS_W / 2 + 1], duration: 900, ease: "inOutSine" }, 1500)
+    .call(() => {
+      caption.style.opacity = 1;
+      caption.innerHTML = [...caption.textContent].map((c) => `<span style="display:inline-block;white-space:pre">${c}</span>`).join("");
+      createTimeline().add([...caption.children], { opacity: [0, 1], y: ["0.8em", 0], duration: 500, ease: "outExpo", delay: stagger(18) });
+    }, 2100);
+}
+
 new IntersectionObserver(([e]) => {
   inView = e.isIntersecting;
   if (inView) try { audio(); } catch { /* no audio */ }
@@ -388,6 +417,8 @@ function frame(now) {
   if (!inView) return;
   const dt = Math.min((now - last) / 1000, 0.1), ease = (rate) => (reduce ? 1 : 1 - Math.exp(-dt * rate));
   last = now;
+  // start the entrance once the loader is gone and the board is well into the viewport
+  if (!introDone && !document.body.classList.contains("loading") && canvas.getBoundingClientRect().top < innerHeight * 0.6) playIntro();
 
   ray.setFromCamera(ptr, camera);
   const hit = ray.intersectObjects(hitTargets)[0];
@@ -408,17 +439,24 @@ function frame(now) {
   for (const [i, entry] of keys.entries()) {
     const target = now < entry.pressedUntil ? -TRAVEL : i === hovered ? -0.05 : 0;
     entry.y += (target - entry.y) * ease(target < entry.y ? 45 : 18); // snappy down, springier up
-    entry.g.position.y = entry.rest + entry.y;
+    entry.g.position.y = entry.rest + entry.y + entry.drop;
+    entry.g.scale.setScalar(entry.s);
+    entry.g.rotation.y = entry.spin;
+    if (entry.drop > 0.3) entry.landed = false;
+    else if (entry.landed === false && entry.drop < 0.02) { entry.landed = true; entry.lit = 0.9; } // backlight flash on landing
+    if (Math.abs(entry.g.position.x - intro.sweep) < 0.6) entry.lit = Math.max(entry.lit, 0.7);
     if (entry.lit > 0.001) { entry.lit *= Math.exp(-dt * 5); entry.glow.opacity = entry.lit * 0.85; } else entry.glow.opacity = 0;
   }
-  if (keys.knob && !reduce) keys.knob.rotation.y = -scrollY * 0.004; // the volume knob turns as you scroll
+  if (keys.knob && !reduce) keys.knob.rotation.y = -scrollY * 0.004 + intro.knob; // the volume knob turns as you scroll
 
   // tilt toward the pointer; gentle idle sway otherwise
   const px = Math.abs(ptr.x) <= 1 ? ptr.x : reduce ? 0 : Math.sin(now / 2600) * 0.3;
   const py = Math.abs(ptr.y) <= 1 ? ptr.y : 0;
   tiltY += (px * 0.18 - tiltY) * ease(4);
   tiltX += (-py * 0.08 - tiltX) * ease(4);
-  board.rotation.set(0.06 + tiltX, tiltY, 0);
+  board.rotation.set(0.06 + tiltX + intro.rx, tiltY + intro.ry, 0);
+  board.position.y = intro.y;
+  board.scale.setScalar(intro.s);
 
   renderer.render(scene, camera);
   raf = requestAnimationFrame(frame);
