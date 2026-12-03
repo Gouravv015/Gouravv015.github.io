@@ -300,42 +300,33 @@ function press(entry, user = true, sound = false) {
   if (user) { lastInput = performance.now(); show(entry); }
   if (sound) clack(entry, "down");
 }
-// Mechanical switch sound, only for the visitor's real keyboard (not clicks, not the idle typing).
-// Synthesised once into buffers, modelled on a recorded switch: a sharp stem tick, the bottom-out clack
-// (fast-decaying plastic resonances) and a low case thud; keyup plays the lighter top-out clack.
-// Wide keys get lower modes plus the double-tap rattle of their stabiliser wire.
+// Real Gateron Red Ink recordings (assets/sounds/redink), only for the visitor's real keyboard
+// (not clicks, not the idle typing). Five press takes for ordinary keys; Space/Enter/Backspace have their own.
+const SND = "assets/sounds/redink/", BIG = { Space: "SPACE", Enter: "ENTER", Backspace: "BACKSPACE" };
 let actx = null, bank = null;
-function voice(type, big, pitch) {
-  const sr = actx.sampleRate, buf = actx.createBuffer(1, Math.floor(sr * 0.12), sr), d = buf.getChannelData(0);
-  const up = type === "up", f = pitch * (big ? 0.72 : 1) * (up ? 1.3 : 1);
-  const modes = [[430, 0.016, 0.5], [1180, 0.011, 0.45], [2350, 0.007, 0.34], [3700, 0.0045, 0.24], [5400, 0.003, 0.14]]
-    .map(([hz, dec, amp]) => [hz * f * (0.97 + Math.random() * 0.06), dec, amp * (up ? 0.45 : 1), Math.random() * 6.28]);
-  const hits = big && !up ? [[0, 1], [0.007, 0.45], [0.016, 0.22]] : [[0, 1]]; // stabiliser rattle
-  const thudHz = (big ? 105 : 155) * pitch, thudAmp = up ? 0.08 : big ? 0.85 : 0.6, tickAmp = up ? 0.3 : 0.55;
-  let prev = 0, peak = 0;
-  for (let i = 0; i < d.length; i++) {
-    const t = i / sr, n = Math.random() * 2 - 1, hp = n - prev; prev = n; // differenced noise = bright tick
-    let v = tickAmp * hp * Math.exp(-t / 0.0013);
-    for (const [at, g] of hits) {
-      const u = t - at; if (u < 0) continue;
-      for (const [hz, dec, amp, ph] of modes) v += g * amp * Math.exp(-u / dec) * Math.sin(6.2832 * hz * u + ph);
-    }
-    v += thudAmp * Math.exp(-t / (big ? 0.045 : 0.03)) * (1 - Math.exp(-t / 0.0015)) * Math.sin(6.2832 * thudHz * t);
-    d[i] = v; peak = Math.max(peak, Math.abs(v));
-  }
-  for (let i = 0; i < d.length; i++) d[i] *= 0.9 / peak;
-  return buf;
+function loadBank() {
+  const get = (f) => fetch(SND + f + ".mp3").then((r) => r.arrayBuffer()).then((b) => actx.decodeAudioData(b)).catch(() => null);
+  const names = ["press/GENERIC_R0", "press/GENERIC_R1", "press/GENERIC_R2", "press/GENERIC_R3", "press/GENERIC_R4", "release/GENERIC",
+    ...Object.values(BIG).flatMap((n) => ["press/" + n, "release/" + n])];
+  bank = {};
+  names.forEach((n) => get(n).then((buf) => (bank[n] = buf)));
+}
+function audio() { // decoding works before any gesture, so samples are ready by the first keystroke
+  actx ||= new (window.AudioContext || window.webkitAudioContext)();
+  if (!bank) loadBank();
 }
 function clack(entry, type) {
   try {
-    actx ||= new (window.AudioContext || window.webkitAudioContext)();
+    audio();
     if (actx.state === "suspended") actx.resume();
-    bank ||= Object.fromEntries(["down", "up"].flatMap((ty) => [false, true].map((big) =>
-      [ty + big, [0.95, 0.99, 1.02, 1.06].map((p) => voice(ty, big, p))])));
-    const list = bank[type + (entry.key.w > 1.75)], src = actx.createBufferSource(), g = actx.createGain();
-    src.buffer = list[(Math.random() * list.length) | 0];
-    src.playbackRate.value = 0.98 + Math.random() * 0.04;
-    g.gain.value = (type === "up" ? 0.3 : 0.55) * (0.85 + Math.random() * 0.3);
+    const big = BIG[entry.key.code];
+    const name = type === "down" ? "press/" + (big || "GENERIC_R" + ((Math.random() * 5) | 0)) : "release/" + (big || "GENERIC");
+    const buf = bank[name];
+    if (!buf) return; // still loading (first keystroke)
+    const src = actx.createBufferSource(), g = actx.createGain();
+    src.buffer = buf;
+    src.playbackRate.value = 0.97 + Math.random() * 0.06;
+    g.gain.value = type === "down" ? 0.8 : 0.6;
     src.connect(g).connect(actx.destination);
     src.start();
   } catch { /* no audio: fine */ }
@@ -388,6 +379,7 @@ resize();
 let raf = 0, last = 0;
 new IntersectionObserver(([e]) => {
   inView = e.isIntersecting;
+  if (inView) try { audio(); } catch { /* no audio */ }
   if (inView && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
 }).observe(canvas);
 
