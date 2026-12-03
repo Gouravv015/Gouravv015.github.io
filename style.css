@@ -112,7 +112,7 @@ a { color: inherit; }
 }
 
 /* Project drum (drum.js, after Gouravv015/akhil-portfolio): a tall track whose sticky screen holds the WebGL drum */
-.drum { height: 700vh; position: relative; }
+.drum { height: 900vh; position: relative; } /* 7 cards, plus a hold on the last one before the page moves on */
 .drum-pin { position: sticky; top: 0; height: 100vh; overflow: hidden; }
 
 .work-3d { position: absolute; inset: 0; }

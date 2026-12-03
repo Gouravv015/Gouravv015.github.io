@@ -13,10 +13,11 @@
     const chapters = [...stage.querySelectorAll(".journey__chapter")];
 
     // The route is designed in a fixed box and scaled to the line area's real size, so the stroke keeps an even
-    // width. It starts left of the screen, so you can't see where the line comes from.
+    // width. It's the reference route mirrored, starting above the top-right corner (off-screen, so you can't
+    // see where the line comes from) and winding right to left.
     const BOX = [1000, 400];
-    const ROUTE = "M -20 300 C 120 300, 170 110, 300 120 S 440 320, 555 250 C 640 200, 660 90, 600 80 C 530 70, 540 230, 660 250 S 880 140, 1020 180";
-    const SPOTS = [[140, 206], [300, 120], [555, 250], [600, 80], [800, 205], [960, 175]]; // roughly where each marker sits
+    const ROUTE = "M 1060 -130 C 960 40, 830 110, 700 120 S 560 320, 445 250 C 360 200, 340 90, 400 80 C 470 70, 460 230, 340 250 S 120 140, -20 180";
+    const SPOTS = [[880, 60], [700, 120], [445, 250], [400, 80], [200, 205], [40, 175]]; // roughly where each marker sits
     const scalePath = (d, sx, sy) => d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_, x, y) => `${(x * sx).toFixed(1)} ${(y * sy).toFixed(1)}`);
     let ats = [], L = 0;
 

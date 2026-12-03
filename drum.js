@@ -32,6 +32,7 @@ const cases = [{"context": "Praveg.ai is an agentic enterprise data platform. It
 projects.forEach((p, i) => (p.case = cases[i]));
 
 const N = projects.length;
+const HOLD = 0.88; // share of the drum's scroll used for turning; the rest holds the last card
 const FOCUS = 6.6; // camera -> focused card
 const DRUM_Z = 1; // drum axis sits just behind the camera
 const DRUM_R = FOCUS + DRUM_Z;
@@ -122,16 +123,19 @@ function initWork(section, { reduced, lenis, openCase }) {
   let target = 0, current = 0, active = -1, visible = false;
   const trigger = ScrollTrigger.create({
     trigger: section, start: "top top", end: "bottom bottom",
-    onUpdate: (st) => (target = st.progress * (N - 1)),
+    // the cards are spread over the first 88% of the scroll; the rest holds the last card fully in place, so it
+    // has arrived and settled before the section scrolls away
+    onUpdate: (st) => (target = Math.min(1, st.progress / HOLD) * (N - 1)),
   }); // (drawing is gated by the IntersectionObserver below: the trigger turns inactive at its very last pixel,
       //  which froze the drum half-turned on card 6)
-  const cardY = (i) => trigger.start + (trigger.end - trigger.start) * (i / (N - 1));
+  const cardY = (i) => trigger.start + (trigger.end - trigger.start) * HOLD * (i / (N - 1));
   let snapTimer;
   lenis?.on("scroll", () => {
     clearTimeout(snapTimer);
     snapTimer = setTimeout(() => {
       if (trigger.progress <= 0 || trigger.progress >= 1) return;
-      const at = trigger.progress * (N - 1), dir = lenis.direction || 0;
+      if (trigger.progress >= HOLD) return; // in the hold after the last card: let the page move on
+      const at = (trigger.progress / HOLD) * (N - 1), dir = lenis.direction || 0;
       const y = cardY(Math.max(0, Math.min(N - 1, dir > 0 ? Math.ceil(at - 0.15) : dir < 0 ? Math.floor(at + 0.15) : Math.round(at))));
       if (Math.abs(scrollY - y) > 2) lenis.scrollTo(y, { duration: 0.9 });
     }, 160);
@@ -209,7 +213,7 @@ function initWork(section, { reduced, lenis, openCase }) {
     requestAnimationFrame(frame);
     if (!visible || document.hidden) return;
     const dt = Math.min(clock.getDelta(), 0.1);
-    current += (target - current) * (reduced ? 1 : 1 - Math.exp(-dt * 7));
+    current += (target - current) * (reduced ? 1 : 1 - Math.exp(-dt * 6));
     const ease = 1 - Math.exp(-dt * 3);
     camera.rotation.y += (-look.x * 0.045 - camera.rotation.y) * ease;
     camera.rotation.x += (-look.y * 0.03 - camera.rotation.x) * ease;
