@@ -92,11 +92,6 @@ a { color: inherit; }
 }
 .btn:hover { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 
-/* Marquee */
-.marquee { border-block: 1px solid var(--line); padding: 1.25rem 0; overflow: hidden; white-space: nowrap; }
-.marquee-track { display: inline-flex; animation: scroll 30s linear infinite; }
-.marquee span { font-size: clamp(1.5rem, 4vw, 3rem); font-weight: 500; }
-@keyframes scroll { to { transform: translateX(-50%); } }
 
 /* Sections */
 .section { padding: clamp(5rem, 12vw, 10rem) var(--pad); }
@@ -107,12 +102,12 @@ a { color: inherit; }
 
 /* Work intro (after the reference): one screen whose title starts 10x too big and shrinks into place
    while the screen is held (script.js) */
-.work { padding-top: 0; }
+.work { padding-top: 85svh; } /* About is ~3/4 off the screen before the giant title arrives */
 .work-intro { height: 100svh; display: grid; place-items: center; overflow: hidden; margin-inline: calc(-1 * var(--pad)); }
 .work-title {
   display: flex; flex-direction: column; align-items: center; text-align: center;
   font-family: "Urbanist", sans-serif; font-weight: 800; color: #d9d0bf; line-height: 1; letter-spacing: -.02em;
-  font-size: clamp(2.5rem, 6vw, 5.5rem); will-change: transform;
+  font-size: clamp(2.5rem, 6vw, 5.5rem); text-transform: uppercase; will-change: transform;
 }
 .work-title .mono { font-size: .85rem; letter-spacing: .1em; margin-bottom: 1rem; }
 
