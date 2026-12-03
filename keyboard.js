@@ -140,7 +140,7 @@ for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
   board.add(s);
 }
 // red underglow under the front edge
-const glow = new THREE.Mesh(new THREE.BoxGeometry(W - 0.6, 0.05, 0.05), new THREE.MeshBasicMaterial({ color: 0xc9373c }));
+const glow = new THREE.Mesh(new THREE.BoxGeometry(W - 0.6, 0.05, 0.05), new THREE.MeshBasicMaterial({ color: 0xf02d3a }));
 glow.position.set(0, -0.58, D / 2 - 0.12);
 board.add(glow);
 // engraved name badge on the front wall
@@ -148,7 +148,7 @@ board.add(glow);
   const c = document.createElement("canvas");
   c.width = 1024; c.height = 64;
   const x = c.getContext("2d");
-  x.fillStyle = "rgba(201,55,60,.8)";
+  x.fillStyle = "rgba(240,45,58,.8)";
   x.font = "600 40px 'JetBrains Mono', monospace";
   x.textBaseline = "middle";
   x.fillText("AKHIL.SAURABH  //  75%", 8, 34);
@@ -254,7 +254,7 @@ LAYOUT.forEach((row, r) => {
       const knob = new THREE.Group();
       const body = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.42, 0.46, 48), new THREE.MeshStandardMaterial({ color: 0xb9b9c0, metalness: 1, roughness: 0.3 })));
       const ridges = new THREE.Mesh(new THREE.CylinderGeometry(0.425, 0.445, 0.3, 48, 1, true), new THREE.MeshStandardMaterial({ color: 0x8a8a92, metalness: 1, roughness: 0.55, wireframe: true }));
-      const dot = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 0.18), new THREE.MeshBasicMaterial({ color: 0xc9373c }));
+      const dot = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 0.18), new THREE.MeshBasicMaterial({ color: 0xf02d3a }));
       dot.position.set(0, 0.235, -0.22);
       knob.add(body, ridges, dot);
       knob.position.set(cx, 0.3, z);
@@ -276,7 +276,7 @@ LAYOUT.forEach((row, r) => {
     g.add(cap);
     housings.push([cx, z]);
     // backlight: red light that leaks out around the cap when it's pressed
-    const glowMat = new THREE.MeshBasicMaterial({ color: 0xc9373c, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xf02d3a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
     const glowPlane = new THREE.Mesh(new THREE.PlaneGeometry(key.w * U + 0.05, U + 0.05).rotateX(-Math.PI / 2), glowMat);
     glowPlane.position.set(cx, 0.03, z);
     board.add(glowPlane);

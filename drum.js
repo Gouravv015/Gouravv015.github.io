@@ -22,7 +22,7 @@ const projects = [
     blurb: "Reads a job description and a resume, interviews the candidate, then builds a week-by-week plan to close the skill gaps." },
   { title: "AI Scorecard", img: "assets/work/scorecard.webp", stack: ["REACT", "FASTAPI"], tag: "REACT + FASTAPI", note: "PRODUCTSQUADS", color: "#a86f00", links: [],
     blurb: "An AI Readiness quiz for the company website, owned end to end, from the React interface to the emailed report." },
-  { title: "More on GitHub", img: "assets/work/github.webp", stack: ["HEALTHSPHERE", "RETAILSENSE", "CROPAI"], tag: "EVERYTHING ELSE", note: "GITHUB.COM/AKHIL-SAURABH", color: "#c9373c",
+  { title: "More on GitHub", img: "assets/work/github.webp", stack: ["HEALTHSPHERE", "RETAILSENSE", "CROPAI"], tag: "EVERYTHING ELSE", note: "GITHUB.COM/AKHIL-SAURABH", color: "#F02D3A",
     links: [["VISIT GITHUB", "https://github.com/AKHIL-SAURABH"]], noCase: true,
     blurb: "For more, head to his GitHub: data analytics and ML projects, HealthSphere, RetailSense, CropAI and the code behind everything above." },
 ];

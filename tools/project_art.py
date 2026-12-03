@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 W, H, S = 600, 800, 2                       # output size; supersampling
 CREAM, MUTE = (242, 239, 233), (242, 239, 233, 70)
-RED = (201, 55, 60)  # the accent of the image being drawn: set per project to its card colour (below)
+RED = (240, 45, 58)  # the accent of the image being drawn: set per project to its card colour (below)
 hexrgb = lambda h: tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
 OUT = "assets/work/"
 
@@ -167,7 +167,7 @@ save(im, "scorecard.webp")
 print("done")
 
 # 07 More on GitHub: a stack of repos, the newest one lit, and a big arrow out
-RED = hexrgb("#c9373c")
+RED = hexrgb("#F02D3A")
 im, d = canvas((0.6, 0.35))
 repos = ["BUDDY", "HealthSphere", "RetailSense", "StudyMate-AI", "CropAI", "STOCKLENSE"]
 for i, name in enumerate(repos):
