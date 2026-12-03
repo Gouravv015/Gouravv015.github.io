@@ -345,7 +345,6 @@ a { color: inherit; }
 /* phones: too narrow for text on both sides, so the frame just sits between the lines */
 @media (max-width: 700px) { .js .about-card { position: static; translate: none; margin: .4em auto; } .js .about-card:not(.show) { display: none; } }
 .about-card img { width: 100%; height: 100%; object-fit: cover; }
-.about-card__ph { font: 500 .72rem/1 "JetBrains Mono", monospace; letter-spacing: .12em; text-transform: uppercase; color: #6b6b70; }
 
 /* Contact */
 .contact-big {
