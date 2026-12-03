@@ -74,7 +74,7 @@ if (canvas) {
   sun.position.set(-2, 3, 5);
   lanScene.add(sun);
 
-  const CARD_W = 0.56, CARD_H = 0.8, N = 17, MID = 8; // rope points; the clip is the middle one
+  const CARD_W = 0.7, CARD_H = 1.0, N = 17, MID = 8; // rope points; the clip is the middle one
   const strapTex = makeStrapTexture();
   const cardTex = new THREE.CanvasTexture(document.createElement("canvas"));
   cardTex.colorSpace = THREE.SRGBColorSpace; cardTex.anisotropy = 8;
@@ -109,7 +109,7 @@ if (canvas) {
   }
   function resetRope() {
     anchors();
-    const drop = VIS_H * 0.25, clipAt = anchorL.clone().lerp(anchorR, 0.5).add(new THREE.Vector3(0, -drop, 0.15));
+    const drop = VIS_H * 0.2, clipAt = anchorL.clone().lerp(anchorR, 0.5).add(new THREE.Vector3(0, -drop, 0.15));
     for (let i = 0; i < N; i++) {
       const t = i <= MID ? i / MID : (i - MID) / (N - 1 - MID);
       P[i].copy(i <= MID ? anchorL.clone().lerp(clipAt, t) : clipAt.clone().lerp(anchorR, t)); Q[i].copy(P[i]);
@@ -137,9 +137,9 @@ if (canvas) {
   }
   function place() { // head on the right (centred and smaller on narrow screens), top part of the section
     const visW = VIS_H * camera.aspect, narrow = camera.aspect < 1;
-    const h = VIS_H * (narrow ? 0.34 : 0.42);
+    const h = VIS_H * (narrow ? 0.36 : 0.5);
     head.scale.setScalar(h / size.y);
-    head.position.set(narrow ? 0 : visW * 0.2, VIS_H * (narrow ? 0.2 : 0.17), 0);
+    head.position.set(narrow ? 0 : visW * 0.2, VIS_H * (narrow ? 0.22 : 0.2), 0);
     head.updateMatrixWorld(true);
     resetRope();
   }
