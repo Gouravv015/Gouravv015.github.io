@@ -168,7 +168,7 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
     // exit: About isn't held; it scrolls up off the screen gradually, shrinking and tilting as it goes
     // (the same move as the hero), so it leaves bit by bit rather than all at once
     const aboutOut = gsap.fromTo(".about-inner", { scale: 1, rotation: 0, y: 0 }, {
-      scale: 0.65, rotation: 6, y: () => innerHeight * 0.25, ease: "power1.out",
+      scale: 0.65, rotation: 6, y: 0, ease: "power1.out", // no downward drift: it leaves at scroll speed
       scrollTrigger: { trigger: ".about-inner", start: "top top", end: "bottom top", scrub: 0.6, invalidateOnRefresh: true },
     });
     // Work: the title arrives blown up so its first line ("THINGS I'VE") spans the screen exactly edge to
