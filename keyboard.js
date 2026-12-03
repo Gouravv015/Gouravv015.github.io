@@ -329,7 +329,7 @@ function clack(entry, type) {
     const src = actx.createBufferSource(), g = actx.createGain();
     src.buffer = buf;
     src.playbackRate.value = 0.97 + Math.random() * 0.06;
-    g.gain.value = type === "down" ? 0.8 : 0.6;
+    g.gain.value = (type === "down" ? 0.8 : 0.6) * 0.7; // 70% volume
     src.connect(g).connect(actx.destination);
     src.start();
   } catch { /* no audio: fine */ }
