@@ -448,20 +448,21 @@ function drawEyes(t, active, pc, pr, k) {
     e.cx = ((p.x + 1) / 2) * fcols - 0.5; e.cy = ((1 - p.y) / 2) * frows - 0.5;
     // iris slides toward the pointer (sideways only: the eye is a single row), rest = straight ahead
     let tx = 0;
-    if (active) tx = Math.max(-1, Math.min(1, (pc - e.cx) / (20 * FINE))) * (e.rx - 1.5);
+    if (active) tx = Math.max(-1, Math.min(1, (pc - e.cx) / (20 * FINE))) * e.rx * 0.45; // stays inside the eye
     e.ox += (tx - e.ox) * k;
-    // on the fine grid the eye is FINE rows tall, narrowing toward the corners; the iris is a little round
+    // the face's own letters already draw the eye (whites, lids, lashes); on top of that only a small dark iris
+    // and pupil are painted, sliding toward the pointer, so the eye stays the face's and doesn't turn into a block
     const px = e.cx + e.ox, r0 = Math.round(e.cy - (FINE - 1) / 2);
     for (let r = r0; r < r0 + FINE; r++) {
-      const inset = r === r0 || r === r0 + FINE - 1 ? 0.25 : 0; // top and bottom rows are a touch shorter
-      for (let c = Math.round(e.cx - e.rx * (1 - inset)); c <= Math.round(e.cx + e.rx * (1 - inset)); c++) {
-        const skin = cellAt.get(r * fcols + c)?.color || "#7a5a44";
-        if (blink) { paintF(ctx, c, r, r === r0 + FINE - 1 ? "-" : " ", skin); continue; }
-        const d = Math.abs(c - px), edge = Math.abs(c - e.cx) / e.rx; // 0 centre .. 1 corner
-        if (d < 0.5 * FINE) paintF(ctx, c, r, "o", "#120a05");        // pupil
-        else if (d < 1.5 * FINE) paintF(ctx, c, r, "O", "#6e4426");   // iris
-        else if (edge > 0.8) paintF(ctx, c, r, ".", "#a69a8a");       // tapered corners
-        else paintF(ctx, c, r, "c", "#cfc5b6");                       // soft off-white
+      if (blink) { // the lid comes down: the eye's width in the skin colour from just above it
+        for (let c = Math.round(e.cx - e.rx * 0.8); c <= Math.round(e.cx + e.rx * 0.8); c++)
+          paintF(ctx, c, r, r === r0 + FINE - 1 ? "-" : " ", cellAt.get((r0 - 1) * fcols + c)?.color || "#7a5a44");
+        continue;
+      }
+      for (let c = Math.round(px - 1.5); c <= Math.round(px + 1.5); c++) {
+        const d = Math.abs(c - px);
+        if (d < 0.75) paintF(ctx, c, r, "@", "#0d0805");      // pupil
+        else paintF(ctx, c, r, "o", "#4a2c18");               // iris
       }
     }
   }
