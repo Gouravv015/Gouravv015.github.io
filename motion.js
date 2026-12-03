@@ -3,7 +3,6 @@
 //   nav drop in one by one. The nav is usable throughout (only transform/opacity move).
 // - Headings that weren't choreographed yet (Toolkit, Journey, Contact) rise in word by word, or letter by letter
 //   for one-word display titles, out of a mask, once, when they enter the viewport.
-// - Contact: the big "Let's talk" line rises out of a mask (it's a link, so it stays whole), then the links follow.
 // Split text keeps its accessible name (aria-label on the heading, split pieces aria-hidden), and nothing is
 // split or hidden without JavaScript or under reduced motion: the plain markup is the final state.
 {
@@ -52,18 +51,6 @@
     document.querySelectorAll(".section-title").forEach((h) => rise(h, "words"));
     const jh = document.querySelector(".journey__heading");
     if (jh) rise(jh, "chars", { stagger: 0.045, start: "top 90%" });
-
-    // ---- contact: the big line rises out of its mask as one piece (it's a link, so it isn't split), then the
-    //      links and the note follow ----
-    const big = document.querySelector(".contact-big");
-    if (big) {
-      const rest = [...document.querySelectorAll(".contact .socials > *, .contact__note")];
-      [big, ...rest].forEach((el) => el.classList.remove("reveal"));
-      const tl = gsap.timeline({ paused: true })
-        .from(big, { yPercent: 110, rotate: 2, duration: 1.2, ease: "expo.out" })
-        .from(rest, { y: 24, autoAlpha: 0, duration: 0.7, ease: "power3.out", stagger: 0.07 }, "-=0.7");
-      ScrollTrigger.create({ trigger: big, start: "top 88%", once: true, onEnter: () => tl.play() });
-    }
 
     // ---- hero intro, as the preloader lifts ----
     const heroCanvas = document.querySelector(".hero-ascii");

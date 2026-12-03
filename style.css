@@ -346,13 +346,6 @@ a { color: inherit; }
 @media (max-width: 700px) { .js .about-card { position: static; translate: none; margin: .4em auto; } .js .about-card:not(.show) { display: none; } }
 .about-card img { width: 100%; height: 100%; object-fit: cover; }
 
-/* Contact */
-.contact-big {
-  display: inline-block; text-decoration: none; font-family: "Urbanist", sans-serif;
-  font-size: clamp(3rem, 11vw, 10rem); font-weight: 700; letter-spacing: -.04em; line-height: 1;
-  transition: color .3s var(--ease);
-}
-.contact-big:hover { color: var(--accent); }
 .socials { display: flex; gap: 2rem; margin-top: 2.5rem; flex-wrap: wrap; }
 .socials a { text-decoration: none; border-bottom: 1px solid var(--muted); padding-bottom: .2rem; }
 .socials a:hover { color: var(--accent); border-color: var(--accent); }
@@ -360,9 +353,6 @@ a { color: inherit; }
 .footer { padding: 2rem var(--pad); border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
 .footer a { text-decoration: none; }
 .footer a:hover, .footer a:focus-visible { color: var(--accent); }
-.contact__note { max-width: 40ch; margin-bottom: 1.5rem; color: var(--muted); font-size: clamp(1rem, 1.3vw, 1.2rem); }
-.contact__mask { overflow: hidden; padding-bottom: .08em; } /* the big line rises out of this (motion.js) */
-.contact-big:focus-visible { outline-offset: -6px; } /* keep the focus ring inside the mask, so it isn't clipped */
 
 /* split-text masks (motion.js): each word or letter rises from behind its own edge */
 .sx { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .08em; margin-bottom: -.08em; }
@@ -541,3 +531,8 @@ a { color: inherit; }
 .sticker { transition: filter .3s var(--ease), translate .3s var(--ease); }
 
 @media (max-width: 700px) { .book { --pw: min(47vw, 62svh); } }
+
+/* ---------- Contact: dithered 3D head + lanyard ID card (contact.js) ---------- */
+.contact3d { position: relative; height: 100svh; min-height: 560px; overflow: hidden; }
+.contact3d__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
+.contact3d__canvas.is-grab { cursor: grab; } .contact3d__canvas.is-dragging { cursor: grabbing; }
