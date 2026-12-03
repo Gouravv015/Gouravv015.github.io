@@ -34,7 +34,8 @@ if (book) {
     let sx, sy, x0, y0, x, y, w, id = null;
     el.addEventListener("pointerdown", (e) => {
       if (e.button) return;
-      id = e.pointerId; el.setPointerCapture(id); e.preventDefault();
+      id = e.pointerId; e.preventDefault();
+      try { el.setPointerCapture(id); } catch {} // (fails only for synthetic pointers)
       const [px, py] = origin(spot.closest(".page"));
       x0 = x = px + spot.offsetLeft; y0 = y = py + spot.offsetTop; w = spot.offsetWidth;
       sx = e.clientX; sy = e.clientY;
