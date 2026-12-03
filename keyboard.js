@@ -145,19 +145,6 @@ board.add(glow);
   badge.position.set(-W / 2 + 2.6, -0.2, D / 2 + 0.002);
   board.add(badge);
 }
-// USB-C cable out of the back
-{
-  const path = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, -0.15, -D / 2), new THREE.Vector3(0, -0.25, -D / 2 - 0.6),
-    new THREE.Vector3(0.5, -0.5, -D / 2 - 1.1), new THREE.Vector3(1.4, -0.6, -D / 2 - 1.5),
-  ]);
-  const cable = new THREE.Mesh(new THREE.TubeGeometry(path, 48, 0.07, 10), new THREE.MeshStandardMaterial({ color: 0x101012, roughness: 0.6 }));
-  cable.castShadow = true;
-  const plug = new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.2, 0.5, 2, 0.06), new THREE.MeshStandardMaterial({ color: 0xc8ff3d, roughness: 0.4 }));
-  plug.position.set(0, -0.15, -D / 2 - 0.2);
-  board.add(cable, plug);
-}
-
 // --- keycaps ---
 const DISH = 0.035; // depth of the scoop in each keycap's top
 const capGeoCache = new Map();
@@ -204,9 +191,7 @@ function legendTexture(key) {
     x.fillStyle = g; x.fillRect(0, 0, Wpx, H);
     x.fillStyle = st.text; x.textBaseline = "middle";
     if (key.skill) {
-      x.globalAlpha = 0.75; x.font = "800 24px 'JetBrains Mono', monospace"; x.textAlign = "left";
-      x.fillText(key.label, 12, 22); x.globalAlpha = 1;
-      if (logo) x.drawImage(logo, 26, 28, 78, 78);
+      if (logo) x.drawImage(logo, 16, 16, 96, 96);
       else { x.font = "700 18px 'Space Grotesk', sans-serif"; x.textAlign = "center"; x.fillText(key.skill[0], Wpx / 2, H / 2); }
     } else if (key.label.length === 1) {
       x.font = "700 62px 'Space Grotesk', sans-serif"; x.textAlign = "center"; x.fillText(key.label, Wpx / 2, H / 2 + 3);
@@ -225,7 +210,7 @@ function legendTexture(key) {
       .then((svg) => {
         const img = new Image();
         img.onload = () => { logo = img; draw(); };
-        img.src = URL.createObjectURL(new Blob([svg.replace("<svg ", `<svg fill="#${hex}" width="136" height="136" `)], { type: "image/svg+xml" }));
+        img.src = URL.createObjectURL(new Blob([svg.replace("<svg ", `<svg fill="#${hex}" width="192" height="192" `)], { type: "image/svg+xml" }));
       })
       .catch(() => {});
   }
@@ -355,12 +340,11 @@ function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  // Fit: project the case's corners (+ the cable's end) and back the camera off until they sit
+  // Fit: project the case's corners and back the camera off until they sit
   // inside the frame with room for the pointer tilt. Perspective makes the near edge widest.
   const el = THREE.MathUtils.degToRad(52); // looking down at a typing angle
   const pts = [];
   for (const x of [-W / 2, W / 2]) for (const y of [-0.6, 0.85]) for (const z of [-D / 2, D / 2]) pts.push(new THREE.Vector3(x, y, z));
-  pts.push(new THREE.Vector3(1.4, -0.6, -D / 2 - 1.5));
   board.position.set(0, 0, 0); board.scale.setScalar(1); board.rotation.set(0.06, 0, 0); // fit the resting pose, not a mid-intro one
   board.updateMatrixWorld();
   let dist = 15;
