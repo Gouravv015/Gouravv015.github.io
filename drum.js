@@ -1,7 +1,7 @@
 // Work: the project cards on a tilted drum you spin by scrolling, ported from Gouravv015/akhil-portfolio
-// (src/work.js): CRT-bulged cards with scanlines, a fisheye + chromatic post pass, glitch tearing while
-// moving, and snapping to the nearest card. Cards and buttons are drawn on canvas; real buttons stay for
-// keyboard and screen readers.
+// (src/work.js): bulged cards that snap to the nearest one. Here it's pared down: no post pass (fisheye,
+// glitch, grain), no scanlines, a transparent canvas over the page, and the site's own fonts. Cards and
+// buttons are drawn on canvas; real buttons stay for keyboard and screen readers.
 import * as THREE from "three";
 
 const PRAVEG = "PRODUCTSQUADS / PRAVEG.AI";
@@ -31,7 +31,6 @@ const STEP = 0.3; // angle between cards on the drum (rad)
 const SKEW = 0.45; // tilts the drum axis: top cards drift left, bottom cards right
 const CARD_W = 3.9;
 const CARD_H = 2.45;
-const LENS = 0.22; // fisheye strength of the post pass
 
 // ---------- card shader: CRT-curved plane ----------
 const cardVert = /* glsl */ `
@@ -52,48 +51,13 @@ const cardFrag = /* glsl */ `
   void main() {
     vec2 uv = vUv;
     vec3 c = texture2D(uTex, uv).rgb;
-    c *= 0.93 + 0.07 * sin(uv.y * 900.0 - uTime * 6.0); // scanlines
     vec2 e = smoothstep(0.0, 0.03, uv) * smoothstep(0.0, 0.03, 1.0 - uv);
     c *= mix(0.7, 1.0, e.x * e.y); // dark tube edges
     gl_FragColor = vec4(c, uOpacity);
   }
 `;
 
-// ---------- post pass: fisheye lens, chromatic split, glitch bands, grain ----------
-const postVert = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
-const postFrag = /* glsl */ `
-  uniform sampler2D tScene;
-  uniform float uTime;
-  uniform float uGlitch;
-  uniform float uAspect;
-  uniform vec3 uBg;
-  varying vec2 vUv;
-  float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-  vec2 lens(vec2 uv) {
-    vec2 c = uv - 0.5;
-    vec2 a = c * vec2(uAspect, 1.0);
-    return 0.5 + c * (1.0 + ${LENS.toFixed(3)} * dot(a, a)) / (1.0 + ${(LENS * 0.25).toFixed(3)}); // barrel
-  }
-  vec3 tap(vec2 uv) {
-    vec2 q = lens(uv);
-    vec2 inside = step(0.0, q) * step(q, vec2(1.0));
-    return mix(uBg, texture2D(tScene, q).rgb, inside.x * inside.y);
-  }
-  void main() {
-    vec2 uv = vUv;
-    float band = floor(uv.y * 28.0 + floor(uTime * 14.0) * 3.0);
-    float n = hash(vec2(band, floor(uTime * 20.0)));
-    uv.x += (n - 0.5) * step(0.82, n) * uGlitch * 0.12; // tearing bands while moving
-    float s = 0.0015 + uGlitch * 0.012;
-    vec3 c = vec3(tap(uv + vec2(s, 0.0)).r, tap(uv).g, tap(uv - vec2(s, 0.0)).b);
-    c += (hash(vUv * 900.0 + uTime) - 0.5) * 0.035; // grain
-    c += 0.012 - 0.024 * step(0.5, fract(vUv.y * 320.0)); // fine scanlines, zero-mean so bg matches the page
-    gl_FragColor = vec4(c, 1.0);
-    #include <colorspace_fragment>
-  }
-`;
-
-// card artwork, buttons included, so they bend, glitch and tilt with the card.
+// card artwork, buttons included, so they bend and tilt with the card.
 // `hot` / `focus` index the button under the pointer / with keyboard focus. Returns the buttons' rects.
 function paintCard(g, p, i, actions, hot = -1, focus = -1) {
   const phone = innerWidth <= 800; // the card is small there: bigger type
@@ -104,15 +68,15 @@ function paintCard(g, p, i, actions, hot = -1, focus = -1) {
   g.fillStyle = grd;
   g.fillRect(0, 0, 1280, 800);
   g.fillStyle = '#fff';
-  g.font = '110px Silkscreen';
+  g.font = '800 120px Urbanist';
   g.fillText(p.title, 64, 180, 1150);
-  g.font = '28px "Space Mono"';
+  g.font = '500 28px "JetBrains Mono"';
   g.fillText(`[0${i + 1}]  ${p.tag}`, 64, 250);
   g.fillText(p.note, 64, 300);
 
   const size = phone ? 44 : 34;
   g.fillStyle = '#0d0d0d';
-  g.font = `700 ${size}px "Space Mono"`;
+  g.font = `500 ${size + 4}px "Space Grotesk"`;
   let line = '', y = phone ? 420 : 470;
   for (const word of p.blurb.split(' ')) {
     if (g.measureText(line + word).width > 1140) { g.fillText(line, 64, y); line = ''; y += size * 1.38; }
@@ -124,7 +88,7 @@ function paintCard(g, p, i, actions, hot = -1, focus = -1) {
   // buttons along the bottom, shrunk to fit one row
   let font = phone ? 34 : 26, rects;
   do {
-    g.font = `700 ${font}px "Space Mono"`;
+    g.font = `700 ${font}px "Space Grotesk"`;
     const h = font * 2.5, pad = font, gap = 16;
     let x = 64;
     rects = actions.map((a) => {
@@ -152,23 +116,12 @@ function paintCard(g, p, i, actions, hot = -1, focus = -1) {
 
 function initWork(section, { reduced, scrollTo, lenis }) {
   const canvas = section.querySelector('.work-gl');
-  const list = section.querySelector('.work-list');
-
-  // ----- left list -----
-  const buttons = projects.map((p, i) => {
-    const li = document.createElement('li');
-    const b = document.createElement('button');
-    b.textContent = `[0${i + 1}] ${p.title}`;
-    b.addEventListener('click', () => scrollTo(cardY(i)));
-    li.append(b);
-    list.append(li);
-    return b;
-  });
+  
 
   // ----- three -----
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   } catch {
     return;
   }
@@ -196,7 +149,7 @@ function initWork(section, { reduced, scrollTo, lenis }) {
     });
     if (p.image) loader.load(p.image, (t) => { t.colorSpace = THREE.SRGBColorSpace; mat.uniforms.uTex.value.dispose(); mat.uniforms.uTex.value = t; });
     const m = new THREE.Mesh(geo, mat);
-    // what the card's buttons do: the case study, then each public link
+    // the card's buttons: each public link
     m.userData.actions = p.links.map(([label, url]) => ({ label: `${label} ->`, cursor: 'VISIT', run: () => open(url, '_blank', 'noopener') }));
     m.userData.paint = (hot, focus) => {
       if (p.image) return; // a supplied image replaces the drawn card
@@ -208,34 +161,13 @@ function initWork(section, { reduced, scrollTo, lenis }) {
     return m;
   });
 
-  const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }); // linear colour, no banding
-  const post = new THREE.Mesh(
-    new THREE.PlaneGeometry(2, 2),
-    new THREE.ShaderMaterial({
-      vertexShader: postVert,
-      fragmentShader: postFrag,
-      uniforms: { tScene: { value: rt.texture }, uTime: { value: 0 }, uGlitch: { value: 0 }, uAspect: { value: 1 }, uBg: { value: new THREE.Color() } },
-      depthTest: false,
-    })
-  );
-  const postScene = new THREE.Scene();
-  postScene.add(post);
-  const postCam = new THREE.OrthographicCamera();
 
-  const syncTheme = () => {
-    scene.background = new THREE.Color(css('--bg'));
-    post.material.uniforms.uBg.value.copy(scene.background);
-  };
-  syncTheme();
-  addEventListener('themechange', () => { syncTheme(); visible && renderOnce(); });
 
   let spread = 1; // narrower path on phones
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     renderer.setSize(w, h, false);
-    rt.setSize(w * renderer.getPixelRatio(), h * renderer.getPixelRatio());
     camera.aspect = w / h;
-    post.material.uniforms.uAspect.value = camera.aspect;
     spread = Math.min(1, camera.aspect / 1.4);
     // pull back until the whole card fits the width (portrait screens)
     camera.position.z = Math.max(0, (CARD_W * 1.12) / (2 * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect) - FOCUS);
@@ -300,10 +232,8 @@ function initWork(section, { reduced, scrollTo, lenis }) {
     const m = cards[active];
     if (!settled() || !m.userData.rects) return -1;
     const r = canvas.getBoundingClientRect();
-    // the post pass shows scene pixel lens(uv) at screen uv, so follow the same lens forward
     const cx = (e.clientX - r.left) / r.width - 0.5, cy = 0.5 - (e.clientY - r.top) / r.height;
-    const k = (1 + LENS * ((cx * camera.aspect) ** 2 + cy * cy)) / (1 + LENS * 0.25);
-    ndc.set(cx * k * 2, cy * k * 2);
+    ndc.set(cx * 2, cy * 2);
     ray.setFromCamera(ndc, camera);
     inv.copy(m.matrixWorld).invert();
     const o = ray.ray.origin.clone().applyMatrix4(inv), d = ray.ray.direction.clone().transformDirection(inv);
@@ -363,26 +293,19 @@ function initWork(section, { reduced, scrollTo, lenis }) {
       m.material.uniforms.uTime.value = t;
     });
 
-    const pu = post.material.uniforms;
-    pu.uTime.value = t;
-    pu.uGlitch.value = reduced ? 0 : Math.min(vel * 6, 0.6);
 
     const a = Math.round(current);
     if (a !== active) {
       if (active >= 0) cards[active].userData.paint();
       hot = -1;
       active = a;
-      buttons.forEach((b, i) => b.setAttribute('aria-current', String(i === a)));
       showInfo(a);
     }
 
     renderOnce();
   }
   function renderOnce() {
-    renderer.setRenderTarget(rt);
     renderer.render(scene, camera);
-    renderer.setRenderTarget(null);
-    renderer.render(postScene, postCam);
   }
   frame();
 }
@@ -396,6 +319,6 @@ if (section && window.ScrollTrigger) {
     reduced, lenis,
     scrollTo: (y) => (lenis ? lenis.scrollTo(y, { duration: 1 }) : scrollTo({ top: y, behavior: "smooth" })),
   });
-  // the cards are drawn in Silkscreen / Space Mono: wait for them so the first paint isn't in a fallback font
-  (document.fonts ? Promise.all(['110px Silkscreen', '28px "Space Mono"', '700 28px "Space Mono"'].map((f) => document.fonts.load(f))) : Promise.resolve()).finally(start);
+  // the cards are drawn in the site's fonts: wait for them so the first paint isn't in a fallback font
+  (document.fonts ? Promise.all(['800 120px Urbanist', '500 28px "JetBrains Mono"', '500 34px "Space Grotesk"', '700 26px "Space Grotesk"'].map((f) => document.fonts.load(f))) : Promise.resolve()).finally(start);
 }
