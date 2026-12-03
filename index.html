@@ -8,13 +8,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body class="loading">
   <div class="loader" id="loader" role="status" aria-label="Loading">
-    <canvas id="ascii" aria-hidden="true"></canvas>
+    <div class="loader-row">
+      <span>Akhil</span>
+      <img id="mood" class="cutout" src="assets/moods/1-neutral.webp" alt="" aria-hidden="true">
+      <span>Portfolio</span>
+    </div>
     <span class="loader-pct mono" id="loader-pct">0</span>
-    <button class="loader-enter mono" id="loader-enter" type="button">[ click or press enter to explore ]</button>
   </div>
 
   <a class="skip" href="#main">Skip to content</a>
@@ -30,6 +33,7 @@
 
   <main id="main">
     <section class="hero" id="top">
+      <canvas id="ascii" class="hero-ascii" aria-hidden="true"></canvas>
       <p class="mono reveal">// software developer</p>
       <h1 class="hero-title">
         <span class="line"><span>I build</span></span>
@@ -125,7 +129,7 @@
   <footer class="footer mono">© <span id="year"></span> Akhil</footer>
 
   <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
-  <script type="module" src="preloader.js?v=3"></script>
-  <script src="script.js?v=3"></script>
+  <script type="module" src="hero-ascii.js?v=4"></script>
+  <script src="script.js?v=4"></script>
 </body>
 </html>

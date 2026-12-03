@@ -1,22 +1,21 @@
-// ASCII preloader: the 3D head (assets/head.glb) is rendered small, then every pixel becomes a
-// coloured character on a full-screen canvas, over a night sky of twinkling ASCII stars.
-// Interactive: the head turns toward the pointer, characters near it scramble and glow.
+// Hero background: the 3D head (assets/head.glb) rendered as coloured ASCII over a night sky of
+// twinkling ASCII stars. The head is rendered offscreen at one pixel per character cell.
+// Interactive: the head turns toward the pointer, characters near it scramble and glow; idle = spin.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
-const loader = document.getElementById("loader");
+const hero = document.querySelector(".hero");
 const out = document.getElementById("ascii");
 const ctx = out.getContext("2d");
 
+const BG = "#0b0b0c";             // matches the page background
 const RAMP = " .:-=+*o%#&@";      // dark -> bright
 const GLITCH = "WXM&%$#@o*+=";    // random letters that flicker through the head
 const STARS = "+.*+.+";
 
-// 3D render happens offscreen into a tiny target: one pixel per character cell
 const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 100);
-camera.position.set(0, 0, 5);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x6b5a4a, 2.6));
 const key = new THREE.DirectionalLight(0xffffff, 2.2);
 key.position.set(2, 3, 4);
@@ -27,24 +26,27 @@ scene.add(head);
 new GLTFLoader().load("assets/head.glb", ({ scene: m }) => {
   m.traverse((o) => { if (o.isMesh) { o.material.flatShading = true; o.material.side = THREE.DoubleSide; } });
   const box = new THREE.Box3().setFromObject(m);
-  const size = box.getSize(new THREE.Vector3());
   m.position.sub(box.getCenter(new THREE.Vector3()));
-  head.scale.setScalar(1.75 / size.y);
+  head.scale.setScalar(1.75 / box.getSize(new THREE.Vector3()).y);
   head.add(m);
 });
 
-// --- grid of character cells sized to the screen ---
-let cols, rows, cw, ch, fs, dpr, rt, buf, stars;
+// --- grid of character cells sized to the hero ---
+let cols, rows, cw, ch, fs, dpr, rt, buf, stars, wide;
 function resize() {
   dpr = Math.min(devicePixelRatio, 2);
-  const W = innerWidth, H = innerHeight;
+  const W = hero.clientWidth, H = hero.clientHeight;
   out.width = W * dpr; out.height = H * dpr;
   fs = Math.max(8, Math.min(16, Math.round(H / 72)));
   ctx.font = `${fs * dpr}px "JetBrains Mono", monospace`;
   cw = ctx.measureText("M").width; ch = fs * dpr * 1.05;
   cols = Math.ceil(out.width / cw); rows = Math.ceil(out.height / ch);
+  wide = W / H > 1.05;
   camera.aspect = (cols * cw) / (rows * ch); // cells aren't square
-  camera.position.z = 5 * Math.max(1, 0.85 / camera.aspect); // tall phone screens: back off so the head fits the width
+  camera.position.set(0, 0, 5 * Math.max(1, 0.85 / camera.aspect)); // phones: back off so it fits the width
+  // wide screens: head on the right third, clear of the headline
+  const halfW = Math.tan(THREE.MathUtils.degToRad(12)) * camera.position.z * camera.aspect;
+  head.position.x = wide ? halfW * 0.48 : 0;
   camera.updateProjectionMatrix();
   rt?.dispose();
   rt = new THREE.WebGLRenderTarget(cols, rows);
@@ -56,26 +58,38 @@ function resize() {
   }));
 }
 resize();
-addEventListener("resize", resize);
+new ResizeObserver(resize).observe(hero);
 
 // --- interaction: pointer steers the head; idle = auto spin ---
 const ptr = { x: -1, y: -1, at: -1e9 };
-loader.addEventListener("pointermove", (e) => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.at = performance.now(); });
-loader.addEventListener("pointerleave", () => { ptr.at = -1e9; });
+hero.addEventListener("pointermove", (e) => {
+  const b = out.getBoundingClientRect();
+  ptr.x = e.clientX - b.left; ptr.y = e.clientY - b.top; ptr.at = performance.now();
+});
+hero.addEventListener("pointerleave", () => { ptr.at = -1e9; });
+
+// only animate while the hero is on screen
+let visible = true, raf = 0;
+new IntersectionObserver(([e]) => {
+  visible = e.isIntersecting;
+  if (visible && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+}).observe(hero);
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let yaw = -0.5, pitch = 0, last = performance.now(), running = true, fpsAvg = 60;
+let yaw = -0.5, pitch = 0, last = performance.now(), fpsAvg = 60;
 
 function frame(now) {
-  if (!running) return;
+  raf = 0;
+  if (!visible) return;
   const dt = Math.min((now - last) / 1000, 0.1), t = now / 1000;
   last = now;
   fpsAvg += (1 / Math.max(dt, 1e-3) - fpsAvg) * 0.05;
 
+  const W = out.width / dpr, H = out.height / dpr;
   const active = now - ptr.at < 2500;
   if (active) {
-    // look toward the pointer (a half turn across the screen), eased
-    const ty = (ptr.x / innerWidth - 0.5) * Math.PI, tp = (ptr.y / innerHeight - 0.5) * 0.7;
+    // look toward the pointer (a half turn across the hero), eased
+    const ty = (ptr.x / W - 0.5) * Math.PI, tp = (ptr.y / H - 0.5) * 0.7;
     const base = Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI; // keep the spin count, steer within it
     yaw += (base + ty - yaw) * Math.min(dt * 5, 1);
     pitch += (tp - pitch) * Math.min(dt * 5, 1);
@@ -91,21 +105,23 @@ function frame(now) {
   renderer.render(scene, camera);
   renderer.readRenderTargetPixels(rt, 0, 0, cols, rows, buf);
 
-  ctx.fillStyle = "#05070c";
+  ctx.fillStyle = BG;
   ctx.fillRect(0, 0, out.width, out.height);
   ctx.textBaseline = "top";
+  ctx.textAlign = "left";
 
   const pc = ptr.x * dpr / cw, pr = ptr.y * dpr / ch, R = 7;
 
   // stars: twinkle, and brighten near the pointer
   for (const s of stars) {
     const near = active ? Math.max(0, 1 - Math.hypot(s.c - pc, (s.r - pr) * 2) / (R * 3)) : 0;
-    const a = reduce ? 0.6 : 0.25 + 0.75 * Math.max(0, Math.sin(t * s.sp + s.ph)) ** 3;
+    const a = reduce ? 0.5 : 0.2 + 0.7 * Math.max(0, Math.sin(t * s.sp + s.ph)) ** 3;
     ctx.fillStyle = `rgba(235,240,255,${Math.min(1, a + near)})`;
     ctx.fillText(s.ch, s.c * cw, s.r * ch);
   }
 
-  // head: one character per pixel, coloured by the model's texture
+  // head: one character per pixel, coloured by the model's texture (dimmed behind text on phones)
+  ctx.globalAlpha = wide ? 1 : 0.45;
   let count = 0;
   for (let r = 0; r < rows; r++) {
     const row = (rows - 1 - r) * cols; // render target rows are bottom-up
@@ -132,15 +148,15 @@ function frame(now) {
       count++;
     }
   }
+  ctx.globalAlpha = 1;
 
-  // terminal-style readout
-  ctx.fillStyle = "rgba(232,230,225,.55)";
+  // terminal-style readout, bottom right
+  ctx.fillStyle = "rgba(232,230,225,.45)";
+  ctx.textAlign = "right";
   const deg = (((yaw * 180) / Math.PI) % 360 + 360) % 360;
   [`akhil.ascii`, `rotation ${deg.toFixed(2)}°`, `chars ${count.toLocaleString()}`, `${Math.round(fpsAvg)} fps`]
-    .forEach((s, i) => ctx.fillText(s, cw * 2, ch * (2 + i)));
+    .forEach((s, i) => ctx.fillText(s, out.width - cw * 2, out.height - ch * (6 - i)));
 
-  requestAnimationFrame(frame);
+  raf = requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
-
-addEventListener("loader:done", () => { running = false; rt.dispose(); renderer.dispose(); });
+raf = requestAnimationFrame(frame);
