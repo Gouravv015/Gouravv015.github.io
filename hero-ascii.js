@@ -51,6 +51,9 @@ new GLTFLoader().load("assets/head.glb", ({ scene: m }) => {
 
 // --- layout + prebuilt layers ---
 let dpr, cols, rows, cw, ch, bgLayer, bgx, rt, buf;
+// perf: the face is drawn into its own layer only when the head re-renders, and the marquee uses pre-drawn
+// glyph tiles, so a frame is a few image copies instead of thousands of fillText calls
+let faceLayer, faceCtx, faceDirty = true, marqueeTiles = {}, lastDraw = 0, headAt = 0;
 let cells = [], cellAt = new Map(), blocked = new Set(), stars = [], eyes = [], box = null;
 const MAX_YAW = 0.45, MAX_PITCH = 0.22; // how far the head turns toward the pointer (radians)
 let yaw = 0, pitch = 0, renderedAt = null, lastT = 0;
@@ -109,20 +112,50 @@ function build() {
 
   // dim black & white field: soft waves of characters, low opacity
   [bgLayer, bgx] = layer();
+  [faceLayer, faceCtx] = layer(); faceDirty = true;
   bgx.fillStyle = BG; bgx.fillRect(0, 0, out.width, out.height);
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) fieldCell(c, r);
   makeMarquee();
+  marqueeTiles = Object.fromEntries([...new Set(NAME_GLYPHS)].map((g) => {
+    const t = document.createElement("canvas");
+    t.width = Math.ceil(cw) + 1; t.height = Math.ceil(ch) + 1;
+    const x = t.getContext("2d");
+    x.font = ctx.font; x.textBaseline = "top";
+    x.fillStyle = BG; x.fillRect(0, 0, t.width, t.height);
+    x.fillStyle = MARQUEE_COLOR; x.fillText(g, 0, 0);
+    return [g, t];
+  }));
 
 }
 
 // Render the head at its current angle and turn every covered pixel into a coloured character cell.
-function renderHead() {
+function drawHead() {
   renderer.setRenderTarget(rt);
   renderer.setClearColor(0x000000, 0);
   renderer.clear();
   renderer.render(scene, camera);
+}
+function renderHead() { // synchronous: used while building, where the result is needed right away
+  drawHead();
+  const gl = renderer.getContext(); // an async read may still have its pack buffer bound: clear it first
+  if (gl.PIXEL_PACK_BUFFER) gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
   renderer.readRenderTargetPixels(rt, 0, 0, cols, rows, buf);
-  cells = []; cellAt = new Map();
+  letterHead();
+}
+// While the head turns, read the pixels back without stalling the page on the GPU (WebGL2 async read);
+// the new lettering lands a frame or two later. Falls back to the synchronous read.
+let headPending = false;
+async function renderHeadAsync() {
+  if (!renderer.readRenderTargetPixelsAsync) return renderHead();
+  const target = rt;
+  headPending = true;
+  try {
+    drawHead();
+    await renderer.readRenderTargetPixelsAsync(target, 0, 0, cols, rows, buf);
+    if (target === rt) letterHead(); // skip if a resize rebuilt everything meanwhile
+  } finally { headPending = false; }
+}
+function letterHead() {
   const px = [];
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -130,7 +163,8 @@ function renderHead() {
       if (buf[i + 3] >= 128) px.push([c, r, i, (0.3 * buf[i] + 0.59 * buf[i + 1] + 0.11 * buf[i + 2]) / 255]);
     }
   }
-  if (!px.length) return;
+  if (!px.length) return; // empty read: keep the face we already have
+  cells = []; cellAt = new Map();
   // stretch this frame's own dark..bright range over the full ramp, so features separate clearly
   const sorted = px.map((p) => p[3]).sort((a, b) => a - b);
   const lo = sorted[(sorted.length * 0.03) | 0], hi = sorted[(sorted.length * 0.985) | 0], span = Math.max(hi - lo, 0.05);
@@ -143,6 +177,7 @@ function renderHead() {
     const cell = { c, r, raw, color: `rgb(${R8},${G8},${B8})`, glyph: RAMP[1 + Math.min(RAMP.length - 2, (n * (RAMP.length - 1)) | 0)] };
     cells.push(cell); cellAt.set(r * cols + c, cell);
   }
+  faceDirty = true;
 }
 function cellBox() {
   let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
@@ -287,6 +322,9 @@ new ResizeObserver(() => {
 function frame(now) {
   raf = 0;
   if (!visible || !bgLayer) { if (visible) raf = requestAnimationFrame(frame); return; }
+  // nothing to draw behind the preloader (keeps its counter smooth); and ~40fps is plenty for ASCII
+  if (document.body.classList.contains("loading") || now - lastDraw < 24) { raf = requestAnimationFrame(frame); return; }
+  lastDraw = now;
   const t = now / 1000, active = now - ptr.at < 2500;
   const dt = Math.min(t - (lastT || t), 0.25); lastT = t;
   const ease = (rate) => (reduce ? 1 : 1 - Math.exp(-dt * rate)); // frame-rate independent smoothing
@@ -311,7 +349,7 @@ function frame(now) {
     for (let r = 0; r < band.rows; r++) {
       for (let c = 0; c < cols; c++) {
         if (mask[r * maskW + (Math.floor((c + 0.5) * cw + off) % maskW)])
-          paint(ctx, c, band.r0 + r, NAME_GLYPHS[(c + r * 3) % NAME_GLYPHS.length], MARQUEE_COLOR);
+          ctx.drawImage(marqueeTiles[NAME_GLYPHS[(c + r * 3) % NAME_GLYPHS.length]], c * cw, (band.r0 + r) * ch);
       }
     }
   }
@@ -321,12 +359,20 @@ function frame(now) {
     const ty = active ? Math.max(-1, Math.min(1, (pc - (box.x0 + box.w / 2)) / (cols / 2))) * MAX_YAW : 0;
     const tp = active ? Math.max(-1, Math.min(1, (pr - (box.y0 + box.h * 0.4)) / (rows / 2))) * MAX_PITCH : 0;
     yaw += (ty - yaw) * ease(5); pitch += (tp - pitch) * ease(5);
-    if (!renderedAt || Math.abs(renderedAt[0] - yaw) + Math.abs(renderedAt[1] - pitch) > 0.002) {
+    // re-rendering the head (GPU read-back + re-lettering ~thousands of cells) is the costly part, so it
+    // happens at most ~14 times a second while the head turns; eyes and the rest still update every frame
+    if (!renderedAt || ((!headPending || now - headAt > 500) && Math.abs(renderedAt[0] - yaw) + Math.abs(renderedAt[1] - pitch) > 0.004 && now - headAt > 70)) {
+      headAt = now;
       model.rotation.set(pitch, yaw, 0);
-      renderHead();
+      renderHeadAsync();
       renderedAt = [yaw, pitch];
     }
-    for (const cl of cells) paint(ctx, cl.c, cl.r, cl.glyph, cl.color);
+    if (faceDirty) {
+      faceCtx.clearRect(0, 0, faceLayer.width, faceLayer.height);
+      for (const cl of cells) paint(faceCtx, cl.c, cl.r, cl.glyph, cl.color);
+      faceDirty = false;
+    }
+    ctx.drawImage(faceLayer, 0, 0);
     // flicker: a few random letters through the face
     if (!reduce) for (let k = 0; k < cells.length * 0.012; k++) {
       const cl = cells[(Math.random() * cells.length) | 0];

@@ -44,21 +44,33 @@ function jitter(deg) {
 const boil = reduce ? 0 : setInterval(() => jitter(1.5), 150);
 
 // The counter travels left -> right along the bottom with the progress, speeding up as it goes.
+// Moved with a GPU transform (no layout), and the counter's width is measured once per digit count
+// instead of every frame.
+const widths = {};
 function travel(p) {
   const eased = reduce ? 1 : p * p; // ease-in: starts slow, accelerates
+  const len = pct.textContent.length;
+  widths[len] ??= pct.offsetWidth;
   // flush with the left edge at 0%, flush with the right edge at 100%
-  pct.style.left = `${eased * Math.max(0, innerWidth - pct.offsetWidth)}px`;
+  pct.style.transform = `translate3d(${eased * Math.max(0, innerWidth - widths[len])}px,0,0)`;
 }
+addEventListener("resize", () => { for (const k in widths) delete widths[k]; });
 
 const hold = new URLSearchParams(location.search).has("hold"); // debug: ?hold keeps the loader up
 // Driven by a timer, not requestAnimationFrame: on a first visit the GPU is busy compiling the 3D
 // scenes and the browser can stop handing out animation frames, which froze the counter.
-const ticker = setInterval(() => step(performance.now()), 33);
+// Runs on animation frames for smoothness, with a timer as backup: on a first visit the GPU can be busy
+// compiling the 3D scene and stop handing out frames, which used to freeze the counter.
+let lastStep = 0;
+const ticker = setInterval(() => { if (performance.now() - lastStep > 80) step(performance.now()); }, 50);
+(function loop() { if (!step.done) { step(performance.now()); requestAnimationFrame(loop); } })();
 function step(now) {
+  lastStep = now;
   const q = (now - t0) / MIN;
   // still waiting at 90%: keep creeping toward 99 so it never looks frozen
   const p = heroReady ? Math.min(q, 1) : q < 0.9 ? q : 0.99 - 0.09 * Math.exp(-(q - 0.9) * 1.5);
-  pct.textContent = Math.round(p * 100);
+  const n = String(Math.round(p * 100));
+  if (pct.textContent !== n) pct.textContent = n;
   showMood(p);
   travel(p);
   if (p < 1 || hold || step.done) return;
@@ -73,7 +85,6 @@ function step(now) {
     loadKeyboard();
   }, 600);
 }
-step(t0);
 
 // The 3D keyboard (keyboard.js) is heavy for the GPU, so it isn't built during the preloader:
 // it loads once the loader is gone and the Toolkit section is getting close.
@@ -88,23 +99,10 @@ function loadKeyboard() {
   kio.observe(skills);
 }
 
-function countUp(el) {
-  const target = +el.dataset.count;
-  if (reduce) return (el.textContent = target);
-  const start = performance.now();
-  const tick = (now) => {
-    const t = Math.min((now - start) / 1200, 1);
-    el.textContent = Math.round(target * (1 - (1 - t) ** 3));
-    if (t < 1) requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
-}
-
 const io = new IntersectionObserver((entries) => {
   for (const e of entries) {
     if (!e.isIntersecting) continue;
     e.target.classList.add("in");
-    e.target.querySelectorAll("[data-count]").forEach(countUp);
     io.unobserve(e.target);
   }
 }, { threshold: 0.15 });
@@ -169,13 +167,12 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
       trigger: statement, start: "top 85%", endTrigger: ".about-inner", end: "top top",
       onUpdate: (st) => fill(st.progress), onRefresh: (st) => fill(st.progress),
     });
-    // exit: the About screen holds in frame and slides out on its own, shrinking + tilting up and away
-    // (like the hero); nothing covers it, the next section only follows once it has gone
-    const aboutOut = gsap.timeline({
-      scrollTrigger: { trigger: ".about-inner", start: "top top", end: "+=100%", pin: true, scrub: 0.4, invalidateOnRefresh: true },
-    })
-      .fromTo(".about-inner", { scale: 1, rotation: 0, y: 0 }, { scale: 0.4, rotation: 6, y: () => -innerHeight * 0.45, ease: "power1.in", duration: 1 }, 0)
-      .to(".about-inner", { autoAlpha: 0, duration: 0.25 }, 0.75);
+    // exit: About isn't held; it scrolls up off the screen gradually, shrinking and tilting as it goes
+    // (the same move as the hero), so it leaves bit by bit rather than all at once
+    const aboutOut = gsap.fromTo(".about-inner", { scale: 1, rotation: 0, y: 0 }, {
+      scale: 0.65, rotation: 6, y: () => innerHeight * 0.25, ease: "power1.out",
+      scrollTrigger: { trigger: ".about-inner", start: "top top", end: "bottom top", scrub: 0.6, invalidateOnRefresh: true },
+    });
     // Work: its screen holds while the title shrinks from 10x (spilling off every edge) down to its size
     const workIn = gsap.fromTo(".work-title", { scale: 10 }, {
       scale: 1, ease: "power2.out",

@@ -47,7 +47,7 @@ a { color: inherit; }
           drop-shadow(0 10px 14px rgba(0,0,0,.22));
 }
 /* counter travels left -> right along the bottom edge (script.js sets `left`); tight line-height so the digits sit on the edge */
-.loader-pct { position: absolute; left: 0; bottom: 0; line-height: .74; font-size: clamp(2.75rem, 8.5vw, 6rem); font-weight: 800; color: var(--bg); }
+.loader-pct { position: absolute; left: 0; bottom: 0; will-change: transform; font-variant-numeric: tabular-nums; line-height: .74; font-size: clamp(2.75rem, 8.5vw, 6rem); font-weight: 800; color: var(--bg); }
 .loader-pct::after { content: "%"; }
 
 /* Hero ASCII scene (hero-ascii.js): canvas behind the hero text */
@@ -170,10 +170,6 @@ a { color: inherit; }
 }
 .tag.lit { max-width: 14em; padding-inline: .6em; margin-inline: 0; transform: rotate(var(--r, -3deg)) scale(1); }
 .nw { white-space: nowrap; }
-.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem; border-top: 1px solid var(--line); padding-top: 2rem; }
-.stats dt { color: var(--muted); font-size: .85rem; }
-.stats dd { font-family: "Urbanist", sans-serif; font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 800; color: var(--accent); line-height: 1.1; }
-.stats dd::after { content: attr(data-suffix); }
 
 /* Contact */
 .contact-big {
@@ -195,7 +191,6 @@ a { color: inherit; }
 @media (max-width: 720px) {
   .nav nav { gap: 1rem; }
   .project { grid-template-columns: 1fr; gap: .5rem; }
-  .stats { grid-template-columns: repeat(2, 1fr); }
 }
 
 @media (prefers-reduced-motion: reduce) {
