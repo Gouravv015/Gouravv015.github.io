@@ -473,9 +473,11 @@ a { color: inherit; }
 .page--left::after { background: linear-gradient(270deg, rgba(60, 35, 10, .35), transparent 10%); }
 /* stickers, slapped on messily. Each .spot is placed and tilted on the page; the sticker inside is sized off the
    spot's width (cqw) and gets a die-cut white edge (white shadows all round), a soft drop shadow and a sheen.
-   fuel.js pops them on as the book opens and lets you drag them about (it moves the spot, via --dx/--dy). */
+   fuel.js pops them on as the book opens and lets you drag them anywhere on the spread. */
+.book__drag { position: absolute; inset: 0; z-index: 5; pointer-events: none; } /* a sticker being dragged rides here, above both pages */
+.book__drag .spot { pointer-events: auto; }
 .page__stickers { position: absolute; inset: 0; }
-.spot { position: absolute; left: var(--x); top: var(--y); width: var(--w); aspect-ratio: 1.25; rotate: var(--r); translate: var(--dx, 0) var(--dy, 0); container-type: inline-size; }
+.spot { position: absolute; left: var(--x); top: var(--y); width: var(--w); aspect-ratio: 1.25; rotate: var(--r); container-type: inline-size; }
 .sticker {
   --cut: 3px;
   position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: block; cursor: grab; touch-action: none; user-select: none;

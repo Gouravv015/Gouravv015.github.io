@@ -18,33 +18,47 @@ if (book) {
   const TILT = -4;
   const stickers = [...book.querySelectorAll(".sticker")];
 
-  // ---- drag the stickers about their page: they lift (bigger, a deeper shadow), follow the pointer and slap
-  //      back down with a wobble. Moves the spot (--dx/--dy, in page space: the book is tilted, so undo that). ----
+  // ---- drag the stickers anywhere on the open spread: picking one up lifts it (bigger, a deeper shadow) out of
+  //      its page into a layer over the whole book, so it can cross the gutter; dropping it slaps it (with a
+  //      wobble) onto whichever page it's over. Positions are kept as % of the page (--x/--y/--w).
+  //      Book space = page space plus the page's offset: the left page sits on the turned-over front leaf, whose
+  //      two 180deg flips cancel out, so its own offset is its offset in the book; the right page is half a book
+  //      further right. The book is tilted, so pointer movement is turned back by the tilt. ----
+  const pages = { left: book.querySelector(".page--left"), right: book.querySelector(".page--right") };
+  const origin = (pg) => [(pg === pages.right ? book.offsetWidth / 2 : 0) + pg.offsetLeft, pg.offsetTop];
+  const layer = Object.assign(document.createElement("div"), { className: "book__drag" });
+  book.append(layer);
   let top = 10;
   for (const el of stickers) {
-    const spot = el.parentElement, page = spot.closest(".page");
-    let sx, sy, ox = 0, oy = 0, id = null;
+    const spot = el.parentElement;
+    let sx, sy, x0, y0, x, y, w, id = null;
     el.addEventListener("pointerdown", (e) => {
       if (e.button) return;
       id = e.pointerId; el.setPointerCapture(id); e.preventDefault();
+      const [px, py] = origin(spot.closest(".page"));
+      x0 = x = px + spot.offsetLeft; y0 = y = py + spot.offsetTop; w = spot.offsetWidth;
       sx = e.clientX; sy = e.clientY;
-      ox = parseFloat(spot.style.getPropertyValue("--dx")) || 0; oy = parseFloat(spot.style.getPropertyValue("--dy")) || 0;
-      spot.style.zIndex = ++top;
+      layer.append(spot);
+      Object.assign(spot.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, zIndex: ++top });
       el.classList.add("is-lifted");
       animate(el, { scale: 1.12, rotate: utils.random(-8, 8), duration: 300, ease: "outBack(2)" });
     });
     el.addEventListener("pointermove", (e) => {
       if (e.pointerId !== id) return;
-      const a = (-TILT * Math.PI) / 180, mx = e.clientX - sx, my = e.clientY - sy;
-      let dx = ox + mx * Math.cos(a) - my * Math.sin(a), dy = oy + mx * Math.sin(a) + my * Math.cos(a);
-      // keep the sticker's middle on its page
-      const cx = spot.offsetLeft + spot.offsetWidth / 2, cy = spot.offsetTop + spot.offsetHeight / 2;
-      dx = Math.max(-cx, Math.min(page.clientWidth - cx, dx)); dy = Math.max(-cy, Math.min(page.clientHeight - cy, dy));
-      spot.style.setProperty("--dx", `${dx}px`); spot.style.setProperty("--dy", `${dy}px`);
+      const a = (-TILT * Math.PI) / 180, mx = e.clientX - sx, my = e.clientY - sy, h = spot.offsetHeight;
+      x = Math.max(-w / 2, Math.min(book.offsetWidth - w / 2, x0 + mx * Math.cos(a) - my * Math.sin(a)));
+      y = Math.max(-h / 2, Math.min(book.offsetHeight - h / 2, y0 + mx * Math.sin(a) + my * Math.cos(a)));
+      spot.style.left = `${x}px`; spot.style.top = `${y}px`;
     });
     const drop = (e) => {
       if (e.pointerId !== id) return;
       id = null; el.classList.remove("is-lifted");
+      const pg = x + w / 2 < book.offsetWidth / 2 ? pages.left : pages.right, [px, py] = origin(pg);
+      const pw = pg.clientWidth, ph = pg.clientHeight, h = spot.offsetHeight;
+      const lx = Math.max(-w / 2, Math.min(pw - w / 2, x - px)), ly = Math.max(-h / 2, Math.min(ph - h / 2, y - py)); // middle stays on the page
+      spot.style.setProperty("--x", `${(lx / pw) * 100}%`); spot.style.setProperty("--y", `${(ly / ph) * 100}%`); spot.style.setProperty("--w", `${(w / pw) * 100}%`);
+      Object.assign(spot.style, { left: "", top: "", width: "" });
+      pg.querySelector(".page__stickers").append(spot);
       animate(el, { scale: [1.12, 1], rotate: 0, duration: 900, ease: "outElastic(1, .45)" });
     };
     el.addEventListener("pointerup", drop);
