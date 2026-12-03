@@ -188,7 +188,7 @@ function letterHead() {
     // keep the texture's hue, set brightness from the stretched value (hair stays dark but readable)
     const f = ((0.2 + 0.8 * n) * 255) / Math.max(lum * 255, 6);
     const [R8, G8, B8] = raw.map((v) => Math.min(255, Math.max(0, (gray + (v - gray) * 1.3) * f)) | 0);
-    const cell = { c, r, raw, color: `rgb(${R8},${G8},${B8})`, glyph: RAMP[1 + Math.min(RAMP.length - 2, (n * (RAMP.length - 1)) | 0)] };
+    const cell = { c, r, raw, rgb: [R8, G8, B8], color: `rgb(${R8},${G8},${B8})`, glyph: RAMP[1 + Math.min(RAMP.length - 2, (n * (RAMP.length - 1)) | 0)] };
     cells.push(cell); cellAt.set(r * fcols + c, cell);
     faceCover.add(((r / FINE) | 0) * cols + ((c / FINE) | 0));
   }
@@ -198,6 +198,36 @@ function cellBox() {
   let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
   for (const { c, r } of cells) { x0 = Math.min(x0, c); x1 = Math.max(x1, c); y0 = Math.min(y0, r); y1 = Math.max(y1, r); }
   return { x0, x1, y0, y1, w: x1 - x0, h: y1 - y0 };
+}
+
+// Paint the face layer. Thousands of tiny letters each with their own colour is slow as fillText calls (every
+// colour change costs), so: write all the letters in plain white into a mask, build the colours as a tiny image
+// (one pixel per cell) and scale it up blocky, keep it only where the letters are, and lay that over the face's
+// dark backing (another one-pixel-per-cell image). About a quarter of the time of colouring letter by letter.
+let maskC, maskX, gridC, gridX, tintC, tintX;
+function paintFace() {
+  const W = out.width, H = out.height, gw = fcols * fcw, gh = frows * fch;
+  if (!maskC || maskC.width !== W || maskC.height !== H) {
+    [maskC, maskX] = layer(); [tintC, tintX] = layer();
+    gridC = document.createElement("canvas"); gridX = gridC.getContext("2d");
+  }
+  if (gridC.width !== fcols || gridC.height !== frows) { gridC.width = fcols; gridC.height = frows; }
+  maskX.font = fineFont; maskX.textBaseline = "top";
+  maskX.clearRect(0, 0, W, H); maskX.fillStyle = "#fff";
+  const col = gridX.createImageData(fcols, frows), back = gridX.createImageData(fcols, frows), bg = [11, 11, 12];
+  for (const cl of cells) {
+    maskX.fillText(cl.glyph, cl.c * fcw, cl.r * fch);
+    const i = (cl.r * fcols + cl.c) * 4;
+    col.data.set(cl.rgb, i); col.data[i + 3] = 255;
+    back.data.set(bg, i); back.data[i + 3] = 255;
+  }
+  faceCtx.clearRect(0, 0, W, H); faceCtx.imageSmoothingEnabled = false;
+  gridX.putImageData(back, 0, 0); faceCtx.drawImage(gridC, 0, 0, gw, gh); // dark backing under the face
+  gridX.putImageData(col, 0, 0);
+  tintX.globalCompositeOperation = "source-over"; tintX.clearRect(0, 0, W, H); tintX.imageSmoothingEnabled = false;
+  tintX.drawImage(gridC, 0, 0, gw, gh);
+  tintX.globalCompositeOperation = "destination-in"; tintX.drawImage(maskC, 0, 0); // colours only where the letters are
+  faceCtx.drawImage(tintC, 0, 0);
 }
 
 // Marquee: "AKHIL SAURABH" in big bold type, sampled at one point per character cell.
@@ -383,11 +413,7 @@ function frame(now) {
       renderHeadAsync();
       renderedAt = [yaw, pitch];
     }
-    if (faceDirty) {
-      faceCtx.clearRect(0, 0, faceLayer.width, faceLayer.height);
-      for (const cl of cells) paintF(faceCtx, cl.c, cl.r, cl.glyph, cl.color);
-      faceDirty = false;
-    }
+    if (faceDirty) { paintFace(); faceDirty = false; }
     ctx.drawImage(faceLayer, 0, 0);
     withFine(() => {
       // flicker: a few random letters through the face
