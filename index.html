@@ -7,8 +7,8 @@
   <meta name="description" content="Akhil is a software developer building fast, thoughtful web products.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=37">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Urbanist:wght@700;800&family=JetBrains+Mono:wght@400;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=38">
 </head>
 <body class="loading">
   <div class="loader" id="loader" role="status" aria-label="Loading">
@@ -25,24 +25,39 @@
   <header class="nav">
     <a href="#top" class="logo">AKHIL<span>.</span></a>
     <nav aria-label="Primary">
+      <a href="#about">About</a>
       <a href="#work">Work</a>
       <a href="#skills">Skills</a>
-      <a href="#about">About</a>
       <a href="#contact">Contact</a>
     </nav>
   </header>
 
   <main id="main">
+  <div class="intro">
     <section class="hero" id="top">
       <canvas id="ascii" class="hero-ascii" aria-hidden="true"></canvas>
       <h1 class="sr-only">Akhil — software developer</h1>
     </section>
 
+    <section class="about" id="about" aria-label="About">
+      <p class="statement" id="statement">
+        <span aria-hidden="true">👋</span> Hey, I'm Akhil, an <span class="tag">AI software engineer</span> based in
+        <span class="tag" style="--r:3deg;--d:.08s">Ahmedabad, India</span>. I build agentic AI and RAG systems that are
+        <span class="nw"><span class="tag" style="--d:.16s">accurate</span>,</span> <span class="tag" style="--r:3deg;--d:.24s">grounded</span> and ready for production.
+      </p>
+      <dl class="stats reveal">
+        <div><dt>RAG answer accuracy</dt><dd data-count="87" data-suffix="%">0</dd></div>
+        <div><dt>Agent groundedness</dt><dd data-count="90" data-suffix="%">0</dd></div>
+        <div><dt>API endpoints secured</dt><dd data-count="350" data-suffix="+">0</dd></div>
+        <div><dt>LeetCode problems</dt><dd data-count="500" data-suffix="+">0</dd></div>
+      </dl>
+    </section>
+  </div>
+
     <div class="marquee" aria-hidden="true">
       <div class="marquee-track">
-        <!-- TODO: Akhil's real stack -->
-        <span>JavaScript ✦ TypeScript ✦ React ✦ Node.js ✦ Python ✦ SQL ✦ Git ✦ Docker ✦&nbsp;</span>
-        <span>JavaScript ✦ TypeScript ✦ React ✦ Node.js ✦ Python ✦ SQL ✦ Git ✦ Docker ✦&nbsp;</span>
+        <span>Python ✦ LangGraph ✦ MCP ✦ RAG ✦ FastAPI ✦ React ✦ PostgreSQL ✦ AWS ✦&nbsp;</span>
+        <span>Python ✦ LangGraph ✦ MCP ✦ RAG ✦ FastAPI ✦ React ✦ PostgreSQL ✦ AWS ✦&nbsp;</span>
       </div>
     </div>
 
@@ -100,25 +115,9 @@
       <ul class="sr-only" id="skills-list" aria-label="Skills"></ul>
     </section>
 
-    <section class="section about" id="about">
-      <h2 class="section-title reveal"><span class="mono">03</span> About</h2>
-      <div class="about-grid">
-        <p class="big reveal">I'm Akhil, an AI software engineer building production agentic AI and RAG systems that people can actually trust.</p>
-        <div class="reveal">
-          <p>At Productsquads I work on Praveg.ai, a multi-tenant enterprise data platform: LangGraph agents, MCP tool integrations, hybrid retrieval in Qdrant, and secure FastAPI microservices behind React frontends, deployed on AWS. I care about measurable results, like taking answer accuracy from 56% to 87%.</p>
-          <p>On the side I'm building Aegis, a security and diagnostics layer for MCP servers and RAG pipelines. I'm finishing a B.Tech in Computer Science at Parul University (2027), and I keep sharp with competitive programming: 1688 on LeetCode, 3-star on CodeChef.</p>
-          <dl class="stats">
-            <div><dt>RAG answer accuracy</dt><dd data-count="87" data-suffix="%">0</dd></div>
-            <div><dt>Agent groundedness</dt><dd data-count="90" data-suffix="%">0</dd></div>
-            <div><dt>API endpoints secured</dt><dd data-count="350" data-suffix="+">0</dd></div>
-            <div><dt>LeetCode problems</dt><dd data-count="500" data-suffix="+">0</dd></div>
-          </dl>
-        </div>
-      </div>
-    </section>
 
     <section class="section contact" id="contact">
-      <h2 class="section-title reveal"><span class="mono">04</span> Contact</h2>
+      <h2 class="section-title reveal"><span class="mono">03</span> Contact</h2>
       <!-- TODO: Akhil's real email + profile URLs -->
       <a class="contact-big reveal" href="mailto:hello@example.com">Let's talk →</a>
       <div class="socials reveal">
@@ -132,7 +131,7 @@
   <footer class="footer mono">© <span id="year"></span> Akhil</footer>
 
   <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "animejs": "https://cdn.jsdelivr.net/npm/animejs@4.2.2/dist/bundles/anime.esm.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
-  <script type="module" src="hero-ascii.js?v=37"></script>
-  <script src="script.js?v=37"></script>
+  <script type="module" src="hero-ascii.js?v=38"></script>
+  <script src="script.js?v=38"></script>
 </body>
 </html>

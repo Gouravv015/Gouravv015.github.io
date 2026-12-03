@@ -124,14 +124,33 @@ a { color: inherit; }
 .keyboard-caption { text-align: center; margin-top: .5rem; min-height: 1.5em; }
 .keyboard-caption strong { color: var(--accent); font-weight: 400; }
 
-/* About */
-.about-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: clamp(2rem, 6vw, 6rem); }
-.big { font-size: clamp(1.5rem, 3vw, 2.4rem); line-height: 1.25; letter-spacing: -.02em; }
-.about-grid p:not(.big) { color: var(--muted); }
-.about-grid p:not(.big) + p { margin-top: 1rem; }
-.stats { display: grid; grid-template-columns: repeat(2, auto); justify-content: start; gap: 1.5rem 3rem; margin-top: 2rem; }
+/* Intro: the hero stays pinned while About slides up over it (script.js scales it into a card) */
+.intro { position: relative; }
+.intro .hero { position: sticky; top: 0; transform-origin: 50% 0; will-change: transform; }
+
+/* About: one big statement that grows + straightens as it scrolls in, with sticker tags */
+.about {
+  position: relative; z-index: 1; background: var(--bg);
+  min-height: 100svh; padding: clamp(5rem, 10vw, 8rem) var(--pad) clamp(4rem, 8vw, 6rem);
+  display: flex; flex-direction: column; justify-content: center; gap: clamp(3rem, 7vw, 6rem);
+  border-radius: 28px 28px 0 0; box-shadow: 0 -30px 60px rgba(0,0,0,.6);
+}
+.statement {
+  font-family: "Urbanist", sans-serif; font-weight: 800; color: #d9d0bf;
+  font-size: clamp(2.2rem, 5.6vw, 4.5rem); line-height: 1.08; letter-spacing: -.02em;
+  max-width: 17ch; margin-inline: auto; transform-origin: 50% 0; will-change: transform;
+}
+.tag {
+  display: inline-block; vertical-align: .18em;
+  font-size: .42em; line-height: 1; letter-spacing: .02em; text-transform: uppercase; font-weight: 700;
+  background: var(--accent); color: var(--bg); padding: .45em .6em .4em; border-radius: .3em;
+  transform: rotate(var(--r, -3deg)) scale(0); transition: transform .6s cubic-bezier(.34,1.7,.5,1);
+}
+.statement.on .tag { transform: rotate(var(--r, -3deg)) scale(1); transition-delay: var(--d, 0s); }
+.nw { white-space: nowrap; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem; border-top: 1px solid var(--line); padding-top: 2rem; }
 .stats dt { color: var(--muted); font-size: .85rem; }
-.stats dd { font-size: 3.5rem; font-weight: 700; color: var(--accent); }
+.stats dd { font-family: "Urbanist", sans-serif; font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 800; color: var(--accent); line-height: 1.1; }
 .stats dd::after { content: attr(data-suffix); }
 
 /* Contact */
@@ -154,12 +173,13 @@ a { color: inherit; }
 @media (max-width: 720px) {
   .nav nav { gap: 1rem; }
   .project { grid-template-columns: 1fr; gap: .5rem; }
-  .about-grid { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .line > span { transform: none; }
   .js .reveal { opacity: 1; transform: none; }
+  .tag { transform: rotate(var(--r, -3deg)); }
   html { scroll-behavior: auto; }
 }

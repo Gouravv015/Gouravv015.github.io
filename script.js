@@ -109,3 +109,26 @@ const io = new IntersectionObserver((entries) => {
 }, { threshold: 0.15 });
 
 document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+
+// Hero -> About (after armaankachhawadev.vercel.app): while About slides up over the pinned hero,
+// the hero sinks back into a rounded card; the About statement starts small and tilted and grows
+// to full size and straightens as it scrolls in, then its sticker tags pop on.
+{
+  const hero = document.getElementById("top"), about = document.getElementById("about"), statement = document.getElementById("statement");
+  const clamp = (v) => Math.min(1, Math.max(0, v));
+  let queued = false;
+  function update() {
+    queued = false;
+    const h = innerHeight, top = about.getBoundingClientRect().top;
+    const p = clamp(1 - top / h); // 0 when About is just below the fold, 1 when it reaches the top
+    const e = 1 - (1 - p) ** 3; // ease-out
+    hero.style.transform = `scale(${1 - 0.12 * e})`;
+    hero.style.borderRadius = `${28 * e}px`;
+    hero.style.filter = `brightness(${1 - 0.6 * e})`;
+    statement.style.transform = `scale(${0.45 + 0.55 * e}) rotate(${6 * (1 - e)}deg)`;
+    statement.classList.toggle("on", p > 0.7);
+  }
+  const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+  if (reduce) statement.classList.add("on");
+  else { addEventListener("scroll", onScroll, { passive: true }); addEventListener("resize", onScroll); update(); }
+}
