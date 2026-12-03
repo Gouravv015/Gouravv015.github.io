@@ -35,14 +35,15 @@ a { color: inherit; }
   transition: transform .9s cubic-bezier(.7,0,.2,1);
 }
 .loader.done { transform: translateY(-100%); }
-.loader-row { display: flex; align-items: center; gap: clamp(.5rem, 3vw, 3rem); font-size: .9rem; white-space: nowrap; }
+.loader-row { display: flex; align-items: center; gap: clamp(3rem, 18vw, 16rem); font-size: .9rem; white-space: nowrap; }
 /* paper cutout: white border + soft shadow traced around the transparent PNG */
 .cutout {
-  height: min(68vh, 620px); width: auto; max-width: calc(100vw - 11rem); object-fit: contain; display: block;
+  /* travels left -> right along the bottom (script.js sets `left`), sitting a little above the edge */
+  position: absolute; left: 0; bottom: 7vh; height: min(42vh, 380px); width: auto; display: block;
   filter: drop-shadow(4px 0 0 #fff) drop-shadow(-4px 0 0 #fff) drop-shadow(0 4px 0 #fff) drop-shadow(0 -4px 0 #fff)
           drop-shadow(0 10px 14px rgba(0,0,0,.22));
 }
-.loader-pct { position: absolute; left: var(--pad); bottom: 1.5rem; font-size: clamp(2rem, 6vw, 4rem); color: var(--bg); }
+.loader-pct { position: absolute; left: var(--pad); top: 1.5rem; font-size: clamp(2rem, 6vw, 4rem); color: var(--bg); }
 .loader-pct::after { content: "%"; }
 
 /* Hero ASCII scene (hero-ascii.js): canvas behind the hero text */

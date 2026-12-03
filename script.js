@@ -6,7 +6,7 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // Preloader: count to 100 over a minimum time, but don't finish until the page has loaded.
 const loader = document.getElementById("loader");
 const pct = document.getElementById("loader-pct");
-const MIN = reduce ? 500 : 3000;
+const MIN = reduce ? 500 : 2400;
 const t0 = performance.now();
 let loaded = false;
 addEventListener("load", () => (loaded = true));
@@ -37,11 +37,19 @@ function jitter(deg) {
 }
 const boil = reduce ? 0 : setInterval(() => jitter(1.5), 150);
 
+// The cutout travels left -> right along the bottom with the progress, speeding up as it goes.
+function travel(p) {
+  const pad = Math.min(48, innerWidth * 0.04);
+  const eased = reduce ? 0.5 : p * p; // ease-in: starts slow, accelerates
+  mood.style.left = `${pad + eased * Math.max(0, innerWidth - mood.offsetWidth - 2 * pad)}px`;
+}
+
 const hold = new URLSearchParams(location.search).has("hold"); // debug: ?hold keeps the loader up
 (function step(now) {
   const p = Math.min((now - t0) / MIN, loaded ? 1 : 0.95);
   pct.textContent = Math.round(p * 100);
   showMood(p);
+  travel(p);
   if (p < 1 || hold) return requestAnimationFrame(step);
   setTimeout(() => { // hold the final (wink) frame for a beat, then slide away
     clearInterval(boil);
