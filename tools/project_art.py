@@ -165,3 +165,20 @@ for i, on in enumerate((True, False, True, False)):
     lines(d, 166, y + 25, [220 - i * 30], col=(242, 239, 233, 110), w=5)
 save(im, "scorecard.webp")
 print("done")
+
+# 07 More on GitHub: a stack of repos, the newest one lit, and a big arrow out
+RED = hexrgb("#c9373c")
+im, d = canvas((0.6, 0.35))
+repos = ["BUDDY", "HealthSphere", "RetailSense", "StudyMate-AI", "CropAI", "STOCKLENSE"]
+for i, name in enumerate(repos):
+    y = 330 + i * 66
+    on = i == 0
+    rrect(d, (70, y, 470, y + 50), r=12, outline=RED + (255,) if on else (242, 239, 233, 110), fill=(24, 24, 28, 255))
+    d.ellipse(s(90, y + 18, 104, y + 32), fill=RED + (255,) if on else (242, 239, 233, 120))
+    d.text(s(120, y + 14), name, font=font(17), fill=CREAM)
+d.line(s(330, 250, 500, 80), fill=RED + (255,), width=14 * S)
+d.line(s(390, 80, 500, 80, 500, 190), fill=RED + (255,), width=14 * S, joint="curve")
+d.text(s(70, 120), "github.com/", font=font(22), fill=(242, 239, 233, 170))
+d.text(s(70, 152), "AKHIL-SAURABH", font=font(26), fill=CREAM)
+save(im, "github.webp")
+print("done 7")

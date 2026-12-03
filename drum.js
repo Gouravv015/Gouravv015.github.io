@@ -22,6 +22,9 @@ const projects = [
     blurb: "Reads a job description and a resume, interviews the candidate, then builds a week-by-week plan to close the skill gaps." },
   { title: "AI Scorecard", img: "assets/work/scorecard.webp", stack: ["REACT", "FASTAPI"], tag: "REACT + FASTAPI", note: "PRODUCTSQUADS", color: "#a86f00", links: [],
     blurb: "An AI Readiness quiz for the company website, owned end to end, from the React interface to the emailed report." },
+  { title: "More on GitHub", img: "assets/work/github.webp", stack: ["HEALTHSPHERE", "RETAILSENSE", "CROPAI"], tag: "EVERYTHING ELSE", note: "GITHUB.COM/AKHIL-SAURABH", color: "#c9373c",
+    links: [["VISIT GITHUB", "https://github.com/AKHIL-SAURABH"]], noCase: true,
+    blurb: "For more, head to his GitHub: data analytics and ML projects, HealthSphere, RetailSense, CropAI and the code behind everything above." },
 ];
 
 // case-study write-ups for the CASE STUDY button (from the other site's content.js)
@@ -33,7 +36,6 @@ const FOCUS = 6.6; // camera -> focused card
 const DRUM_Z = 1; // drum axis sits just behind the camera
 const DRUM_R = FOCUS + DRUM_Z;
 const STEP = 0.6; // angle between cards on the drum (rad): wide enough that big cards never touch
-const SKEW = 0.45; // tilts the drum axis: top cards drift left, bottom cards right
 const CARD_W = 5.0; // world units; ~65% of a desktop screen, with room above and below
 const PX_W = 1280, PX_H = 800; // the card's HTML size; scaled into the world
 const CARD_H = (CARD_W * PX_H) / PX_W;
@@ -62,8 +64,8 @@ function borderGlowVars(p) {
 }
 
 function cardHTML(p, i) {
-  const buttons = [`<button type="button" class="dc__btn dc__btn--solid" data-case="${i}">CASE STUDY →</button>`,
-    ...p.links.map(([l, u]) => `<a class="dc__btn" href="${esc(u)}" target="_blank" rel="noopener">${esc(l)} ↗</a>`)].join("");
+  const buttons = [p.noCase ? "" : `<button type="button" class="dc__btn dc__btn--solid" data-case="${i}">CASE STUDY →</button>`,
+    ...p.links.map(([l, u], n) => `<a class="dc__btn${p.noCase && !n ? " dc__btn--solid" : ""}" href="${esc(u)}" target="_blank" rel="noopener">${esc(l)} ↗</a>`)].join("");
   return `
     <div class="border-glow-card" style="${borderGlowVars(p)}">
       <span class="edge-light"></span>
@@ -95,7 +97,7 @@ function initWork(section, { reduced, lenis, openCase }) {
     el.style.width = PX_W + "px";
     el.style.height = PX_H + "px";
     el.innerHTML = `<div class="tc">${cardHTML(p, i)}</div>`; // Tilted Card wraps Border Glow
-    el.querySelector("[data-case]").addEventListener("click", () => openCase(i));
+    el.querySelector("[data-case]")?.addEventListener("click", () => openCase(i));
     const obj = new CSS3DObject(el);
     obj.scale.setScalar(CARD_W / PX_W);
     obj.userData = { el, tilt: el.querySelector(".tc"), glow: el.querySelector(".border-glow-card"),
@@ -136,17 +138,35 @@ function initWork(section, { reduced, lenis, openCase }) {
   });
   new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(section);
 
-  // each card's place is a function of its distance d from focus
+  // Each card's place is a function of its distance d from focus, along a direction of its own: it arrives from
+  // one random side and leaves toward another, and both are re-rolled whenever it's out of sight, so you can't
+  // guess where the next card will come from (or where a card will reappear if you scroll back). Whatever the
+  // direction, the card curves in on the drum, leans back (never past ~70deg) and fades before it could overlap.
+  // a random direction at least 100deg away from `avoid`, so a card arriving never shares a path with the
+  // card leaving at the same moment (they'd cross mid-turn)
+  const roll = (avoid) => {
+    for (let k = 0; k < 20; k++) {
+      const t = Math.random() * Math.PI * 2;
+      if (avoid === undefined || Math.abs(Math.atan2(Math.sin(t - avoid), Math.cos(t - avoid))) > 1.75) return t;
+    }
+    return avoid + Math.PI;
+  };
+  cards.forEach((o) => Object.assign(o.userData, { inDir: roll(), outDir: roll() }));
+  cards.forEach((o, i) => { if (i) o.userData.inDir = roll(cards[i - 1].userData.outDir); });
   function place(o, d) {
-    const up = d > 0;
-    const a = -d * STEP * (up ? 1.07 : 1);
-    const y = DRUM_R * Math.sin(a);
-    o.position.set(-y * (up ? 0.75 : SKEW) * spread, y, DRUM_Z - DRUM_R * Math.cos(a));
-    // neighbours lean back steeply, but never past ~70deg: a card turned through edge-on (90deg) flashed as a
-    // half/flattened card and showed its back, which is what made cards 1 and 6 glitch
-    o.rotation.set(Math.max(-1.22, Math.min(1.22, a * 2.3)), a * 1.2, a * 0.3);
-    const op = Math.min(1, Math.max(0, (1.7 - Math.abs(d)) * 2.5)); // gone before it could turn too far
-    o.userData.el.style.opacity = op.toFixed(3);
+    const u = o.userData, i = cards.indexOf(o);
+    const op = Math.min(1, Math.max(0, (1.7 - Math.abs(d)) * 2.5));
+    if (op <= 0.001) { // out of sight: pick new directions for next time, clear of its neighbours' paths
+      u.inDir = roll(cards[i - 1]?.userData.outDir);
+      u.outDir = roll(cards[i + 1]?.userData.inDir);
+    }
+    const th = d > 0 ? u.inDir : u.outDir, cx = Math.cos(th), cy = Math.sin(th);
+    const a = Math.abs(d) * STEP * 1.07, r = DRUM_R * Math.sin(a);
+    // the card is wider than tall, so sideways paths travel further to clear the focused card
+    o.position.set(cx * r * 1.7 * spread, cy * r, DRUM_Z - DRUM_R * Math.cos(a));
+    const lean = Math.min(1.22, a * 2.3); // tip its outer edge away from you
+    o.rotation.set(cy * lean, -cx * lean, Math.sin(th * 2) * a * 0.35);
+    u.el.style.opacity = op.toFixed(3);
     o.visible = op > 0.001;
   }
 
