@@ -128,15 +128,18 @@ a { color: inherit; }
 .keyboard-caption { text-align: center; margin-top: .5rem; min-height: 1.5em; }
 .keyboard-caption strong { color: var(--accent); font-weight: 400; }
 
+/* everything after the intro slides up over the held About screen */
+.intro ~ * { position: relative; z-index: 2; background: var(--bg); }
+
 /* Intro (after armaankachhawadev.vercel.app): as the page scrolls, the hero rectangle shrinks and tilts
    away (script.js), and the About statement below fills with colour word by word */
 .intro { position: relative; overflow: hidden; }
 .intro .hero { will-change: transform; outline: 1px solid transparent; }
 
 .about { position: relative; padding: 50svh var(--pad) 0; } /* top space: the hero card leaves through it first */
-/* one screen holding the whole About; script.js pins it while the Scroll Reveal plays */
+/* one screen holding the whole About; script.js holds it in frame while it shrinks away */
 .about-inner {
-  height: 100svh; display: flex; flex-direction: column; justify-content: center;
+  height: 100svh; transform-origin: 50% 50%; display: flex; flex-direction: column; justify-content: center;
   gap: clamp(2rem, 6vh, 4.5rem); padding-block: 5rem 2rem;
 }
 .statement {
@@ -144,7 +147,8 @@ a { color: inherit; }
   font-size: clamp(2rem, min(5.2vw, 8vh), 4.5rem); line-height: 1.05; letter-spacing: -.02em;
   max-width: 19ch; margin-inline: auto;
 }
-.statement .w { display: inline-block; }
+.statement .w { transition: color .3s; }
+.statement .w.lit { color: var(--accent); }
 .tag {
   display: inline-block; vertical-align: .16em;
   font-size: .4em; line-height: 1; letter-spacing: .02em; text-transform: uppercase; font-weight: 700;
@@ -181,6 +185,7 @@ a { color: inherit; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .statement .w { color: var(--accent); }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .line > span { transform: none; }
   .js .reveal { opacity: 1; transform: none; }

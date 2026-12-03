@@ -111,12 +111,13 @@ const io = new IntersectionObserver((entries) => {
 
 document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
 
-// Hero -> About (after armaankachhawadev.vercel.app): the hero scrolls away as one rectangle that shrinks,
-// tilts and rounds; once it's gone the About statement plays React Bits' Scroll Reveal: it untilts while
-// each word (and tag) goes from faint and blurred to sharp, in reading order, with the scroll.
+// Hero -> About -> Work, matching armaankachhawadev.vercel.app:
+//  - the hero scrolls away as one rectangle that shrinks, tilts and rounds;
+//  - About scrolls in and its statement fills with colour word by word as you read down;
+//  - then About holds in frame and shrinks + tilts away the same way while Work slides up over it.
 {
   const hero = document.getElementById("top"), statement = document.getElementById("statement");
-  // wrap every word (and each tag as a whole) so the reveal can step through them in reading order
+  // wrap every word (and each tag as a whole) so the fill can step through them in reading order
   const units = [];
   (function wrap(node) {
     for (const n of [...node.childNodes]) {
@@ -140,13 +141,13 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
     hero.style.transform = `translateY(${0.3 * h * e}px) scale(${1 - 0.3 * e}) rotate(${7 * e}deg)`;
     hero.style.borderRadius = `${40 * e}px`;
     hero.style.outlineColor = `rgba(255,255,255,${0.18 * Math.min(1, p * 4)})`;
-    const r = statement.getBoundingClientRect(); // reveal runs while the statement crosses the screen
-    const q = clamp((h * 0.42 - r.top) / (r.height + h * 0.2));
-    units.forEach((u, i) => { const k = clamp(q * units.length - i); u.style.opacity = 0.1 + 0.9 * k; u.style.filter = `blur(${4 * (1 - k)}px)`; });
+    const r = statement.getBoundingClientRect(); // fill runs while the statement crosses the screen
+    fill(clamp((h * 0.85 - r.top) / (r.height + h * 0.3)));
   }
-  if (reduce) { /* words simply stay fully visible */ }
+  const fill = (q) => { const n = Math.round(q * units.length); units.forEach((u, i) => u.classList.toggle("lit", i < n)); };
+  if (reduce) fill(1);
   else if (window.gsap && window.ScrollTrigger && window.Lenis) {
-    // Lenis smooths the scroll itself; GSAP ScrollTrigger drives the hero and the reveal off it
+    // Lenis smooths the scroll itself; GSAP ScrollTrigger drives everything below off it
     gsap.registerPlugin(ScrollTrigger);
     const lenis = new Lenis({ lerp: 0.1, anchors: true });
     window.lenis = lenis; // handy for scrollTo from the console
@@ -163,18 +164,19 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
       y: () => innerHeight * 0.3, scale: 0.7, rotation: 7, borderRadius: 40, outlineColor: "rgba(255,255,255,0.18)", ease: "power1.out",
       scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.4, invalidateOnRefresh: true },
     });
-    // React Bits Scroll Reveal (baseOpacity .1, baseRotation 3deg, blurStrength 4px, stagger .05). The whole
-    // About screen pins in frame while it plays over one screen of scrolling, then lets go for Work.
-    const reveal = gsap.timeline({
-      scrollTrigger: { trigger: ".about-inner", start: "top top", end: "+=100%", pin: true, scrub: 0.6, invalidateOnRefresh: true },
-    })
-      .fromTo(statement, { rotate: 3, transformOrigin: "0% 50%" }, { rotate: 0, ease: "none", duration: 0.4 }, 0)
-      .fromTo(units, { opacity: 0.1, filter: "blur(4px)" }, { opacity: 1, filter: "blur(0px)", ease: "none", stagger: 0.05, duration: 0.3 }, 0);
-    // after a re-measure GSAP can keep a stale frame (seen: About fully shown at the top of the page);
-    // nudge each scrubbed animation so it redraws at its trigger's real progress
-    ScrollTrigger.addEventListener("refresh", () => {
-      for (const anim of [reveal]) { const p = anim.scrollTrigger.progress; anim.progress(p > 0.5 ? p - 0.01 : p + 0.01).progress(p); }
+    // word fill: from when the statement comes up the screen until the About screen reaches the top
+    ScrollTrigger.create({
+      trigger: statement, start: "top 85%", endTrigger: ".about-inner", end: "top top",
+      onUpdate: (st) => fill(st.progress), onRefresh: (st) => fill(st.progress),
     });
+    // exit: the About screen holds in frame and shrinks + tilts away (like the hero) as Work slides over it
+    const aboutOut = gsap.timeline({
+      scrollTrigger: { trigger: ".about-inner", start: "top top", end: "+=100%", pin: true, pinSpacing: false, scrub: 0.4, invalidateOnRefresh: true },
+    })
+      .fromTo(".about-inner", { scale: 1, rotation: 0, y: 0 }, { scale: 0.4, rotation: 6, y: () => -innerHeight * 0.1, ease: "power1.in", duration: 1 }, 0)
+      .to(".about-inner", { autoAlpha: 0, duration: 0.2 }, 0.8);
+    // after a re-measure GSAP can keep a stale frame: nudge so it redraws at the trigger's real progress
+    ScrollTrigger.addEventListener("refresh", () => { const p = aboutOut.scrollTrigger.progress; aboutOut.progress(p > 0.5 ? p - 0.01 : p + 0.01).progress(p); });
   } else { // CDN didn't load: same effect straight off native scroll
     addEventListener("scroll", update, { passive: true }); addEventListener("resize", update); update();
   }
