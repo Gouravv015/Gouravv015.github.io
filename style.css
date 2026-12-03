@@ -389,67 +389,100 @@ a { color: inherit; }
   html { scroll-behavior: auto; }
 }
 
-/* ---------- Things that fuel me: a vintage red book that opens with the scroll (fuel.js) ---------- */
-.fuel { position: relative; height: 450svh; } /* scroll room for: arrive, open, a long look, close, leave */
-.fuel__stage { position: sticky; top: 0; height: 100svh; display: grid; place-items: center; overflow: hidden; }
+/* ---------- Things that fuel me: an old leather-bound book (fuel.js) ---------- */
+.fuel { position: relative; height: 380svh; } /* scroll room for: open, a long look, close */
+.fuel__stage { position: sticky; top: 0; height: 100svh; display: grid; place-items: center; overflow: hidden; perspective: 1800px; }
+.book-anim { will-change: transform; } /* anime.js owns this wrapper (drop in / throw out); GSAP owns .book inside it */
 .book {
-  --pw: min(45vw, 62svh); /* one page's width; a page is 1.38x as tall, so the open spread fills the screen */
+  --pw: min(45vw, 62svh); /* one board's width; a board is 1.38x as tall, so the open book fills the screen */
+  --leather: #7e0d16;
+  --gold: linear-gradient(135deg, #f8e8b4, #c99f4c 38%, #f3dc98 52%, #a8782c 78%, #e9cd86);
   position: relative; width: calc(var(--pw) * 2); height: calc(var(--pw) * 1.38);
 }
-.book::after { /* soft shadow on the "table" */
-  content: ""; position: absolute; left: 4%; right: 4%; bottom: -6%; height: 9%; z-index: -1;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, .75), transparent); filter: blur(8px);
+.book::after { /* the book's shadow on the "table" */
+  content: ""; position: absolute; left: 3%; right: 3%; bottom: -6%; height: 9%; z-index: -1;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .8), transparent); filter: blur(8px);
 }
-.book__face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 0 10px 10px 0; }
-.book__face--back { transform: rotateY(180deg); border-radius: 10px 0 0 10px; }
-.book__leaf--back { z-index: 1; } .book__leaf--front { z-index: 2; }
 .book__leaf { position: absolute; left: 50%; top: 0; width: 50%; height: 100%; transform-origin: 0 50%; transform-style: preserve-3d; }
-.book__shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(0, 0, 0, .55), rgba(0, 0, 0, .1)); opacity: 0; }
+.book__leaf--back { z-index: 1; } .book__leaf--front { z-index: 2; }
+.book__face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 3px 12px 12px 3px; }
+.book__face--back { transform: rotateY(180deg); border-radius: 12px 3px 3px 12px; }
+.book__shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(0, 0, 0, .6), rgba(0, 0, 0, .15)); opacity: 0; }
 
-/* the cover: worn red cloth with a darker spine, a gold double frame and gold-stamped type */
-.cover {
-  --gold: #e6cf98;
+/* leather: mottled, grained, rubbed lighter where hands held it and darker at the worn edges */
+.cover, .board {
   background:
-    linear-gradient(90deg, rgba(0, 0, 0, .45), rgba(0, 0, 0, .15) 5%, rgba(255, 255, 255, .06) 6.5%, transparent 9%), /* rounded spine */
-    radial-gradient(130% 100% at 35% 25%, transparent 45%, rgba(0, 0, 0, .45)), /* worn, darker edges */
-    repeating-linear-gradient(0deg, rgba(0, 0, 0, .05) 0 1px, transparent 1px 3px), /* cloth weave */
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 3px),
-    #a8121c;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .4), inset 0 0 24px rgba(0, 0, 0, .35);
-  padding: calc(var(--pw) * .09) calc(var(--pw) * .08) calc(var(--pw) * .09) calc(var(--pw) * .13);
+    radial-gradient(55% 35% at 68% 22%, rgba(255, 150, 120, .1), transparent 70%),
+    radial-gradient(28% 22% at 24% 74%, rgba(30, 0, 0, .4), transparent 70%),
+    radial-gradient(18% 14% at 82% 86%, rgba(255, 210, 170, .09), transparent),
+    radial-gradient(22% 16% at 40% 40%, rgba(60, 0, 5, .25), transparent 70%),
+    radial-gradient(140% 110% at 50% 45%, transparent 48%, rgba(25, 4, 0, .65)),
+    repeating-radial-gradient(circle at 30% 30%, rgba(0, 0, 0, .06) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, .025) 0 1px, transparent 1px 4px),
+    var(--leather);
+  box-shadow: inset 0 0 0 2px rgba(150, 80, 40, .35), inset 0 0 28px rgba(20, 0, 0, .65);
 }
-.cover--back { /* the back board: same cloth, spine shading on the right (the spine side once it's turned over) */
+.cover { padding: calc(var(--pw) * .085) calc(var(--pw) * .085) calc(var(--pw) * .085) calc(var(--pw) * .14); }
+.cover--back { padding: calc(var(--pw) * .085) calc(var(--pw) * .14) calc(var(--pw) * .085) calc(var(--pw) * .085); }
+/* the spine, with its raised bands and gold rules */
+.cover__spine {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 9%;
   background:
-    linear-gradient(270deg, rgba(0, 0, 0, .45), rgba(0, 0, 0, .15) 5%, rgba(255, 255, 255, .06) 6.5%, transparent 9%),
-    radial-gradient(130% 100% at 65% 25%, transparent 45%, rgba(0, 0, 0, .45)),
-    repeating-linear-gradient(0deg, rgba(0, 0, 0, .05) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 3px),
-    #a8121c;
-  padding: calc(var(--pw) * .09) calc(var(--pw) * .13) calc(var(--pw) * .09) calc(var(--pw) * .08);
+    repeating-linear-gradient(180deg, transparent 0 15.5%, rgba(0, 0, 0, .45) 15.5% 16%, rgba(255, 215, 150, .3) 16% 16.4%, #5a070d 16.4% 18.6%, rgba(255, 215, 150, .25) 18.6% 19%, rgba(0, 0, 0, .45) 19% 19.5%, transparent 19.5% 20%),
+    linear-gradient(90deg, rgba(0, 0, 0, .55), rgba(255, 255, 255, .08) 55%, rgba(0, 0, 0, .5));
+  box-shadow: 2px 0 3px rgba(0, 0, 0, .45);
 }
-.cover--back .cover__orn { font-size: calc(var(--pw) * .08); letter-spacing: 0; }
+.cover--back .cover__spine { left: auto; right: 0; box-shadow: -2px 0 3px rgba(0, 0, 0, .45); }
+/* brass corner protectors on the outer corners */
+.cover__corner {
+  position: absolute; width: 13%; aspect-ratio: 1; background: radial-gradient(circle at 30% 30%, rgba(80, 50, 10, .9) 0 7%, transparent 8%), var(--gold);
+  clip-path: polygon(0 0, 100% 0, 0 100%); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .6)); opacity: .92;
+}
+.cover__corner--tr { top: 0; right: 0; rotate: 90deg; } .cover__corner--br { bottom: 0; right: 0; rotate: 180deg; }
+.cover__corner--tl { top: 0; left: 0; } .cover__corner--bl { bottom: 0; left: 0; rotate: -90deg; }
+/* gold-tooled double frame with a beaded inner rule */
 .cover__frame {
-  height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
-  gap: calc(var(--pw) * .045); color: var(--gold);
-  border: 2px solid var(--gold); outline: 1px solid var(--gold); outline-offset: calc(var(--pw) * -.022);
-  text-shadow: 0 1px 0 rgba(0, 0, 0, .45), 0 -1px 0 rgba(255, 255, 255, .12); /* stamped into the cloth */
+  position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  gap: calc(var(--pw) * .035); border: 5px double #d2ae62; border-radius: 4px; box-shadow: 0 1px 0 rgba(0, 0, 0, .5), inset 0 1px 0 rgba(0, 0, 0, .5);
 }
-.cover__small { font-size: calc(var(--pw) * .032); letter-spacing: .32em; text-transform: uppercase; }
-.cover__title { font: 800 calc(var(--pw) * .118)/.95 "Urbanist", sans-serif; letter-spacing: .02em; text-transform: uppercase; }
-.cover__orn { font-size: calc(var(--pw) * .035); letter-spacing: .6em; }
-.cover__vol { margin-top: calc(var(--pw) * .06); font-size: calc(var(--pw) * .026); letter-spacing: .3em; text-transform: uppercase; opacity: .8; }
+.cover__frame::before { content: ""; position: absolute; inset: calc(var(--pw) * .02); border: 2px dotted rgba(214, 178, 100, .75); border-radius: 2px; pointer-events: none; }
+.cover__frame > *, .cover__fleuron {
+  background: var(--gold); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .55)); /* stamped into the leather */
+}
+.cover__orn, .cover__rule { font-size: calc(var(--pw) * .07); line-height: 1; }
+.cover__rule { font-size: calc(var(--pw) * .04); }
+.cover__fleuron { font-size: calc(var(--pw) * .16); line-height: 1; }
+/* the title sits on a darker inset leather plate with its own gold edge */
+.cover__plate {
+  padding: calc(var(--pw) * .045) calc(var(--pw) * .06); border-radius: 6px; background: #4a060b !important; -webkit-background-clip: border-box !important; background-clip: border-box !important;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, .7), 0 0 0 2px #c79d4d, 0 0 0 4px #4a060b, 0 0 0 5px #c79d4d; filter: none;
+  display: flex; flex-direction: column; gap: calc(var(--pw) * .02);
+}
+.cover__plate > * { background: var(--gold); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .7)); }
+.cover__small { font-size: calc(var(--pw) * .03); letter-spacing: .32em; text-transform: uppercase; }
+.cover__title { font: 800 calc(var(--pw) * .1)/.98 "Urbanist", sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+.cover__vol { font-size: calc(var(--pw) * .024); letter-spacing: .3em; text-transform: uppercase; }
 
-/* pages: warm aged paper with a dot grid, darker toward the spine */
+/* inside the boards: the leather turn-in shows round the edge of the paper */
+.board { box-shadow: inset 0 0 18px rgba(20, 0, 0, .7); }
+/* paper: yellowed, foxed, darker toward the gutter and the edges; just a faint dot grid on it */
 .page {
-  --spine: linear-gradient(90deg, rgba(60, 40, 20, .25), transparent 9%);
-  background: var(--spine), radial-gradient(circle, rgba(40, 30, 20, .14) 1px, transparent 1.3px) 0 0 / calc(var(--pw) * .06) calc(var(--pw) * .06),
-    radial-gradient(140% 100% at 50% 50%, #f1e8d4 55%, #e2d2b0);
-  color: #17140f; padding: calc(var(--pw) * .08);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06), 3px 0 0 #e2d8c3, 6px 0 0 #d6cbb4; /* page edges */
+  position: absolute; top: 2.2%; bottom: 2.2%;
+  background:
+    radial-gradient(4% 3% at 78% 18%, rgba(140, 90, 40, .16), transparent), radial-gradient(3% 2.5% at 22% 64%, rgba(140, 90, 40, .14), transparent),
+    radial-gradient(6% 4% at 60% 82%, rgba(140, 90, 40, .1), transparent), radial-gradient(2% 1.5% at 40% 30%, rgba(140, 90, 40, .18), transparent),
+    radial-gradient(circle, rgba(60, 40, 20, .2) 1px, transparent 1.4px) 0 0 / calc(var(--pw) * .055) calc(var(--pw) * .055),
+    radial-gradient(130% 100% at 50% 50%, #eee1c2 50%, #d9c399);
+  box-shadow: inset 0 0 22px rgba(120, 80, 30, .25);
 }
-.page--left { --spine: linear-gradient(270deg, rgba(60, 40, 20, .25), transparent 9%); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06), -3px 0 0 #e2d8c3, -6px 0 0 #d6cbb4; }
-/* sticker spots, scattered messily (the stickers themselves come next) */
+.page--right { left: 0; right: 2.6%; border-radius: 2px 8px 8px 2px; }
+.page--left { left: 2.6%; right: 0; border-radius: 8px 2px 2px 8px; }
+.page::after { content: ""; position: absolute; inset: 0; pointer-events: none; } /* gutter shadow */
+.page--right::after { background: linear-gradient(90deg, rgba(60, 35, 10, .35), transparent 10%); }
+.page--left::after { background: linear-gradient(270deg, rgba(60, 35, 10, .35), transparent 10%); }
+/* where the stickers will go (scattered messily; nothing drawn yet) */
 .page__stickers { position: absolute; inset: 0; }
-.spot { position: absolute; left: var(--x); top: var(--y); width: var(--w); aspect-ratio: 1.25; rotate: var(--r); border: 2px dashed rgba(23, 20, 15, .18); border-radius: 22px; }
+.spot { position: absolute; left: var(--x); top: var(--y); width: var(--w); aspect-ratio: 1.25; rotate: var(--r); }
 
 @media (max-width: 700px) { .book { --pw: min(47vw, 62svh); } }
