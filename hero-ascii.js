@@ -45,6 +45,8 @@ new GLTFLoader().load("assets/head.glb", ({ scene: m }) => {
   scene.add(g);
   model = g;
   build();
+  window.__heroReady = true;
+  dispatchEvent(new Event("hero:ready")); // lets the preloader finish only once the face can show
 });
 
 // --- layout + prebuilt layers ---

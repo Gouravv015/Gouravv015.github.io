@@ -1,11 +1,12 @@
 """Shrink a heavy AI-generated head .glb into a web-friendly low-poly one for the preloader.
 
-  python tools/optimize_glb.py <input.glb> assets/head.glb [grid]
+  python tools/optimize_glb.py <input.glb> assets/head.glb [grid] [texture px]
 
 - Mesh: vertex clustering on a 3D grid (`grid` cells across the model's height, default 150).
   Vertices in the same cell share one position (no cracks); texture seams are kept apart so the
   colour doesn't smear. Gives the hard, faceted low-poly look; normals come from flat shading.
-- Texture: base colour only, resized to 2048px JPEG. Normal/roughness maps are dropped.
+- Texture: base colour only, resized (default 2048px) JPEG. Normal/roughness maps are dropped.
+The ASCII hero only needs ~100x90 samples, so it uses grid 60 / 512px (well under 1 MB).
 Needs only numpy + Pillow.
 """
 import io
@@ -17,7 +18,7 @@ from PIL import Image
 
 src, dst = sys.argv[1], sys.argv[2]
 GRID = int(sys.argv[3]) if len(sys.argv) > 3 else 150
-TEX = 2048
+TEX = int(sys.argv[4]) if len(sys.argv) > 4 else 2048
 
 with open(src, "rb") as f:
     data = f.read()

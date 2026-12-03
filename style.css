@@ -43,7 +43,7 @@ a { color: inherit; }
           drop-shadow(0 10px 14px rgba(0,0,0,.22));
 }
 /* counter travels left -> right along the bottom edge (script.js sets `left`); tight line-height so the digits sit on the edge */
-.loader-pct { position: absolute; left: 0; bottom: 0; line-height: .74; font-size: clamp(2rem, 6vw, 4rem); color: var(--bg); }
+.loader-pct { position: absolute; left: 0; bottom: 0; line-height: .74; font-size: clamp(2.75rem, 8.5vw, 6rem); font-weight: 800; color: var(--bg); }
 .loader-pct::after { content: "%"; }
 
 /* Hero ASCII scene (hero-ascii.js): canvas behind the hero text */

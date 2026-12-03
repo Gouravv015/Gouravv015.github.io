@@ -11,6 +11,14 @@ const t0 = performance.now();
 let loaded = false;
 addEventListener("load", () => (loaded = true));
 setTimeout(() => (loaded = true), 8000); // never trap the visitor if something stalls
+// Also wait for the hero's 3D face (hero-ascii.js), so the hero never appears without it.
+let heroReady = !!window.__heroReady;
+addEventListener("hero:ready", () => (heroReady = true));
+setTimeout(() => (heroReady = true), 10000);
+
+// Reloads always start at the top, with the preloader and the hero, not mid-page.
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+scrollTo(0, 0);
 
 // Mood swings: one cutout frame per stage of loading (assets/moods, made by tools/cutout.py).
 // A frame that hasn't loaded yet falls back to the first one.
@@ -46,7 +54,7 @@ function travel(p) {
 
 const hold = new URLSearchParams(location.search).has("hold"); // debug: ?hold keeps the loader up
 (function step(now) {
-  const p = Math.min((now - t0) / MIN, loaded ? 1 : 0.95);
+  const p = Math.min((now - t0) / MIN, loaded && heroReady ? 1 : 0.95);
   pct.textContent = Math.round(p * 100);
   showMood(p);
   travel(p);
