@@ -335,7 +335,7 @@ a { color: inherit; }
   --w: min(clamp(9rem, 16vw, 14rem), 30svh); /* capped by height too, so the opened passage still fits one screen */
   display: none; place-items: center; overflow: hidden;
   width: var(--w); height: calc(var(--w) * 4 / 3);
-  background: #1a1a1c; border: .4rem solid #e8dfcc; border-radius: .8rem; box-shadow: 0 1.5rem 3rem rgba(0,0,0,.55);
+  background: #1a1a1c; border-radius: .8rem; box-shadow: 0 1.5rem 3rem rgba(0,0,0,.55);
 }
 .js .about-card {
   display: grid; position: absolute; left: 50%; top: 0; translate: -50% 0;
