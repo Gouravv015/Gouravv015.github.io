@@ -123,7 +123,7 @@ if (book) {
       if (on === midsOn) return;
       midsOn = on;
       if (mids.length) animate(mids, on
-        ? { scale: [0, 1], opacity: [0, 1], duration: 600, ease: "outBack(2)" }
+        ? { scale: [0, 1], opacity: [0, 1], rotate: 0, duration: 600, ease: "outBack(2)" }
         : { scale: 0, opacity: 0, rotate: () => utils.random(-30, 30), duration: 300, ease: "inBack(1.5)" });
     }, [], "close");
 
