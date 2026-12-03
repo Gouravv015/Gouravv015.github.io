@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Urbanist:wght@700;800&family=JetBrains+Mono:wght@400;500;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=75">
+  <link rel="stylesheet" href="style.css?v=77">
 </head>
 <body class="loading">
   <div class="loader" id="loader" role="status" aria-label="Loading">
@@ -55,12 +55,20 @@
         <h2 class="work-title"><span>Things I've</span><span>built</span></h2>
       </div>
 
-      <!-- the project drum (drum.js): cards on a tilted drum, spun by scrolling -->
-      <div class="drum">
-        <div class="drum-pin">
-          <canvas class="work-gl" aria-hidden="true"></canvas>
-          <div class="work-info"><h3></h3><p></p><div class="work-actions"></div></div>
+      <!-- projects on a scroll-turned 3D ring (work.js), after Gouravv015/pranshu-portfolio -->
+      <div class="ring" style="--n:7">
+        <div class="ring__stage">
+          <ol class="ring__spin" aria-label="Projects">
+          <li class="card" style="--i:0"><span class="card__visual"><img src="assets/work/rag.webp" alt="" loading="lazy" width="600" height="800"></span><span class="card__body"><span class="card__top"><span class="card__n" aria-hidden="true">01</span><span class="card__of" aria-hidden="true">/ 07</span><span class="card__k">Project · Productsquads</span></span><h3 class="card__t">Hybrid RAG</h3><span class="card__d">Retrieval for an enterprise data platform. Better chunking, hybrid dense + BM25 search and cross-encoder reranking in Qdrant raised answer accuracy from 56% to 87% on a 500-document corpus.</span><ul class="card__tags"><li>Qdrant</li><li>BM25</li><li>Reranking</li></ul><a class="card__btn" href="https://praveg.ai" target="_blank" rel="noopener">Visit Praveg.ai <span aria-hidden="true">↗</span></a></span></li>
+          <li class="card" style="--i:1"><span class="card__visual"><img src="assets/work/agents.webp" alt="" loading="lazy" width="600" height="800"></span><span class="card__body"><span class="card__top"><span class="card__n" aria-hidden="true">02</span><span class="card__of" aria-hidden="true">/ 07</span><span class="card__k">Project · Productsquads</span></span><h3 class="card__t">Grounded Agents</h3><span class="card__d">Agents that cite their sources and refuse when the evidence is thin. Grounding checks in the LangGraph orchestrator took groundedness from 45% to 90%, measured with Langfuse.</span><ul class="card__tags"><li>LangGraph</li><li>Langfuse</li><li>Evals</li></ul><a class="card__btn" href="https://praveg.ai" target="_blank" rel="noopener">Visit Praveg.ai <span aria-hidden="true">↗</span></a></span></li>
+          <li class="card" style="--i:2"><span class="card__visual"><img src="assets/work/mcp.webp" alt="" loading="lazy" width="600" height="800"></span><span class="card__body"><span class="card__top"><span class="card__n" aria-hidden="true">03</span><span class="card__of" aria-hidden="true">/ 07</span><span class="card__k">Project · Productsquads</span></span><h3 class="card__t">MCP Host</h3><span class="card__d">An MCP host and client that lets platform agents discover and call tools on remote MCP servers, with tool-catalog caching, token handling and Composio toolkits.</span><ul class="card__tags"><li>MCP</li><li>Composio</li><li>Python</li></ul><a class="card__btn" href="https://praveg.ai" target="_blank" rel="noopener">Visit Praveg.ai <span aria-hidden="true">↗</span></a></span></li>
+          <li class="card" style="--i:3"><span class="card__visual"><img src="assets/work/aegis.webp" alt="" loading="lazy" width="600" height="800"></span><span class="card__body"><span class="card__top"><span class="card__n" aria-hidden="true">04</span><span class="card__of" aria-hidden="true">/ 07</span><span class="card__k">Project · In progress</span></span><h3 class="card__t">Aegis</h3><span class="card__d">A security layer that checks MCP tool calls for risky permissions before agents run them, and a diagnoser that explains why a RAG answer failed.</span><ul class="card__tags"><li>MCP</li><li>LangGraph</li><li>Langfuse</li></ul><span class="card__badge"><i aria-hidden="true"></i>In progress</span></span></li>
+          <li class="card" style="--i:4"><span class="card__visual"><img src="assets/work/buddy.webp" alt="" loading="lazy" width="600" height="800"></span><span class="card__body"><span class="card__top"><span class="card__n" aria-hidden="true">05</span><span class="card__of" aria-hidden="true">/ 07</span><span class="card__k">Project · 2026</span></span><h3 class="card__t">BUDDY</h3><span class="card__d">Reads a job description and a resume, interviews the candidate with LLaMA-3-70B, then builds a week-by-week plan to close the skill gaps.</span><ul class="card__tags"><li>FastAPI</li><li>FAISS</li><li>LLaMA-3</li></ul><a class="card__btn" href="https://github.com/AKHIL-SAURABH/BUDDY" target="_blank" rel="noopener">View on GitHub <span aria-hidden="true">↗</span></a></span></li>
+          <li class="card" style="--i:5"><span class="card__visual"><img src="assets/work/scorecard.webp" alt="" loading="lazy" width="600" height="800"></span><span class="card__body"><span class="card__top"><span class="card__n" aria-hidden="true">06</span><span class="card__of" aria-hidden="true">/ 07</span><span class="card__k">Built at Productsquads</span></span><h3 class="card__t">AI Scorecard</h3><span class="card__d">An AI Readiness quiz for the company website, owned end to end: React quiz, FastAPI validation, emailed reports and lead routing.</span><ul class="card__tags"><li>React</li><li>FastAPI</li><li>Email</li></ul><span class="card__badge"><i aria-hidden="true"></i>Internal · Productsquads</span></span></li>
+          <li class="card card--more" style="--i:6"><span class="card__visual card__visual--more" aria-hidden="true"><span class="more__arrow">↗</span></span><span class="card__body"><span class="card__top"><span class="card__n" aria-hidden="true">07</span><span class="card__of" aria-hidden="true">/ 07</span><span class="card__k">Everything else</span></span><h3 class="card__t">More on GitHub</h3><span class="card__d">Data analytics and ML projects, the CropAI and HealthAI builds, and the code behind everything above.</span><a class="card__btn" href="https://github.com/AKHIL-SAURABH" target="_blank" rel="noopener">github.com/AKHIL-SAURABH <span aria-hidden="true">↗</span></a></span></li>
+          </ol>
         </div>
+        <p class="ring__count mono" aria-hidden="true"><span class="ring__cur">01</span> / 07</p>
       </div>
     </section>
 
@@ -90,11 +98,11 @@
   <footer class="footer mono">© <span id="year"></span> Akhil</footer>
 
   <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "animejs": "https://cdn.jsdelivr.net/npm/animejs@4.2.2/dist/bundles/anime.esm.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
-  <script type="module" src="hero-ascii.js?v=75"></script>
+  <script type="module" src="hero-ascii.js?v=77"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js"></script>
-  <script src="script.js?v=75"></script>
-  <script type="module" src="drum.js?v=75"></script>
+  <script src="script.js?v=77"></script>
+  <script src="work.js?v=77"></script>
 </body>
 </html>
