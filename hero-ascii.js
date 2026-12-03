@@ -1,7 +1,7 @@
 // Hero: the 3D head (assets/head.glb) drawn as coloured ASCII, facing forward, over a dim
 // black-and-white ASCII field and twinkling ASCII stars.
-// The face stays still (rendered once per resize); the eyes follow the pointer and blink,
-// characters near the pointer scramble, and the first hover pops a typed greeting.
+// The head turns a little toward the pointer (eases back to front when idle); the eyes follow
+// the pointer and blink, characters near it scramble, and the first hover pops a typed greeting.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
@@ -19,7 +19,7 @@ const ACCENT = "#c8ff3d";
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// --- 3D: one still, front-facing render per resize ---
+// --- 3D (rendered offscreen at one pixel per character cell) ---
 const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 100);
@@ -41,8 +41,10 @@ new GLTFLoader().load("assets/head.glb", ({ scene: m }) => {
 });
 
 // --- layout + prebuilt layers ---
-let dpr, cols, rows, cw, ch, bgLayer, bgx, headLayer;
+let dpr, cols, rows, cw, ch, bgLayer, bgx, rt, buf;
 let cells = [], cellAt = new Map(), blocked = new Set(), stars = [], eyes = [], box = null;
+const MAX_YAW = 0.45, MAX_PITCH = 0.22; // how far the head turns toward the pointer (radians)
+let yaw = 0, pitch = 0, renderedAt = null, lastT = 0;
 
 function layer() {
   const c = document.createElement("canvas");
@@ -69,34 +71,25 @@ function build() {
   camera.position.set(0, 0, 5 * Math.max(1, 0.85 / camera.aspect)); // phones: back off so it fits the width
   camera.updateProjectionMatrix();
 
-  // head cells from a single offscreen render (one pixel per character cell)
-  cells = []; cellAt = new Map(); blocked = new Set(); eyes = []; box = null;
+  rt?.dispose();
+  rt = new THREE.WebGLRenderTarget(cols, rows);
+  rt.texture.colorSpace = THREE.SRGBColorSpace;
+  buf = new Uint8Array(cols * rows * 4);
+  blocked = new Set(); eyes = []; box = null;
   if (model) {
-    const rt = new THREE.WebGLRenderTarget(cols, rows);
-    rt.texture.colorSpace = THREE.SRGBColorSpace;
-    renderer.setRenderTarget(rt);
-    renderer.setClearColor(0x000000, 0);
-    renderer.clear();
-    renderer.render(scene, camera);
-    const buf = new Uint8Array(cols * rows * 4);
-    renderer.readRenderTargetPixels(rt, 0, 0, cols, rows, buf);
-    rt.dispose();
-    let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const i = ((rows - 1 - r) * cols + c) * 4; // render target rows are bottom-up
-        if (buf[i + 3] < 128) continue;
-        const raw = [buf[i], buf[i + 1], buf[i + 2]];
-        const lum = (0.3 * raw[0] + 0.59 * raw[1] + 0.11 * raw[2]) / 255;
-        // boost dark tones (hair) so they read on the dark background, push saturation
-        const m = Math.max(...raw, 1), k = Math.min(4, Math.max(1.25, 200 / m)), gray = (raw[0] + raw[1] + raw[2]) / 3;
-        const [R8, G8, B8] = raw.map((v) => Math.min(255, (gray + (v - gray) * 1.6) * k) | 0);
-        const cell = { c, r, raw, color: `rgb(${R8},${G8},${B8})`, glyph: RAMP[1 + Math.min(RAMP.length - 2, (lum * (RAMP.length - 1)) | 0)] };
-        cells.push(cell); cellAt.set(r * cols + c, cell); blocked.add(r * cols + c);
-        x0 = Math.min(x0, c); x1 = Math.max(x1, c); y0 = Math.min(y0, r); y1 = Math.max(y1, r);
-      }
+    // front-facing render: find the face's box and the eyes, then pin each eye to its point on the 3D face
+    model.rotation.set(0, 0, 0);
+    renderHead();
+    if (cells.length) {
+      box = cellBox();
+      eyes = findEyes().map((e) => {
+        const ray = new THREE.Raycaster();
+        ray.setFromCamera(new THREE.Vector2(((e.cx + 0.5) / cols) * 2 - 1, 1 - ((e.cy + 0.5) / rows) * 2), camera);
+        const hit = ray.intersectObject(model, true)[0];
+        return { ...e, local: hit ? model.worldToLocal(hit.point.clone()) : null };
+      }).filter((e) => e.local);
     }
-    if (cells.length) { box = { x0, x1, y0, y1, w: x1 - x0, h: y1 - y0 }; eyes = findEyes(); }
+    renderedAt = null; // force a render at the current angle on the next frame
   }
 
   stars = Array.from({ length: Math.round(cols * rows * 0.014) }, () => ({
@@ -110,10 +103,34 @@ function build() {
   bgx.fillStyle = BG; bgx.fillRect(0, 0, out.width, out.height);
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) fieldCell(c, r);
 
-  // the head, prebuilt
-  let hx;
-  [headLayer, hx] = layer();
-  for (const cl of cells) paint(hx, cl.c, cl.r, cl.glyph, cl.color);
+}
+
+// Render the head at its current angle and turn every covered pixel into a coloured character cell.
+function renderHead() {
+  renderer.setRenderTarget(rt);
+  renderer.setClearColor(0x000000, 0);
+  renderer.clear();
+  renderer.render(scene, camera);
+  renderer.readRenderTargetPixels(rt, 0, 0, cols, rows, buf);
+  cells = []; cellAt = new Map();
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const i = ((rows - 1 - r) * cols + c) * 4; // render target rows are bottom-up
+      if (buf[i + 3] < 128) continue;
+      const raw = [buf[i], buf[i + 1], buf[i + 2]];
+      const lum = (0.3 * raw[0] + 0.59 * raw[1] + 0.11 * raw[2]) / 255;
+      // boost dark tones (hair) so they read on the dark background, push saturation
+      const m = Math.max(...raw, 1), k = Math.min(4, Math.max(1.25, 200 / m)), gray = (raw[0] + raw[1] + raw[2]) / 3;
+      const [R8, G8, B8] = raw.map((v) => Math.min(255, (gray + (v - gray) * 1.6) * k) | 0);
+      const cell = { c, r, raw, color: `rgb(${R8},${G8},${B8})`, glyph: RAMP[1 + Math.min(RAMP.length - 2, (lum * (RAMP.length - 1)) | 0)] };
+      cells.push(cell); cellAt.set(r * cols + c, cell);
+    }
+  }
+}
+function cellBox() {
+  let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
+  for (const { c, r } of cells) { x0 = Math.min(x0, c); x1 = Math.max(x1, c); y0 = Math.min(y0, r); y1 = Math.max(y1, r); }
+  return { x0, x1, y0, y1, w: x1 - x0, h: y1 - y0 };
 }
 
 function fieldCell(c, r) {
@@ -169,6 +186,8 @@ function frame(now) {
   raf = 0;
   if (!visible || !bgLayer) { if (visible) raf = requestAnimationFrame(frame); return; }
   const t = now / 1000, active = now - ptr.at < 2500;
+  const dt = Math.min(t - (lastT || t), 0.25); lastT = t;
+  const ease = (rate) => (reduce ? 1 : 1 - Math.exp(-dt * rate)); // frame-rate independent smoothing
   const pc = (ptr.x * dpr) / cw, pr = (ptr.y * dpr) / ch;
 
   // background field: a few cells change each frame
@@ -183,7 +202,16 @@ function frame(now) {
   }
 
   if (box) {
-    ctx.drawImage(headLayer, 0, 0);
+    // head turns toward the pointer; back to facing front when idle
+    const ty = active ? Math.max(-1, Math.min(1, (pc - (box.x0 + box.w / 2)) / (cols / 2))) * MAX_YAW : 0;
+    const tp = active ? Math.max(-1, Math.min(1, (pr - (box.y0 + box.h * 0.4)) / (rows / 2))) * MAX_PITCH : 0;
+    yaw += (ty - yaw) * ease(5); pitch += (tp - pitch) * ease(5);
+    if (!renderedAt || Math.abs(renderedAt[0] - yaw) + Math.abs(renderedAt[1] - pitch) > 0.002) {
+      model.rotation.set(pitch, yaw, 0);
+      renderHead();
+      renderedAt = [yaw, pitch];
+    }
+    for (const cl of cells) paint(ctx, cl.c, cl.r, cl.glyph, cl.color);
     // flicker: a few random letters through the face
     if (!reduce) for (let k = 0; k < cells.length * 0.012; k++) {
       const cl = cells[(Math.random() * cells.length) | 0];
@@ -201,22 +229,25 @@ function frame(now) {
         }
       }
     }
-    drawEyes(t, active, pc, pr);
+    drawEyes(t, active, pc, pr, ease(12));
   }
   if (greetAt !== null && t > greetAt) drawGreeting(t - greetAt, t);
   raf = requestAnimationFrame(frame);
 }
 
-function drawEyes(t, active, pc, pr) {
+function drawEyes(t, active, pc, pr, k) {
   const blink = !reduce && t % 4.2 < 0.14;
+  model.updateMatrixWorld();
   for (const e of eyes) {
+    const p = model.localToWorld(e.local.clone()).project(camera);
+    e.cx = ((p.x + 1) / 2) * cols - 0.5; e.cy = ((1 - p.y) / 2) * rows - 0.5;
     // pupil target: toward the pointer, limited to the eye; rest = straight ahead
     let tx = 0, ty = 0;
     if (active) {
       const dx = pc - e.cx, dy = (pr - e.cy) * 2, len = Math.hypot(dx, dy) || 1, k = Math.min(1, len / 20);
       tx = (dx / len) * k * (e.rx - 2); ty = (dy / len) * k * Math.max(0, e.ry - 0.5);
     }
-    e.ox += (tx - e.ox) * 0.25; e.oy += (ty - e.oy) * 0.25;
+    e.ox += (tx - e.ox) * k; e.oy += (ty - e.oy) * k;
     const px = e.cx + e.ox, py = e.cy + e.oy;
     for (let r = Math.round(e.cy - e.ry); r <= Math.round(e.cy + e.ry); r++) {
       for (let c = Math.round(e.cx - e.rx); c <= Math.round(e.cx + e.rx); c++) {
@@ -267,3 +298,4 @@ function drawGreeting(el, t) {
 
 build();
 raf = requestAnimationFrame(frame);
+
