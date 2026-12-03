@@ -68,6 +68,7 @@ function step(now) {
     clearInterval(boil);
     document.body.classList.remove("loading");
     loader.classList.add("done");
+    dispatchEvent(new Event("loader:done"));
     setTimeout(() => loader.remove(), 900);
     loadKeyboard();
   }, 600);
@@ -139,10 +140,27 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
     hero.style.transform = `translateY(${0.3 * h * e}px) scale(${1 - 0.3 * e}) rotate(${7 * e}deg)`;
     hero.style.outlineColor = `rgba(255,255,255,${0.18 * Math.min(1, p * 4)})`;
     const r = statement.getBoundingClientRect(); // fill runs while the statement crosses the middle of the screen
-    const q = clamp((h * 0.8 - r.top) / (r.height + h * 0.3));
+    fill(clamp((h * 0.8 - r.top) / (r.height + h * 0.3)));
+  }
+  const fill = (q) => {
     const n = Math.round(q * units.length);
     units.forEach((u, i) => u.classList.toggle(u.classList.contains("tag") ? "on" : "lit", i < n));
+  };
+  if (reduce) fill(1);
+  else if (window.gsap && window.ScrollTrigger && window.Lenis) {
+    // Lenis smooths the scroll itself; GSAP ScrollTrigger drives the hero and the word fill off it
+    gsap.registerPlugin(ScrollTrigger);
+    const lenis = new Lenis({ lerp: 0.085, anchors: true });
+    lenis.on("scroll", ScrollTrigger.update);
+    gsap.ticker.add((t) => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+    if (document.body.classList.contains("loading")) { lenis.stop(); addEventListener("loader:done", () => lenis.start(), { once: true }); }
+    gsap.fromTo(hero, { y: 0, scale: 1, rotation: 0, outlineColor: "rgba(255,255,255,0)" }, {
+      y: () => innerHeight * 0.3, scale: 0.7, rotation: 7, outlineColor: "rgba(255,255,255,0.18)", ease: "power1.out",
+      scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.5, invalidateOnRefresh: true },
+    });
+    ScrollTrigger.create({ trigger: statement, start: "top 80%", end: "bottom 45%", onUpdate: (st) => fill(st.progress) });
+  } else { // CDN didn't load: same effect straight off native scroll
+    addEventListener("scroll", update, { passive: true }); addEventListener("resize", update); update();
   }
-  if (reduce) units.forEach((u) => u.classList.add(u.classList.contains("tag") ? "on" : "lit"));
-  else { addEventListener("scroll", update, { passive: true }); addEventListener("resize", update); update(); }
 }
