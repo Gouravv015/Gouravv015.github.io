@@ -14,7 +14,7 @@
   <div class="loader" id="loader" role="status" aria-label="Loading">
     <div class="loader-row">
       <span>Akhil</span>
-      <img id="mood" class="cutout" src="assets/moods/1-neutral.webp" alt="" aria-hidden="true">
+      <canvas id="head" class="cutout" aria-hidden="true"></canvas>
       <span>Portfolio</span>
     </div>
     <span class="loader-pct mono" id="loader-pct">0</span>
@@ -127,6 +127,8 @@
 
   <footer class="footer mono">© <span id="year"></span> Akhil</footer>
 
+  <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+  <script type="module" src="preloader.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

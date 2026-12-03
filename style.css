@@ -37,7 +37,7 @@ a { color: inherit; }
 .loader-row { display: flex; align-items: center; gap: clamp(.5rem, 3vw, 3rem); font-size: .9rem; white-space: nowrap; }
 /* paper cutout: white border + soft shadow traced around the transparent PNG */
 .cutout {
-  height: min(68vh, 620px); width: auto; max-width: calc(100vw - 11rem); object-fit: contain; display: block;
+  width: min(64vmin, 580px, calc(100vw - 11rem)); aspect-ratio: 1; display: block;
   filter: drop-shadow(4px 0 0 #fff) drop-shadow(-4px 0 0 #fff) drop-shadow(0 4px 0 #fff) drop-shadow(0 -4px 0 #fff)
           drop-shadow(0 10px 14px rgba(0,0,0,.22));
 }
