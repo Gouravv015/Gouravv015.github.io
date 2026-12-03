@@ -390,8 +390,8 @@ a { color: inherit; }
 }
 
 /* ---------- Things that fuel me: an old leather-bound book (fuel.js) ---------- */
-.fuel { position: relative; height: 440svh; } /* scroll room for: open, a long look (and a play with the stickers), close */
-.fuel__stage { position: sticky; top: 0; height: 100svh; display: grid; place-items: center; overflow: hidden; perspective: 1800px; }
+.fuel { position: relative; z-index: 2; height: 440svh; } /* scroll room for: open, a long look (and a play with the stickers), close */
+.fuel__stage { position: sticky; top: 0; height: 100svh; display: grid; place-items: center; perspective: 1800px; } /* no overflow clip: the book can rise in over Journey and leave over Contact without being cut */
 .book-anim { will-change: transform; } /* anime.js owns this wrapper (drop in / throw out); GSAP owns .book inside it */
 .book {
   --pw: min(45vw, 62svh); /* one board's width; a board is 1.38x as tall, so the open book fills the screen */

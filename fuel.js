@@ -1,11 +1,10 @@
 // Things that fuel me. Two engines, each on its own element so they never fight:
-//  - anime.js moves the .book-anim wrapper: the book drops in out of the air onto the "table" (falling, tipping
-//    flat and settling with an elastic wobble) as the section arrives, the corner flourishes and tooled frame press
-//    in, and once you've scrolled past it's flung up and away. Scrolling back reverses each of these.
+//  - the .book-anim wrapper carries the entry and exit, both scrubbed by the scroll (see the bottom); anime.js
+//    does the stickers (slap-on, drag) and the notes and doodles writing in.
 //  - GSAP's scrubbed timeline drives .book and its leaves: the front cover swings open onto one messy spread, it
 //    stays open for a while, then the right page turns over so the back cover comes to the front. The book slides
 //    half a page as it opens and closes so whatever is showing stays centred.
-import { animate, createTimeline, stagger, utils } from "animejs";
+import { animate, stagger, utils } from "animejs";
 
 const section = document.querySelector(".fuel");
 const wrap = section?.querySelector(".book-anim");
@@ -142,35 +141,18 @@ if (book) {
         : { scale: 0, opacity: 0, rotate: () => utils.random(-30, 30), duration: 300, ease: "inBack(1.5)" });
     }, [], "close");
 
-    // ---- anime.js: entry and exit ----
-    const shine = [...book.querySelectorAll(".cover__fl, .cover__frame")];
-    const below = { y: "75vh", rotateX: 58, rotateZ: -26, scale: 0.7, opacity: 0 };
-    const above = { y: "-85vh", rotateX: -40, rotateZ: 22, scale: 0.75, opacity: 0 };
-    utils.set(wrap, below);
-    let state = "below", current;
-    const go = (to) => {
-      if (state === to) return;
-      const from = state; state = to;
-      current?.pause();
-      if (to === "in") {
-        const start = from === "above" ? above : below;
-        current = createTimeline()
-          .add(wrap, {
-            y: [start.y, 0], rotateX: [start.rotateX, 0], rotateZ: [start.rotateZ, 0], scale: [start.scale, 1],
-            opacity: { from: 0, to: 1, duration: 300, ease: "outQuad" }, duration: 1500, ease: "outElastic(1, .75)",
-          }, 0)
-          .add(shine, { opacity: [0.25, 1], scale: [0.96, 1], duration: 700, ease: "outBack(2)", delay: stagger(70) }, 450);
-      } else {
-        const end = to === "above" ? above : below;
-        current = animate(wrap, {
-          y: end.y, rotateX: end.rotateX, rotateZ: end.rotateZ, scale: end.scale,
-          opacity: { to: 0, delay: 350, duration: 350 }, duration: 800, ease: to === "above" ? "inBack(1.6)" : "inQuad",
-        });
-      }
-    };
-    // drops in as the section comes up the screen; leaves downward if you scroll back above it
-    ScrollTrigger.create({ trigger: section, start: "top 55%", onEnter: () => go("in"), onLeaveBack: () => go("below") });
-    // flung up and away once the scroll story is done; comes back down if you scroll back to it
-    ScrollTrigger.create({ trigger: section, start: "bottom bottom", onEnter: () => go("above"), onLeaveBack: () => go("in") });
+    // ---- entry and exit, scrubbed by the scroll (GSAP on the .book-anim wrapper, so they never touch the open /
+    //      close timeline on .book). The book rises in from below, tipped back and turned, and flattens onto the
+    //      "table" as its section reaches the top; once the story is done it tips away and lifts off as the section
+    //      scrolls out. scrub: 1.2 lets it trail the scroll a little, so it glides rather than tracking every tick.
+    gsap.set(wrap, { transformPerspective: 1800 });
+    gsap.fromTo(wrap,
+      { yPercent: 35, rotationX: 48, rotation: -16, scale: 0.8, autoAlpha: 0 },
+      { yPercent: 0, rotationX: 0, rotation: 0, scale: 1, autoAlpha: 1, ease: "power2.out",
+        scrollTrigger: { trigger: section, start: "top bottom", end: "top top", scrub: 1.2 } });
+    gsap.fromTo(wrap,
+      { yPercent: 0, rotationX: 0, rotation: 0, scale: 1, autoAlpha: 1 },
+      { yPercent: -30, rotationX: -40, rotation: 14, scale: 0.82, autoAlpha: 0, ease: "power2.in", immediateRender: false,
+        scrollTrigger: { trigger: section, start: "bottom bottom", end: "bottom top", scrub: 1.2 } });
   }
 }
