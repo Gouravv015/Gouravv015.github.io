@@ -205,40 +205,42 @@ function onPointer(e) {
   const b = out.getBoundingClientRect();
   ptr.x = e.clientX - b.left; ptr.y = e.clientY - b.top; ptr.at = performance.now();
   if (greetAt === null) greetAt = performance.now() / 1000 + 0.15; // first hover: say hi
-  if (!wave.on) pixelWave(true); // cursor arrived: pixels ripple out from it
 }
 hero.addEventListener("pointermove", onPointer);
 hero.addEventListener("pointerdown", onPointer);
-hero.addEventListener("pointerleave", () => { ptr.at = -1e9; pixelWave(false); });
-hero.addEventListener("pointerdown", () => pixelWave(true)); // click: ripple again from here
+hero.addEventListener("pointerleave", () => { ptr.at = -1e9; });
+hero.addEventListener("pointerdown", pixelWave); // click: one ripple out from here
 
-// Pixel field (after React Bits' Pixel Card): twinkling pixels ripple out from the cursor when it
-// enters the hero and ripple away when it leaves. Background only: skipped under the face and the name.
+// Pixel ripple (after React Bits' Pixel Card): a click sends one ring of twinkling pixels out from the
+// cursor; each pixel pops up as the ring reaches it and fades straight away, so nothing stays behind.
+// Background only: skipped under the face and the name.
 const PX_COLORS = ["#c8ff3d", "#e4ff9a", "#f2efe9", "#7f9e2a", "#4d5a33"];
-const PX_GAP = 7, PX_SPEED = 0.9, PX_GROW = 0.35; // css px between pixels, ripple px/ms, seconds to grow
-let pixels = null, pxW = 0, wave = { on: false, x: 0, y: 0, t: -1e9 };
-function pixelWave(on) {
+const PX_GAP = 7, PX_SPEED = 1.6, PX_GROW = 120, PX_HOLD = 120; // css px between pixels, ripple px/ms, ms to grow / stay
+let pixels = null, pxW = 0, wave = { x: 0, y: 0, t: -1e9 };
+function pixelWave() {
   if (reduce) return;
-  wave = { on, x: ptr.x * dpr, y: ptr.y * dpr, t: performance.now() };
+  wave = { x: ptr.x * dpr, y: ptr.y * dpr, t: performance.now() };
 }
 function drawPixels(now) {
-  if (!wave.on && now - wave.t > 4000) return; // fully gone
+  const el = now - wave.t;
+  if (el > Math.hypot(out.width, out.height) / (PX_SPEED * dpr) + 2 * PX_GROW + PX_HOLD) return; // ring has passed
   if (!pixels || pxW !== out.width) { // (re)build the grid for this canvas size
     pxW = out.width; pixels = [];
     const g = PX_GAP * dpr;
     for (let y = g / 2; y < out.height; y += g) for (let x = g / 2; x < out.width; x += g)
       pixels.push({ x, y, c: Math.floor(x / cw), r: Math.floor(y / ch), col: PX_COLORS[(Math.random() * PX_COLORS.length) | 0], sp: 2 + Math.random() * 4, ph: Math.random() * 6.3 });
   }
-  const max = 2 * dpr, el = now - wave.t, off = (now / 1000) * MARQUEE_SPEED * dpr;
+  const max = 2 * dpr, off = (now / 1000) * MARQUEE_SPEED * dpr;
   ctx.globalAlpha = 0.55;
   for (const px of pixels) {
     if (cellAt.has(px.r * cols + px.c)) continue; // face
     if (band && px.r >= band.r0 && px.r < band.r0 + band.rows &&
         mask[(px.r - band.r0) * maskW + (Math.floor((px.c + 0.5) * cw + off) % maskW)]) continue; // name marquee
-    const k = Math.min(1, Math.max(0, (el - Math.hypot(px.x - wave.x, px.y - wave.y) / (PX_SPEED * dpr)) / (PX_GROW * 1000)));
-    const lvl = wave.on ? k : 1 - k;
+    const ph = el - Math.hypot(px.x - wave.x, px.y - wave.y) / (PX_SPEED * dpr); // ms since the ring reached it
+    if (ph <= 0) continue;
+    const lvl = ph < PX_GROW ? ph / PX_GROW : 1 - (ph - PX_GROW - PX_HOLD) / PX_GROW;
     if (lvl <= 0) continue;
-    const s = max * lvl * (0.35 + 0.65 * Math.abs(Math.sin(now / 1000 * px.sp + px.ph))); // twinkle
+    const s = max * Math.min(1, lvl) * (0.35 + 0.65 * Math.abs(Math.sin(now / 1000 * px.sp + px.ph))); // twinkle
     ctx.fillStyle = px.col;
     ctx.fillRect(px.x - s / 2, px.y - s / 2, s, s);
   }
