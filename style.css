@@ -119,7 +119,7 @@ a { color: inherit; }
 .work-3d > div { overflow: visible !important; }
 
 /* drum card (drum.js): previous style (project colour over white, picture on the left), now HTML */
-.dcard { position: relative; }
+.dcard { position: relative; backface-visibility: hidden; -webkit-backface-visibility: hidden; } /* never show a card's back */
 .tc { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
 .tc > .border-glow-card { position: absolute; inset: 0; }
 .dc { position: relative; display: grid; grid-template-columns: 40.6% 1fr; height: 100%; border-radius: 26px; overflow: hidden; background: #121214; }

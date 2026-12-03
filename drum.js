@@ -32,7 +32,7 @@ const N = projects.length;
 const FOCUS = 6.6; // camera -> focused card
 const DRUM_Z = 1; // drum axis sits just behind the camera
 const DRUM_R = FOCUS + DRUM_Z;
-const STEP = 0.5; // angle between cards on the drum (rad): wide enough that big cards never touch
+const STEP = 0.6; // angle between cards on the drum (rad): wide enough that big cards never touch
 const SKEW = 0.45; // tilts the drum axis: top cards drift left, bottom cards right
 const CARD_W = 5.0; // world units; ~65% of a desktop screen, with room above and below
 const PX_W = 1280, PX_H = 800; // the card's HTML size; scaled into the world
@@ -121,15 +121,16 @@ function initWork(section, { reduced, lenis, openCase }) {
   const trigger = ScrollTrigger.create({
     trigger: section, start: "top top", end: "bottom bottom",
     onUpdate: (st) => (target = st.progress * (N - 1)),
-    onToggle: (st) => (visible = st.isActive),
-  });
+  }); // (drawing is gated by the IntersectionObserver below: the trigger turns inactive at its very last pixel,
+      //  which froze the drum half-turned on card 6)
   const cardY = (i) => trigger.start + (trigger.end - trigger.start) * (i / (N - 1));
   let snapTimer;
   lenis?.on("scroll", () => {
     clearTimeout(snapTimer);
     snapTimer = setTimeout(() => {
-      if (!trigger.isActive) return;
-      const y = cardY(Math.round(trigger.progress * (N - 1)));
+      if (trigger.progress <= 0 || trigger.progress >= 1) return;
+      const at = trigger.progress * (N - 1), dir = lenis.direction || 0;
+      const y = cardY(Math.max(0, Math.min(N - 1, dir > 0 ? Math.ceil(at - 0.15) : dir < 0 ? Math.floor(at + 0.15) : Math.round(at))));
       if (Math.abs(scrollY - y) > 2) lenis.scrollTo(y, { duration: 0.9 });
     }, 160);
   });
@@ -141,8 +142,10 @@ function initWork(section, { reduced, lenis, openCase }) {
     const a = -d * STEP * (up ? 1.07 : 1);
     const y = DRUM_R * Math.sin(a);
     o.position.set(-y * (up ? 0.75 : SKEW) * spread, y, DRUM_Z - DRUM_R * Math.cos(a));
-    o.rotation.set(a * 4, a * 1.2, a * 0.3); // over-rotated so neighbours read as steep slivers
-    const op = Math.min(1, Math.max(0, (2 - Math.abs(d)) * 2));
+    // neighbours lean back steeply, but never past ~70deg: a card turned through edge-on (90deg) flashed as a
+    // half/flattened card and showed its back, which is what made cards 1 and 6 glitch
+    o.rotation.set(Math.max(-1.22, Math.min(1.22, a * 2.3)), a * 1.2, a * 0.3);
+    const op = Math.min(1, Math.max(0, (1.7 - Math.abs(d)) * 2.5)); // gone before it could turn too far
     o.userData.el.style.opacity = op.toFixed(3);
     o.visible = op > 0.001;
   }
@@ -186,7 +189,7 @@ function initWork(section, { reduced, lenis, openCase }) {
     requestAnimationFrame(frame);
     if (!visible || document.hidden) return;
     const dt = Math.min(clock.getDelta(), 0.1);
-    current += (target - current) * (reduced ? 1 : 1 - Math.exp(-dt * 5));
+    current += (target - current) * (reduced ? 1 : 1 - Math.exp(-dt * 7));
     const ease = 1 - Math.exp(-dt * 3);
     camera.rotation.y += (-look.x * 0.045 - camera.rotation.y) * ease;
     camera.rotation.x += (-look.y * 0.03 - camera.rotation.x) * ease;
