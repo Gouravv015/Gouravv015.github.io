@@ -86,17 +86,13 @@ function step(now) {
   }, 600);
 }
 
-// The 3D keyboard (keyboard.js) is heavy for the GPU, so it isn't built during the preloader:
-// it loads once the loader is gone and the Toolkit section is getting close.
+// The 3D keyboard (keyboard.js) is heavy for the GPU, so it isn't built during the preloader.
 const V = new URL(document.currentScript.src).search; // same cache-bust as this file
+// Loaded in the first idle moment after the preloader (not when you scroll near it), so building the scene never
+// lands in the middle of a scroll; keyboard.js then warms its GPU work up in small idle slices.
 function loadKeyboard() {
-  const skills = document.getElementById("skills");
-  const kio = new IntersectionObserver(([e]) => {
-    if (!e.isIntersecting) return;
-    kio.disconnect();
-    import(`./keyboard.js${V}`);
-  }, { rootMargin: "100% 0px" });
-  kio.observe(skills);
+  const go = () => import(`./keyboard.js${V}`);
+  if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2500 }); else setTimeout(go, 1200);
 }
 
 const io = new IntersectionObserver((entries) => {
@@ -147,7 +143,9 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
   else if (window.gsap && window.ScrollTrigger && window.Lenis) {
     // Lenis smooths the scroll itself; GSAP ScrollTrigger drives everything below off it
     gsap.registerPlugin(ScrollTrigger);
-    const lenis = new Lenis({ lerp: 0.1, anchors: true });
+    // the long exponential glide premium sites use: quick to respond, slow to settle, never bouncy
+    const lenis = new Lenis({ duration: 1.15, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), wheelMultiplier: 1, touchMultiplier: 1.4, anchors: { offset: 0, duration: 1.6 } });
+    ScrollTrigger.config({ ignoreMobileResize: true }); // phone address bars showing/hiding shouldn't re-measure (and jump) the page
     window.lenis = lenis; // handy for scrollTo from the console
     lenis.on("scroll", ScrollTrigger.update);
     gsap.ticker.add((t) => lenis.raf(t * 1000));

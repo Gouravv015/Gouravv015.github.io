@@ -405,10 +405,29 @@ function playIntro() {
     }, 2100);
 }
 
+// Warm-up, so reaching the keyboard never stutters: its ~90 key textures are uploaded to the GPU a few at a time
+// in idle moments, and its shaders compile in the background (KHR_parallel_shader_compile). It only starts
+// drawing once both are done; until then the canvas is simply empty, well before you scroll to it.
+let ready = false;
+{
+  const textures = [];
+  scene.traverse((o) => [].concat(o.material || []).forEach((m) => ["map", "bumpMap", "roughnessMap"].forEach((k) => m[k] && !textures.includes(m[k]) && textures.push(m[k]))));
+  const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 200 }) : setTimeout(fn, 16));
+  const upload = (deadline) => {
+    do { const t = textures.pop(); if (t) renderer.initTexture(t); } while (textures.length && (!deadline || deadline.timeRemaining() > 4));
+    if (textures.length) idle(upload);
+    else (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve()).catch(() => {}).finally(() => {
+      ready = true;
+      if (inView && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+    });
+  };
+  idle(upload);
+}
+
 new IntersectionObserver(([e]) => {
   inView = e.isIntersecting;
   if (inView) try { audio(); } catch { /* no audio */ }
-  if (inView && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+  if (inView && ready && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
 }).observe(canvas);
 
 function frame(now) {
