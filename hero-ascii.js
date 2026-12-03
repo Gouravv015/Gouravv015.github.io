@@ -18,6 +18,10 @@ const STARS = "+.*+.+";
 const GREETING = ["hey, i'm akhil :)", "i build fast, sharp software."];
 const ACCENT = "#c8ff3d";
 const DIM = 0.6; // everything except the face is drawn at 60%
+const NAME = "AKHIL SAURABH";
+const NAME_GLYPHS = NAME.replace(/ /g, "");
+const MARQUEE_COLOR = "rgba(200,255,61,.55)"; // site accent, behind the face
+const MARQUEE_SPEED = 70;                      // CSS px per second
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -104,6 +108,7 @@ function build() {
   [bgLayer, bgx] = layer();
   bgx.fillStyle = BG; bgx.fillRect(0, 0, out.width, out.height);
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) fieldCell(c, r);
+  makeMarquee();
 
 }
 
@@ -134,6 +139,30 @@ function cellBox() {
   for (const { c, r } of cells) { x0 = Math.min(x0, c); x1 = Math.max(x1, c); y0 = Math.min(y0, r); y1 = Math.max(y1, r); }
   return { x0, x1, y0, y1, w: x1 - x0, h: y1 - y0 };
 }
+
+// Marquee: "AKHIL SAURABH" in big bold type, sampled at one point per character cell.
+// mask[r * maskW + x] = 1 where the letters are; drawn behind the face, scrolling sideways.
+let mask = null, maskW = 0, band = null;
+function makeMarquee() {
+  const bandRows = Math.max(6, Math.round(rows * 0.3));
+  const H = bandRows * ch, text = NAME + "  •  ";
+  const m = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const font = `700 ${Math.round(H * 0.95)}px "Space Grotesk", sans-serif`;
+  m.font = font;
+  maskW = Math.ceil(m.measureText(text).width);
+  m.canvas.width = maskW; m.canvas.height = Math.ceil(H);
+  m.font = font; m.textBaseline = "middle"; m.fillStyle = m.strokeStyle = "#fff";
+  m.lineWidth = H * 0.07; m.lineJoin = "round"; // thicker strokes so the letters read in characters
+  m.fillText(text, 0, H * 0.55); m.strokeText(text, 0, H * 0.55);
+  const img = m.getImageData(0, 0, maskW, m.canvas.height).data;
+  mask = new Uint8Array(maskW * bandRows);
+  for (let r = 0; r < bandRows; r++) {
+    const y = Math.min(m.canvas.height - 1, Math.round((r + 0.5) * ch));
+    for (let x = 0; x < maskW; x++) mask[r * maskW + x] = img[(y * maskW + x) * 4 + 3] > 128 ? 1 : 0;
+  }
+  band = { r0: Math.round(rows / 2 - bandRows / 2), rows: bandRows }; // centred on the face
+}
+document.fonts?.ready.then(() => { if (cols) makeMarquee(); }); // redo once Space Grotesk has loaded
 
 function fieldCell(c, r) {
   if (blocked.has(r * cols + c)) return;
@@ -200,6 +229,16 @@ function frame(now) {
     const a = reduce ? 0.5 : 0.2 + 0.7 * Math.max(0, Math.sin(t * s.sp + s.ph)) ** 3;
     ctx.fillStyle = `rgba(235,240,255,${(DIM * Math.min(1, a + near)).toFixed(3)})`;
     ctx.fillText(s.ch, s.c * cw, s.r * ch);
+  }
+
+  if (band) {
+    const off = reduce ? 0 : t * MARQUEE_SPEED * dpr;
+    for (let r = 0; r < band.rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (mask[r * maskW + (Math.floor((c + 0.5) * cw + off) % maskW)])
+          paint(ctx, c, band.r0 + r, NAME_GLYPHS[(c + r * 3) % NAME_GLYPHS.length], MARQUEE_COLOR);
+      }
+    }
   }
 
   if (box) {
