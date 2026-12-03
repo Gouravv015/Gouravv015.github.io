@@ -7,16 +7,29 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { createTimeline, stagger } from "animejs";
 
-// Akhil's toolkit. Edit freely: [name, simpleicons.org slug, logo colour].
-// They go on these keys, in order (up to 26 — any letter keys work):
-const SKILL_KEYS = "QWERTYUIOPASDFGHJKLZXCVBNM";
+// Akhil's toolkit, from his resume and GitHub (AKHIL-SAURABH). [name, simpleicons.org slug, logo colour, version?]
+// They go on these keys, in order: number row first, then the letter rows (up to 36).
+const SKILL_KEYS = "1234567890QWERTYUIOPASDFGHJKLZXCVBNM";
 const SKILLS = [
-  ["JavaScript", "javascript", "F7DF1E"], ["TypeScript", "typescript", "3178C6"], ["React", "react", "61DAFB"], ["Next.js", "nextdotjs", "F2EFE9"],
-  ["Node.js", "nodedotjs", "5FA04E"], ["Python", "python", "3776AB"], ["Three.js", "threedotjs", "F2EFE9"], ["Tailwind CSS", "tailwindcss", "06B6D4"],
-  ["HTML5", "html5", "E34F26"], ["Git", "git", "F05032"], ["GitHub", "github", "F2EFE9"], ["Docker", "docker", "2496ED"],
-  ["PostgreSQL", "postgresql", "4169E1"], ["MongoDB", "mongodb", "47A248"], ["Figma", "figma", "F24E1E"], ["Vercel", "vercel", "F2EFE9"],
+  ["Python", "python", "3776AB"], ["TypeScript", "typescript", "3178C6"], ["JavaScript", "javascript", "F7DF1E"], ["C++", "cplusplus", "00599C"],
+  ["FastAPI", "fastapi", "009688"], ["Django", "django", "092E20"], ["Pydantic", "pydantic", "E92063"], ["SQLAlchemy", "sqlalchemy", "D71F00"],
+  ["LangChain", "langchain", "7FC8FF"], ["LangGraph", "langgraph", "7FC8FF"],
+  ["Claude", "claude", "D97757"], ["MCP", "modelcontextprotocol", "000000"], ["Hugging Face", "huggingface", "FFD21E"], ["PyTorch", "pytorch", "EE4C2C"],
+  ["TensorFlow", "tensorflow", "FF6F00"], ["Keras", "keras", "D00000"], ["scikit-learn", "scikitlearn", "F7931E"], ["OpenCV", "opencv", "5C3EE8"],
+  ["pandas", "pandas", "150458"], ["NumPy", "numpy", "013243"],
+  ["Jupyter", "jupyter", "F37626"], ["Streamlit", "streamlit", "FF4B4B"], ["React", "react", "61DAFB"], ["Next.js", "nextdotjs", "000000"],
+  ["Tailwind CSS", "tailwindcss", "06B6D4"], ["PostgreSQL", "postgresql", "4169E1"], ["MongoDB", "mongodb", "47A248"], ["Redis", "redis", "FF4438"],
+  ["Qdrant", "qdrant", "DC244C"],
+  ["Neo4j", "neo4j", "4581C3"], ["AWS", "amazonwebservices", "FF9900", "13"], ["Docker", "docker", "6172FF"], ["GitHub Actions", "githubactions", "2088FF"],
+  ["Git", "git", "F03C2E"], ["GitHub", "github", "181717"], ["JWT", "jsonwebtokens", "000000"],
 ];
-const ICONS = "https://cdn.jsdelivr.net/npm/simple-icons@13/icons/";
+// Simple Icons (CC0). AWS was dropped from later versions, so it comes from v13.
+const ICONS = (ver = "16.39.0") => `https://cdn.jsdelivr.net/npm/simple-icons@${ver}/icons/`;
+// near-black brand colours would vanish on the dark caps: print those in off-white
+const onDark = (hex) => {
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.2 ? "F2EFE9" : hex;
+};
 const IDLE_TEXT = "akhil saurabh ";
 
 // --- 75% layout: [legend, width in units, KeyboardEvent.code, kind]  kind: a = alpha, m = modifier, x = accent
@@ -208,13 +221,13 @@ function legendTexture(key) {
   };
   draw();
   if (key.skill) {
-    const [, slug, hex] = key.skill;
-    fetch(ICONS + slug + ".svg")
+    const [, slug, hex, ver] = key.skill;
+    fetch(ICONS(ver) + slug + ".svg")
       .then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
       .then((svg) => {
         const img = new Image();
         img.onload = () => { logo = img; draw(); };
-        img.src = URL.createObjectURL(new Blob([svg.replace("<svg ", `<svg fill="#${hex}" width="192" height="192" `)], { type: "image/svg+xml" }));
+        img.src = URL.createObjectURL(new Blob([svg.replace("<svg ", `<svg fill="#${onDark(hex)}" width="192" height="192" `)], { type: "image/svg+xml" }));
       })
       .catch(() => {});
   }
@@ -241,8 +254,8 @@ LAYOUT.forEach((row, r) => {
       keys.knob = knob;
       continue;
     }
-    const letter = key.code?.startsWith("Key") ? key.label : null;
-    const si = letter ? SKILL_KEYS.indexOf(letter) : -1;
+    const slot = /^(Key|Digit)/.test(key.code || "") ? key.label : null;
+    const si = slot ? SKILL_KEYS.indexOf(slot) : -1;
     if (si >= 0 && si < SKILLS.length) key.skill = SKILLS[si];
     const g = new THREE.Group();
     const side = sideMats[key.kind];
