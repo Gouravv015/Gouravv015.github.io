@@ -116,7 +116,6 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
 // each word (and tag) goes from faint and blurred to sharp, in reading order, with the scroll.
 {
   const hero = document.getElementById("top"), statement = document.getElementById("statement");
-  const stats = document.querySelector(".about .stats");
   // wrap every word (and each tag as a whole) so the reveal can step through them in reading order
   const units = [];
   (function wrap(node) {
@@ -164,22 +163,17 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
       y: () => innerHeight * 0.3, scale: 0.7, rotation: 7, borderRadius: 40, outlineColor: "rgba(255,255,255,0.18)", ease: "power1.out",
       scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.4, invalidateOnRefresh: true },
     });
-    // React Bits Scroll Reveal (baseOpacity .1, baseRotation 3deg, blurStrength 4px, stagger .05, scrub),
-    // started only once the hero card has scrolled off
-    gsap.fromTo(statement, { rotate: 3, transformOrigin: "0% 50%" }, {
-      rotate: 0, ease: "none", scrollTrigger: { trigger: statement, start: "top bottom", end: "top 25%", scrub: true },
-    });
-    const reveal = gsap.fromTo(units, { opacity: 0.1, filter: "blur(4px)" }, {
-      opacity: 1, filter: "blur(0px)", ease: "none", stagger: 0.05,
-      scrollTrigger: { trigger: statement, start: "top 42%", end: "bottom 35%", scrub: true },
-    });
-    const statsIn = gsap.fromTo(stats, { autoAlpha: 0, y: 80 }, {
-      autoAlpha: 1, y: 0, ease: "power2.out", scrollTrigger: { trigger: stats, start: "top 95%", end: "top 65%", scrub: 0.4 },
-    });
+    // React Bits Scroll Reveal (baseOpacity .1, baseRotation 3deg, blurStrength 4px, stagger .05). The whole
+    // About screen pins in frame while it plays over one screen of scrolling, then lets go for Work.
+    const reveal = gsap.timeline({
+      scrollTrigger: { trigger: ".about-inner", start: "top top", end: "+=100%", pin: true, scrub: 0.6, invalidateOnRefresh: true },
+    })
+      .fromTo(statement, { rotate: 3, transformOrigin: "0% 50%" }, { rotate: 0, ease: "none", duration: 0.4 }, 0)
+      .fromTo(units, { opacity: 0.1, filter: "blur(4px)" }, { opacity: 1, filter: "blur(0px)", ease: "none", stagger: 0.05, duration: 0.3 }, 0);
     // after a re-measure GSAP can keep a stale frame (seen: About fully shown at the top of the page);
     // nudge each scrubbed animation so it redraws at its trigger's real progress
     ScrollTrigger.addEventListener("refresh", () => {
-      for (const anim of [reveal, statsIn]) { const p = anim.scrollTrigger.progress; anim.progress(p > 0.5 ? p - 0.01 : p + 0.01).progress(p); }
+      for (const anim of [reveal]) { const p = anim.scrollTrigger.progress; anim.progress(p > 0.5 ? p - 0.01 : p + 0.01).progress(p); }
     });
   } else { // CDN didn't load: same effect straight off native scroll
     addEventListener("scroll", update, { passive: true }); addEventListener("resize", update); update();

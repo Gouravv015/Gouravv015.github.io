@@ -133,13 +133,15 @@ a { color: inherit; }
 .intro { position: relative; overflow: hidden; }
 .intro .hero { will-change: transform; outline: 1px solid transparent; }
 
-.about {
-  position: relative; min-height: 100svh; padding: 50svh var(--pad) clamp(4rem, 8vw, 6rem); /* top space: the hero card leaves through it first */
-  display: flex; flex-direction: column; justify-content: center; gap: clamp(3rem, 7vw, 6rem);
+.about { position: relative; padding: 50svh var(--pad) 0; } /* top space: the hero card leaves through it first */
+/* one screen holding the whole About; script.js pins it while the Scroll Reveal plays */
+.about-inner {
+  height: 100svh; display: flex; flex-direction: column; justify-content: center;
+  gap: clamp(2rem, 6vh, 4.5rem); padding-block: 5rem 2rem;
 }
 .statement {
   font-family: "Urbanist", sans-serif; font-weight: 800; color: #d9d0bf;
-  font-size: clamp(2.5rem, 5.8vw, 4.5rem); line-height: 1.05; letter-spacing: -.02em;
+  font-size: clamp(2rem, min(5.2vw, 8vh), 4.5rem); line-height: 1.05; letter-spacing: -.02em;
   max-width: 19ch; margin-inline: auto;
 }
 .statement .w { display: inline-block; }
@@ -171,7 +173,6 @@ a { color: inherit; }
 /* Scroll reveal (class added by JS so content stays visible without it) */
 .js .reveal { opacity: 0; transform: translateY(40px); transition: opacity .9s, transform .9s cubic-bezier(.2,.8,.2,1); }
 .js .reveal.in { opacity: 1; transform: none; }
-.js .about .reveal { transition: none; } /* the About stats are animated by script.js instead */
 
 @media (max-width: 720px) {
   .nav nav { gap: 1rem; }
