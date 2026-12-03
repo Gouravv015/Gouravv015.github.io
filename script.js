@@ -51,21 +51,41 @@ function travel(p) {
 }
 
 const hold = new URLSearchParams(location.search).has("hold"); // debug: ?hold keeps the loader up
-(function step(now) {
+// Driven by a timer, not requestAnimationFrame: on a first visit the GPU is busy compiling the 3D
+// scenes and the browser can stop handing out animation frames, which froze the counter.
+const ticker = setInterval(() => step(performance.now()), 33);
+function step(now) {
   const q = (now - t0) / MIN;
   // still waiting at 90%: keep creeping toward 99 so it never looks frozen
   const p = heroReady ? Math.min(q, 1) : q < 0.9 ? q : 0.99 - 0.09 * Math.exp(-(q - 0.9) * 1.5);
   pct.textContent = Math.round(p * 100);
   showMood(p);
   travel(p);
-  if (p < 1 || hold) return requestAnimationFrame(step);
+  if (p < 1 || hold || step.done) return;
+  step.done = true;
+  clearInterval(ticker);
   setTimeout(() => { // hold the final (wink) frame for a beat, then slide away
     clearInterval(boil);
     document.body.classList.remove("loading");
     loader.classList.add("done");
     setTimeout(() => loader.remove(), 900);
+    loadKeyboard();
   }, 600);
-})(t0);
+}
+step(t0);
+
+// The 3D keyboard (keyboard.js) is heavy for the GPU, so it isn't built during the preloader:
+// it loads once the loader is gone and the Toolkit section is getting close.
+const V = new URL(document.currentScript.src).search; // same cache-bust as this file
+function loadKeyboard() {
+  const skills = document.getElementById("skills");
+  const kio = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    kio.disconnect();
+    import(`./keyboard.js${V}`);
+  }, { rootMargin: "100% 0px" });
+  kio.observe(skills);
+}
 
 function countUp(el) {
   const target = +el.dataset.count;
