@@ -205,11 +205,36 @@ function onPointer(e) {
   const b = out.getBoundingClientRect();
   ptr.x = e.clientX - b.left; ptr.y = e.clientY - b.top; ptr.at = performance.now();
   if (greetAt === null) greetAt = performance.now() / 1000 + 0.15; // first hover: say hi
+  if (!reduce && cw) scrambleAt((ptr.x * dpr) / cw, (ptr.y * dpr) / ch, ptr.at);
 }
 hero.addEventListener("pointermove", onPointer);
 hero.addEventListener("pointerdown", onPointer);
 hero.addEventListener("pointerleave", () => { ptr.at = -1e9; });
 hero.addEventListener("pointerdown", pixelWave); // click: one ripple out from here
+
+// Hover trail: background letters under the cursor flip to symbols/numbers, then settle back.
+const SCRAMBLE = "0123456789#$%&*+=?/<>~^|";
+const scrambled = new Map(); // cell index -> { g, until }
+function scrambleAt(pc, pr, now) {
+  const R = 5; // cells; rows count double (cells are ~2x taller than wide)
+  for (let r = Math.floor(pr - R / 2); r <= pr + R / 2; r++) for (let c = Math.floor(pc - R); c <= pc + R; c++) {
+    if (r < 0 || c < 0 || r >= rows || c >= cols || Math.hypot(c - pc, (r - pr) * 2) > R) continue;
+    const i = r * cols + c, old = scrambled.get(i);
+    scrambled.set(i, { g: old?.g ?? SCRAMBLE[(Math.random() * SCRAMBLE.length) | 0], until: now + 600 + Math.random() * 600 });
+  }
+}
+function drawScramble(now) {
+  const off = (now / 1000) * MARQUEE_SPEED * dpr;
+  for (const [i, s] of scrambled) {
+    const left = s.until - now;
+    if (left <= 0) { scrambled.delete(i); continue; }
+    const r = (i / cols) | 0, c = i % cols;
+    if (cellAt.has(i) || blocked.has(i)) continue; // face
+    if (band && r >= band.r0 && r < band.r0 + band.rows && mask[(r - band.r0) * maskW + (Math.floor((c + 0.5) * cw + off) % maskW)]) continue; // name
+    if (Math.random() < 0.08) s.g = SCRAMBLE[(Math.random() * SCRAMBLE.length) | 0]; // keeps flickering while it lives
+    paint(ctx, c, r, s.g, `rgba(200,255,61,${(DIM * Math.min(1, left / 400)).toFixed(3)})`);
+  }
+}
 
 // Pixel ripple (after React Bits' Pixel Card): a click sends one ring of twinkling pixels out from the
 // cursor; each pixel pops up as the ring reaches it and fades straight away, so nothing stays behind.
@@ -278,6 +303,7 @@ function frame(now) {
     ctx.fillText(s.ch, s.c * cw, s.r * ch);
   }
 
+  drawScramble(now);
   drawPixels(now);
 
   if (band) {
