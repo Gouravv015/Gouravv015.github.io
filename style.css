@@ -142,7 +142,7 @@ a { color: inherit; }
   box-shadow: calc(var(--ry, 0) * -1.6px) calc(14px + var(--rx, 0) * 1.6px) calc(20px + var(--hover, 0) * 16px) -6px rgba(0, 0, 0, calc(.3 + var(--hover, 0) * .3));
   animation: dc-logo 3.4s ease-in-out infinite alternate;
 }
-.dc__logo img { width: 40px; height: 46px; }
+.dc__logo svg { width: 40px; height: 46px; display: block; }
 @keyframes dc-logo {
   from { transform: perspective(420px) rotateY(-32deg) rotateX(10deg) translateY(4px); }
   to   { transform: perspective(420px) rotateY(32deg) rotateX(-10deg) translateY(-6px); }
