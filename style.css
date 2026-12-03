@@ -133,19 +133,22 @@ a { color: inherit; }
 .dc__of { padding-top: 4px; font: 500 24px/1 "JetBrains Mono", monospace; opacity: .7; }
 .dc__k { margin-left: auto; padding: 11px 18px; border-radius: 999px; background: rgba(255, 255, 255, .2); font: 500 20px/1 "JetBrains Mono", monospace; white-space: nowrap; }
 .dc__t { margin-top: 36px; font: 800 66px/1 "Urbanist", sans-serif; letter-spacing: -.01em; }
-/* Praveg.ai logo (cards built there) to the right of the title: a white tile that keeps rocking in 3D, and
-   like the number and buttons it floats off the card with the tilt (--rx/--ry/--hover from drum.js) */
+/* Praveg.ai logo (cards built there) to the right of the title: a white tile that, like the number and
+   buttons, floats off the card with the tilt (--rx/--ry/--hover from drum.js); inside it the sparkles keep
+   flying up out of the logo's face and rising back in from below (clipped to the face) */
 .dc__t:has(.dc__logo) { display: flex; align-items: center; gap: 22px; }
 .dc__logo {
   flex: none; display: grid; place-items: center; width: 74px; height: 74px; border-radius: 18px; background: #fff;
   translate: calc(var(--ry, 0) * 3px) calc(var(--rx, 0) * -3px); scale: calc(1 + var(--hover, 0) * .1);
   box-shadow: calc(var(--ry, 0) * -1.6px) calc(14px + var(--rx, 0) * 1.6px) calc(20px + var(--hover, 0) * 16px) -6px rgba(0, 0, 0, calc(.3 + var(--hover, 0) * .3));
-  animation: dc-logo 3.4s ease-in-out infinite alternate;
 }
 .dc__logo svg { width: 40px; height: 46px; display: block; }
-@keyframes dc-logo {
-  from { transform: perspective(420px) rotateY(-32deg) rotateX(10deg) translateY(4px); }
-  to   { transform: perspective(420px) rotateY(32deg) rotateX(-10deg) translateY(-6px); }
+.dc__logo .logo-stars { animation: dc-stars 2.8s infinite; }
+@keyframes dc-stars {
+  0%, 38% { transform: translateY(0); opacity: 1; animation-timing-function: cubic-bezier(.55, 0, .9, .4); }
+  58%     { transform: translateY(-20px); opacity: 0; }
+  58.1%   { transform: translateY(20px); opacity: 0; animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  85%, 100% { transform: translateY(0); opacity: 1; }
 }
 .dc__note { margin-top: 12px; font: 500 20px/1 "JetBrains Mono", monospace; opacity: .8; }
 .dc__d { margin-top: auto; font: 500 29px/1.38 "Space Grotesk", sans-serif; color: #151515; }
