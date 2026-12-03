@@ -19,8 +19,10 @@ if (book) {
   const stickers = [...book.querySelectorAll(".sticker")];
 
   // ---- drag the stickers anywhere on the open spread: picking one up lifts it (bigger, a deeper shadow) out of
-  //      its page into a layer over the whole book, so it can cross the gutter; dropping it slaps it (with a
-  //      wobble) onto whichever page it's over. Positions are kept as % of the page (--x/--y/--w).
+  //      its page into a layer over the whole book, so it can cross the gutter. Dropping it slaps it down (with a
+  //      wobble): onto a page if it's on one side (wholly inside it: the pages are clipped at their edges), or, if
+  //      it straddles the gutter, it stays in that layer, stuck across the middle. Positions are kept as % of the
+  //      page, or of the book for the middle ones (--x/--y/--w).
   //      Book space = page space plus the page's offset: the left page sits on the turned-over front leaf, whose
   //      two 180deg flips cancel out, so its own offset is its offset in the book; the right page is half a book
   //      further right. The book is tilted, so pointer movement is turned back by the tilt. ----
@@ -36,7 +38,7 @@ if (book) {
       if (e.button) return;
       id = e.pointerId; e.preventDefault();
       try { el.setPointerCapture(id); } catch {} // (fails only for synthetic pointers)
-      const [px, py] = origin(spot.closest(".page"));
+      const pg = spot.closest(".page"), [px, py] = pg ? origin(pg) : [0, 0]; // (no page: it's stuck across the middle)
       x0 = x = px + spot.offsetLeft; y0 = y = py + spot.offsetTop; w = spot.offsetWidth;
       sx = e.clientX; sy = e.clientY;
       layer.append(spot);
@@ -54,14 +56,21 @@ if (book) {
     const drop = (e) => {
       if (e.pointerId !== id) return;
       id = null; el.classList.remove("is-lifted");
-      const pg = x + w / 2 < book.offsetWidth / 2 ? pages.left : pages.right, [px, py] = origin(pg);
-      const pw = pg.clientWidth, ph = pg.clientHeight, h = spot.offsetHeight;
-      // each page is clipped at its edges (the gutter too), so the whole sticker has to land on it: keep it inside,
-      // with a little room for its tilt and any badge sticking out
-      const m = w * 0.08, lx = Math.max(m, Math.min(pw - w - m, x - px)), ly = Math.max(m, Math.min(ph - h - m, y - py));
-      spot.style.setProperty("--x", `${(lx / pw) * 100}%`); spot.style.setProperty("--y", `${(ly / ph) * 100}%`); spot.style.setProperty("--w", `${(w / pw) * 100}%`);
-      Object.assign(spot.style, { left: "", top: "", width: "" });
-      pg.querySelector(".page__stickers").append(spot);
+      const W = book.offsetWidth, H = book.offsetHeight, h = spot.offsetHeight;
+      if (x < W / 2 && x + w > W / 2) { // across the gutter: stays in the layer over the spread
+        const ty = pages.left.offsetTop, by = ty + pages.left.clientHeight, ly = Math.max(ty, Math.min(by - h, y));
+        spot.style.setProperty("--x", `${(x / W) * 100}%`); spot.style.setProperty("--y", `${(ly / H) * 100}%`); spot.style.setProperty("--w", `${(w / W) * 100}%`);
+        Object.assign(spot.style, { left: "", top: "", width: "" });
+      } else {
+        const pg = x + w / 2 < W / 2 ? pages.left : pages.right, [px, py] = origin(pg);
+        const pw = pg.clientWidth, ph = pg.clientHeight;
+        // each page is clipped at its edges, so the whole sticker has to land on it: keep it inside, with a
+        // little room for its tilt and any badge sticking out
+        const m = w * 0.08, lx = Math.max(m, Math.min(pw - w - m, x - px)), ly = Math.max(m, Math.min(ph - h - m, y - py));
+        spot.style.setProperty("--x", `${(lx / pw) * 100}%`); spot.style.setProperty("--y", `${(ly / ph) * 100}%`); spot.style.setProperty("--w", `${(w / pw) * 100}%`);
+        Object.assign(spot.style, { left: "", top: "", width: "" });
+        pg.querySelector(".page__stickers").append(spot);
+      }
       animate(el, { scale: [1.12, 1], rotate: 0, duration: 900, ease: "outElastic(1, .45)" });
     };
     el.addEventListener("pointerup", drop);
@@ -106,6 +115,17 @@ if (book) {
         ? { scale: [0, 1], opacity: [0, 1], rotate: () => [utils.random(-35, 35), 0], duration: 750, ease: "outBack(2.2)", delay: stagger(65, { from: "random" }) }
         : { scale: 0, opacity: 0, duration: 250, ease: "inQuad", delay: stagger(20) });
     }, [], "open+=0.55");
+    // stickers stuck across the middle can't turn with either page: they peel off as the book starts to close
+    // (and go back on if you scroll back)
+    let midsOn = true;
+    tl.call(() => {
+      const on = tl.scrollTrigger.direction < 0, mids = [...layer.querySelectorAll(".sticker")];
+      if (on === midsOn) return;
+      midsOn = on;
+      if (mids.length) animate(mids, on
+        ? { scale: [0, 1], opacity: [0, 1], duration: 600, ease: "outBack(2)" }
+        : { scale: 0, opacity: 0, rotate: () => utils.random(-30, 30), duration: 300, ease: "inBack(1.5)" });
+    }, [], "close");
 
     // ---- anime.js: entry and exit ----
     const shine = [...book.querySelectorAll(".cover__fl, .cover__frame")];
