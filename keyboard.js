@@ -1,6 +1,6 @@
 // Toolkit section: a detailed 75% mechanical keyboard in 3D. Akhil's skills are the logo keycaps
 // on the main typing rows; every other key has normal legends. Every key you press on your real
-// keyboard presses the matching 3D key; hover dips, click presses, idle = it types "akhil saurabh".
+// keyboard presses the matching 3D key; hover dips, click presses. It never moves on its own.
 // Logos: Simple Icons (CC0), loaded from jsDelivr.
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -30,7 +30,6 @@ const onDark = (hex) => {
   const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.2 ? "F2EFE9" : hex;
 };
-const IDLE_TEXT = "akhil saurabh ";
 
 // --- 75% layout: [legend, width in units, KeyboardEvent.code, kind]  kind: a = alpha, m = modifier, x = accent
 const k = (label, w = 1, code = null, kind = "a") => ({ label, w, code, kind });
@@ -291,7 +290,7 @@ LAYOUT.forEach((row, r) => {
 
 // --- interaction ---
 const ptr = new THREE.Vector2(9, 9), ray = new THREE.Raycaster();
-let hovered = -1, tiltX = 0, tiltY = 0, inView = false, lastInput = -1e9, idleAt = 0, idleIdx = 0, typed = "";
+let hovered = -1, tiltX = 0, tiltY = 0, inView = false, lastInput = -1e9;
 const DEFAULT_CAPTION = "hover, click or type on any key";
 function show(entry) {
   if (!entry) { caption.textContent = DEFAULT_CAPTION; return; }
@@ -304,7 +303,7 @@ function press(entry, user = true, sound = false) {
   if (sound) clack(entry, "down");
 }
 // Real Gateron Red Ink recordings (assets/sounds/redink), only for the visitor's real keyboard
-// (not clicks, not the idle typing). Five press takes for ordinary keys; Space/Enter/Backspace have their own.
+// (not clicks). Five press takes for ordinary keys; Space/Enter/Backspace have their own.
 const SND = "assets/sounds/redink/", BIG = { Space: "SPACE", Enter: "ENTER", Backspace: "BACKSPACE" };
 let actx = null, bank = null;
 function loadBank() {
@@ -391,7 +390,6 @@ if (!reduce) {
 }
 function playIntro() {
   introDone = true;
-  lastInput = performance.now() + 2500; // hold the idle typing until the show is over
   const dist = (e) => Math.hypot(e.g.position.x / 1.6, e.g.position.z); // centre-out ripple, a bit wider than tall
   const far = Math.max(...keys.map(dist));
   createTimeline()
@@ -426,16 +424,6 @@ function frame(now) {
   const h = hit ? hit.object.userData.k : -1;
   if (h !== hovered) { hovered = h; if (h >= 0) show(keys[h]); canvas.style.cursor = h >= 0 ? "pointer" : ""; }
 
-  // idle: the keyboard types "akhil saurabh" by itself
-  if (!reduce && now - lastInput > 3000 && now > idleAt) {
-    const ch = IDLE_TEXT[idleIdx % IDLE_TEXT.length];
-    const entry = byCode.get(ch === " " ? "Space" : "Key" + ch.toUpperCase());
-    if (entry) press(entry, false);
-    typed = idleIdx % IDLE_TEXT.length === 0 ? ch : typed + ch;
-    caption.textContent = typed.trimEnd() + "_";
-    idleIdx++;
-    idleAt = now + (ch === " " ? 900 : 170 + Math.random() * 120);
-  }
 
   for (const [i, entry] of keys.entries()) {
     const target = now < entry.pressedUntil ? -TRAVEL : i === hovered ? -0.05 : 0;
@@ -450,8 +438,8 @@ function frame(now) {
   }
   if (keys.knob && !reduce) keys.knob.rotation.y = -scrollY * 0.004 + intro.knob; // the volume knob turns as you scroll
 
-  // tilt toward the pointer; gentle idle sway otherwise
-  const px = Math.abs(ptr.x) <= 1 ? ptr.x : reduce ? 0 : Math.sin(now / 2600) * 0.3;
+  // tilt toward the pointer; rests level otherwise
+  const px = Math.abs(ptr.x) <= 1 ? ptr.x : 0;
   const py = Math.abs(ptr.y) <= 1 ? ptr.y : 0;
   tiltY += (px * 0.18 - tiltY) * ease(4);
   tiltX += (-py * 0.08 - tiltX) * ease(4);
