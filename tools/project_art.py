@@ -2,7 +2,8 @@
 
   python tools/project_art.py
 
-Dark panel, faint dot grid, a soft red glow, and one simple diagram per project in cream + the site red.
+Dark panel tinted toward the card's colour, faint dot grid, a soft glow, and one simple diagram per project
+in cream + that card's colour (matching drum.js: blue, orange, green, purple, pink, gold).
 Drawn at 2x and downsampled so the lines stay smooth. Needs Pillow + numpy.
 """
 import math
@@ -10,7 +11,9 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 W, H, S = 600, 800, 2                       # output size; supersampling
-RED, CREAM, MUTE = (201, 55, 60), (242, 239, 233), (242, 239, 233, 70)
+CREAM, MUTE = (242, 239, 233), (242, 239, 233, 70)
+RED = (201, 55, 60)  # the accent of the image being drawn: set per project to its card colour (below)
+hexrgb = lambda h: tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
 OUT = "assets/work/"
 
 
@@ -25,7 +28,8 @@ def font(px):
 
 def canvas(glow_at=(0.5, 0.45)):
     t = np.linspace(0, 1, H * S)[:, None, None]                     # vertical gradient
-    grad = np.concatenate([23 - 9 * t, 23 - 9 * t, 26 - 10 * t, np.full_like(t, 255)], axis=2)
+    base = np.concatenate([23 - 9 * t, 23 - 9 * t, 26 - 10 * t], axis=2)
+    grad = np.concatenate([base * 0.9 + np.array(RED) * 0.06, np.full_like(t, 255)], axis=2)  # dark, tinted toward the accent
     im = Image.fromarray(np.repeat(grad, W * S, axis=1).astype(np.uint8), "RGBA")
     glow = Image.new("RGBA", im.size, (0, 0, 0, 0))
     gx, gy = glow_at[0] * W * S, glow_at[1] * H * S
@@ -56,6 +60,7 @@ def save(im, name):
 
 
 # 01 Hybrid RAG: a fan of documents, dense + sparse signals merging, ranked results
+RED = hexrgb("#1f4bff")
 im, d = canvas((0.45, 0.4))
 for i, ang in enumerate((-14, -7, 0)):
     doc = Image.new("RGBA", (230 * S, 290 * S), (0, 0, 0, 0))
@@ -75,6 +80,7 @@ d.text(s(70, 730), "56% -> 87%", font=font(20), fill=CREAM)
 save(im, "rag.webp")
 
 # 02 Grounded Agents: an answer bubble whose claims point to the sources they cite
+RED = hexrgb("#ff4a1c")
 im, d = canvas((0.5, 0.35))
 rrect(d, (70, 110, 530, 360), r=26, fill=(28, 28, 32, 255))
 d.polygon(s(120, 358, 160, 358, 118, 400), fill=(28, 28, 32, 255), outline=None)
@@ -93,6 +99,7 @@ d.text(s(70, 740), "45% -> 90% GROUNDED", font=font(18), fill=CREAM)
 save(im, "agents.webp")
 
 # 03 MCP Host: agents on one side, the host in the middle, remote tools around it
+RED = hexrgb("#0f9d6b")
 im, d = canvas((0.5, 0.5))
 cx, cy = 300, 400
 tools = [(300, 140), (510, 290), (510, 510), (300, 660), (90, 510), (90, 290)]
@@ -108,6 +115,7 @@ d.text(s(cx - 30, cy - 16), "MCP", font=font(26), fill=CREAM)
 save(im, "mcp.webp")
 
 # 04 Aegis: a shield that inspects tool calls; one is let through, one is stopped
+RED = hexrgb("#7a2cff")
 im, d = canvas((0.5, 0.42))
 shield = [(300, 120), (470, 180), (460, 380), (300, 520), (140, 380), (130, 180)]
 d.polygon([v * S for p in shield for v in p], fill=(28, 28, 32, 255))
@@ -123,6 +131,7 @@ for i, (lbl, ok) in enumerate((("read_file   ok", True), ("delete_all  BLOCKED",
 save(im, "aegis.webp")
 
 # 05 BUDDY: interview chat, a score, and a week-by-week plan
+RED = hexrgb("#c2185b")
 im, d = canvas((0.5, 0.4))
 rrect(d, (70, 110, 400, 200), r=20, fill=(28, 28, 32, 255))
 lines(d, 98, 140, [240, 180], gap=30, w=5)
@@ -140,6 +149,7 @@ d.line(s(110, 650, 235, 650), fill=RED + (255,), width=3 * S)
 save(im, "buddy.webp")
 
 # 06 AI Scorecard: a readiness gauge over the quiz that feeds it
+RED = hexrgb("#a86f00")
 im, d = canvas((0.5, 0.32))
 d.arc(s(120, 120, 480, 480), 180, 360, fill=(242, 239, 233, 60), width=18 * S)
 d.arc(s(120, 120, 480, 480), 180, 300, fill=RED + (255,), width=18 * S)
