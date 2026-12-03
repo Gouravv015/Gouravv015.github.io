@@ -39,9 +39,9 @@ const boil = reduce ? 0 : setInterval(() => jitter(1.5), 150);
 
 // The counter travels left -> right along the bottom with the progress, speeding up as it goes.
 function travel(p) {
-  const pad = Math.min(48, innerWidth * 0.04);
   const eased = reduce ? 1 : p * p; // ease-in: starts slow, accelerates
-  pct.style.left = `${pad + eased * Math.max(0, innerWidth - pct.offsetWidth - 2 * pad)}px`;
+  // flush with the left edge at 0%, flush with the right edge at 100%
+  pct.style.left = `${eased * Math.max(0, innerWidth - pct.offsetWidth)}px`;
 }
 
 const hold = new URLSearchParams(location.search).has("hold"); // debug: ?hold keeps the loader up
