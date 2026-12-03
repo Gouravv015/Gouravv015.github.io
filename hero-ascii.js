@@ -50,12 +50,7 @@ new GLTFLoader().load("assets/head.glb", ({ scene: m }) => {
 });
 
 // --- layout + prebuilt layers ---
-// Two grids: the background, stars, name and greeting use the normal cells (cols x rows, cw x ch); the face is
-// drawn on a grid FINE times denser each way (fcols x frows, fcw x fch) with letters that much smaller, so it
-// shows far more detail. Face cells, cellAt, box and the eyes are all in fine-grid units.
-const FINE = 2;
 let dpr, cols, rows, cw, ch, bgLayer, bgx, rt, buf;
-let fcols, frows, fcw, fch, fineFont, faceCover = new Set(); // faceCover: normal-grid cells the face covers
 // perf: the face is drawn into its own layer only when the head re-renders, and the marquee uses pre-drawn
 // glyph tiles, so a frame is a few image copies instead of thousands of fillText calls
 let faceLayer, faceCtx, faceDirty = true, marqueeTiles = {}, lastDraw = 0, headAt = 0;
@@ -74,11 +69,6 @@ function paint(x, c, r, glyph, color) { // opaque cell: background, then glyph
   x.fillStyle = BG; x.fillRect(c * cw, r * ch, cw + 1, ch + 1);
   x.fillStyle = color; x.fillText(glyph, c * cw, r * ch);
 }
-function paintF(x, c, r, glyph, color) { // the same on the face's fine grid (x must have fineFont set)
-  x.fillStyle = BG; x.fillRect(c * fcw, r * fch, fcw + 0.5, fch + 0.5);
-  x.fillStyle = color; x.fillText(glyph, c * fcw, r * fch);
-}
-const withFine = (fn) => { const f = ctx.font; ctx.font = fineFont; fn(); ctx.font = f; };
 
 function build() {
   dpr = Math.min(devicePixelRatio, 2);
@@ -89,18 +79,14 @@ function build() {
   ctx.textBaseline = "top";
   cw = ctx.measureText("M").width; ch = fs * dpr * 1.05;
   cols = Math.ceil(out.width / cw); rows = Math.ceil(out.height / ch);
-  fineFont = `500 ${(fs * dpr) / FINE}px "Space Grotesk", sans-serif`;
-  ctx.font = fineFont; fcw = ctx.measureText("M").width; ctx.font = `500 ${fs * dpr}px "Space Grotesk", sans-serif`;
-  fch = ch / FINE;
-  fcols = Math.ceil(out.width / fcw); frows = Math.ceil(out.height / fch);
-  camera.aspect = (fcols * fcw) / (frows * fch); // cells aren't square
+  camera.aspect = (cols * cw) / (rows * ch); // cells aren't square
   camera.position.set(0, 0, 5 * Math.max(1, 0.85 / camera.aspect)); // phones: back off so it fits the width
   camera.updateProjectionMatrix();
 
   rt?.dispose();
-  rt = new THREE.WebGLRenderTarget(fcols, frows); // one pixel per fine face cell
+  rt = new THREE.WebGLRenderTarget(cols, rows);
   rt.texture.colorSpace = THREE.SRGBColorSpace;
-  buf = new Uint8Array(fcols * frows * 4);
+  buf = new Uint8Array(cols * rows * 4);
   blocked = new Set(); eyes = []; box = null;
   if (model) {
     // front-facing render: find the face's box and the eyes, then pin each eye to its point on the 3D face
@@ -110,7 +96,7 @@ function build() {
       box = cellBox();
       eyes = findEyes().map((e) => {
         const ray = new THREE.Raycaster();
-        ray.setFromCamera(new THREE.Vector2(((e.cx + 0.5) / fcols) * 2 - 1, 1 - ((e.cy + 0.5) / frows) * 2), camera);
+        ray.setFromCamera(new THREE.Vector2(((e.cx + 0.5) / cols) * 2 - 1, 1 - ((e.cy + 0.5) / rows) * 2), camera);
         const hit = ray.intersectObject(model, true)[0];
         return { ...e, local: hit ? model.worldToLocal(hit.point.clone()) : null };
       }).filter((e) => e.local);
@@ -126,7 +112,7 @@ function build() {
 
   // dim black & white field: soft waves of characters, low opacity
   [bgLayer, bgx] = layer();
-  [faceLayer, faceCtx] = layer(); faceCtx.font = fineFont; faceDirty = true;
+  [faceLayer, faceCtx] = layer(); faceDirty = true;
   bgx.fillStyle = BG; bgx.fillRect(0, 0, out.width, out.height);
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) fieldCell(c, r);
   makeMarquee();
@@ -153,7 +139,7 @@ function renderHead() { // synchronous: used while building, where the result is
   drawHead();
   const gl = renderer.getContext(); // an async read may still have its pack buffer bound: clear it first
   if (gl.PIXEL_PACK_BUFFER) gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-  renderer.readRenderTargetPixels(rt, 0, 0, fcols, frows, buf);
+  renderer.readRenderTargetPixels(rt, 0, 0, cols, rows, buf);
   letterHead();
 }
 // While the head turns, read the pixels back without stalling the page on the GPU (WebGL2 async read);
@@ -165,20 +151,20 @@ async function renderHeadAsync() {
   headPending = true;
   try {
     drawHead();
-    await renderer.readRenderTargetPixelsAsync(target, 0, 0, fcols, frows, buf);
+    await renderer.readRenderTargetPixelsAsync(target, 0, 0, cols, rows, buf);
     if (target === rt) letterHead(); // skip if a resize rebuilt everything meanwhile
   } finally { headPending = false; }
 }
 function letterHead() {
   const px = [];
-  for (let r = 0; r < frows; r++) {
-    for (let c = 0; c < fcols; c++) {
-      const i = ((frows - 1 - r) * fcols + c) * 4; // render target rows are bottom-up
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const i = ((rows - 1 - r) * cols + c) * 4; // render target rows are bottom-up
       if (buf[i + 3] >= 128) px.push([c, r, i, (0.3 * buf[i] + 0.59 * buf[i + 1] + 0.11 * buf[i + 2]) / 255]);
     }
   }
   if (!px.length) return; // empty read: keep the face we already have
-  cells = []; cellAt = new Map(); faceCover = new Set();
+  cells = []; cellAt = new Map();
   // stretch this frame's own dark..bright range over the full ramp, so features separate clearly
   const sorted = px.map((p) => p[3]).sort((a, b) => a - b);
   const lo = sorted[(sorted.length * 0.03) | 0], hi = sorted[(sorted.length * 0.985) | 0], span = Math.max(hi - lo, 0.05);
@@ -188,9 +174,8 @@ function letterHead() {
     // keep the texture's hue, set brightness from the stretched value (hair stays dark but readable)
     const f = ((0.2 + 0.8 * n) * 255) / Math.max(lum * 255, 6);
     const [R8, G8, B8] = raw.map((v) => Math.min(255, Math.max(0, (gray + (v - gray) * 1.3) * f)) | 0);
-    const cell = { c, r, raw, rgb: [R8, G8, B8], color: `rgb(${R8},${G8},${B8})`, glyph: RAMP[1 + Math.min(RAMP.length - 2, (n * (RAMP.length - 1)) | 0)] };
-    cells.push(cell); cellAt.set(r * fcols + c, cell);
-    faceCover.add(((r / FINE) | 0) * cols + ((c / FINE) | 0));
+    const cell = { c, r, raw, color: `rgb(${R8},${G8},${B8})`, glyph: RAMP[1 + Math.min(RAMP.length - 2, (n * (RAMP.length - 1)) | 0)] };
+    cells.push(cell); cellAt.set(r * cols + c, cell);
   }
   faceDirty = true;
 }
@@ -198,36 +183,6 @@ function cellBox() {
   let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
   for (const { c, r } of cells) { x0 = Math.min(x0, c); x1 = Math.max(x1, c); y0 = Math.min(y0, r); y1 = Math.max(y1, r); }
   return { x0, x1, y0, y1, w: x1 - x0, h: y1 - y0 };
-}
-
-// Paint the face layer. Thousands of tiny letters each with their own colour is slow as fillText calls (every
-// colour change costs), so: write all the letters in plain white into a mask, build the colours as a tiny image
-// (one pixel per cell) and scale it up blocky, keep it only where the letters are, and lay that over the face's
-// dark backing (another one-pixel-per-cell image). About a quarter of the time of colouring letter by letter.
-let maskC, maskX, gridC, gridX, tintC, tintX;
-function paintFace() {
-  const W = out.width, H = out.height, gw = fcols * fcw, gh = frows * fch;
-  if (!maskC || maskC.width !== W || maskC.height !== H) {
-    [maskC, maskX] = layer(); [tintC, tintX] = layer();
-    gridC = document.createElement("canvas"); gridX = gridC.getContext("2d");
-  }
-  if (gridC.width !== fcols || gridC.height !== frows) { gridC.width = fcols; gridC.height = frows; }
-  maskX.font = fineFont; maskX.textBaseline = "top";
-  maskX.clearRect(0, 0, W, H); maskX.fillStyle = "#fff";
-  const col = gridX.createImageData(fcols, frows), back = gridX.createImageData(fcols, frows), bg = [11, 11, 12];
-  for (const cl of cells) {
-    maskX.fillText(cl.glyph, cl.c * fcw, cl.r * fch);
-    const i = (cl.r * fcols + cl.c) * 4;
-    col.data.set(cl.rgb, i); col.data[i + 3] = 255;
-    back.data.set(bg, i); back.data[i + 3] = 255;
-  }
-  faceCtx.clearRect(0, 0, W, H); faceCtx.imageSmoothingEnabled = false;
-  gridX.putImageData(back, 0, 0); faceCtx.drawImage(gridC, 0, 0, gw, gh); // dark backing under the face
-  gridX.putImageData(col, 0, 0);
-  tintX.globalCompositeOperation = "source-over"; tintX.clearRect(0, 0, W, H); tintX.imageSmoothingEnabled = false;
-  tintX.drawImage(gridC, 0, 0, gw, gh);
-  tintX.globalCompositeOperation = "destination-in"; tintX.drawImage(maskC, 0, 0); // colours only where the letters are
-  faceCtx.drawImage(tintC, 0, 0);
 }
 
 // Marquee: "AKHIL SAURABH" in big bold type, sampled at one point per character cell.
@@ -274,7 +229,7 @@ function findEyes() {
   return sides.map((s, i) => {
     const cx = s.length ? s.reduce((a, cl) => a + cl.c, 0) / s.length : x0 + w * fallback[i][0];
     const cy = s.length ? s.reduce((a, cl) => a + cl.r, 0) / s.length : y0 + h * fallback[i][1];
-    return { cx, cy, rx: Math.max(2.5 * FINE, w * 0.06), ox: 0 }; // half-width in fine cells
+    return { cx, cy, rx: Math.max(2.5, w * 0.06), ox: 0 }; // half-width in cells; eyes are one row tall
   });
 }
 
@@ -309,7 +264,7 @@ function drawScramble(now) {
     const left = s.until - now;
     if (left <= 0) { scrambled.delete(i); continue; }
     const r = (i / cols) | 0, c = i % cols;
-    if (faceCover.has(i) || blocked.has(i)) continue; // face
+    if (cellAt.has(i) || blocked.has(i)) continue; // face
     if (band && r >= band.r0 && r < band.r0 + band.rows && mask[(r - band.r0) * maskW + (Math.floor((c + 0.5) * cw + off) % maskW)]) continue; // name
     if (Math.random() < 0.08) s.g = SCRAMBLE[(Math.random() * SCRAMBLE.length) | 0]; // keeps flickering while it lives
     paint(ctx, c, r, s.g, `rgba(235,235,240,${(0.15 * Math.min(1, left / 400)).toFixed(3)})`);
@@ -338,7 +293,7 @@ function drawPixels(now) {
   const max = 2 * dpr, off = (now / 1000) * MARQUEE_SPEED * dpr;
   ctx.globalAlpha = 0.55;
   for (const px of pixels) {
-    if (faceCover.has(px.r * cols + px.c)) continue; // face
+    if (cellAt.has(px.r * cols + px.c)) continue; // face
     if (band && px.r >= band.r0 && px.r < band.r0 + band.rows &&
         mask[(px.r - band.r0) * maskW + (Math.floor((px.c + 0.5) * cw + off) % maskW)]) continue; // name marquee
     const ph = el - Math.hypot(px.x - wave.x, px.y - wave.y) / (PX_SPEED * dpr); // ms since the ring reached it
@@ -374,7 +329,6 @@ function frame(now) {
   const dt = Math.min(t - (lastT || t), 0.25); lastT = t;
   const ease = (rate) => (reduce ? 1 : 1 - Math.exp(-dt * rate)); // frame-rate independent smoothing
   const pc = (ptr.x * dpr) / cw, pr = (ptr.y * dpr) / ch;
-  const fpc = (ptr.x * dpr) / fcw, fpr = (ptr.y * dpr) / fch; // pointer on the face's fine grid
 
   // background field: a few cells change each frame
   if (!reduce) for (let k = 0; k < 30; k++) fieldCell((Math.random() * cols) | 0, (Math.random() * rows) | 0);
@@ -402,8 +356,8 @@ function frame(now) {
 
   if (box) {
     // head turns toward the pointer; back to facing front when idle
-    const ty = active ? Math.max(-1, Math.min(1, (fpc - (box.x0 + box.w / 2)) / (fcols / 2))) * MAX_YAW : 0;
-    const tp = active ? Math.max(-1, Math.min(1, (fpr - (box.y0 + box.h * 0.4)) / (frows / 2))) * MAX_PITCH : 0;
+    const ty = active ? Math.max(-1, Math.min(1, (pc - (box.x0 + box.w / 2)) / (cols / 2))) * MAX_YAW : 0;
+    const tp = active ? Math.max(-1, Math.min(1, (pr - (box.y0 + box.h * 0.4)) / (rows / 2))) * MAX_PITCH : 0;
     yaw += (ty - yaw) * ease(5); pitch += (tp - pitch) * ease(5);
     // re-rendering the head (GPU read-back + re-lettering ~thousands of cells) is the costly part, so it
     // happens at most ~14 times a second while the head turns; eyes and the rest still update every frame
@@ -413,28 +367,30 @@ function frame(now) {
       renderHeadAsync();
       renderedAt = [yaw, pitch];
     }
-    if (faceDirty) { paintFace(); faceDirty = false; }
+    if (faceDirty) {
+      faceCtx.clearRect(0, 0, faceLayer.width, faceLayer.height);
+      for (const cl of cells) paint(faceCtx, cl.c, cl.r, cl.glyph, cl.color);
+      faceDirty = false;
+    }
     ctx.drawImage(faceLayer, 0, 0);
-    withFine(() => {
-      // flicker: a few random letters through the face
-      if (!reduce) for (let k = 0; k < cells.length * 0.006; k++) {
-        const cl = cells[(Math.random() * cells.length) | 0];
-        paintF(ctx, cl.c, cl.r, GLITCH[(Math.random() * GLITCH.length) | 0], cl.color);
-      }
-      // pointer ripple: scramble + glow
-      if (active) {
-        const R = 6 * FINE;
-        for (let r = Math.floor(fpr - R / 2); r <= fpr + R / 2; r++) {
-          for (let c = Math.floor(fpc - R); c <= fpc + R; c++) {
-            const cl = cellAt.get(r * fcols + c), d = Math.hypot(c - fpc, (r - fpr) * 2);
-            if (!cl || d >= R) continue;
-            const g = 1 - d / R, [a, b, e] = cl.raw.map((v) => (Math.min(255, v * 1.8) + (255 - Math.min(255, v * 1.8)) * g) | 0);
-            paintF(ctx, c, r, GLITCH[((t * 20 + c + r) | 0) % GLITCH.length], `rgb(${a},${b},${e})`);
-          }
+    // flicker: a few random letters through the face
+    if (!reduce) for (let k = 0; k < cells.length * 0.012; k++) {
+      const cl = cells[(Math.random() * cells.length) | 0];
+      paint(ctx, cl.c, cl.r, GLITCH[(Math.random() * GLITCH.length) | 0], cl.color);
+    }
+    // pointer ripple: scramble + glow
+    if (active) {
+      const R = 6;
+      for (let r = Math.floor(pr - R / 2); r <= pr + R / 2; r++) {
+        for (let c = Math.floor(pc - R); c <= pc + R; c++) {
+          const cl = cellAt.get(r * cols + c), d = Math.hypot(c - pc, (r - pr) * 2);
+          if (!cl || d >= R) continue;
+          const g = 1 - d / R, [a, b, e] = cl.raw.map((v) => (Math.min(255, v * 1.8) + (255 - Math.min(255, v * 1.8)) * g) | 0);
+          paint(ctx, c, r, GLITCH[((t * 20 + c + r) | 0) % GLITCH.length], `rgb(${a},${b},${e})`);
         }
       }
-      drawEyes(t, active, fpc, fpr, ease(12));
-    });
+    }
+    drawEyes(t, active, pc, pr, ease(12));
   }
   if (greetAt !== null && t > greetAt) { ctx.globalAlpha = DIM; drawGreeting(t - greetAt, t); ctx.globalAlpha = 1; }
   raf = requestAnimationFrame(frame);
@@ -445,25 +401,20 @@ function drawEyes(t, active, pc, pr, k) {
   model.updateMatrixWorld();
   for (const e of eyes) {
     const p = model.localToWorld(e.local.clone()).project(camera);
-    e.cx = ((p.x + 1) / 2) * fcols - 0.5; e.cy = ((1 - p.y) / 2) * frows - 0.5;
+    e.cx = ((p.x + 1) / 2) * cols - 0.5; e.cy = ((1 - p.y) / 2) * rows - 0.5;
     // iris slides toward the pointer (sideways only: the eye is a single row), rest = straight ahead
     let tx = 0;
-    if (active) tx = Math.max(-1, Math.min(1, (pc - e.cx) / (20 * FINE))) * e.rx * 0.45; // stays inside the eye
+    if (active) tx = Math.max(-1, Math.min(1, (pc - e.cx) / 20)) * (e.rx - 1.5);
     e.ox += (tx - e.ox) * k;
-    // the face's own letters already draw the eye (whites, lids, lashes); on top of that only a small dark iris
-    // and pupil are painted, sliding toward the pointer, so the eye stays the face's and doesn't turn into a block
-    const px = e.cx + e.ox, r0 = Math.round(e.cy - (FINE - 1) / 2);
-    for (let r = r0; r < r0 + FINE; r++) {
-      if (blink) { // the lid comes down: the eye's width in the skin colour from just above it
-        for (let c = Math.round(e.cx - e.rx * 0.8); c <= Math.round(e.cx + e.rx * 0.8); c++)
-          paintF(ctx, c, r, r === r0 + FINE - 1 ? "-" : " ", cellAt.get((r0 - 1) * fcols + c)?.color || "#7a5a44");
-        continue;
-      }
-      for (let c = Math.round(px - 1.5); c <= Math.round(px + 1.5); c++) {
-        const d = Math.abs(c - px);
-        if (d < 0.75) paintF(ctx, c, r, "@", "#0d0805");      // pupil
-        else paintF(ctx, c, r, "o", "#4a2c18");               // iris
-      }
+    const px = e.cx + e.ox, r = Math.round(e.cy);
+    for (let c = Math.round(e.cx - e.rx); c <= Math.round(e.cx + e.rx); c++) {
+      const skin = cellAt.get(r * cols + c)?.color || "#7a5a44";
+      if (blink) { paint(ctx, c, r, "-", skin); continue; }
+      const d = Math.abs(c - px), edge = Math.abs(c - e.cx) / e.rx; // 0 centre .. 1 corner
+      if (d < 0.5) paint(ctx, c, r, "o", "#120a05");             // pupil
+      else if (d < 1.5) paint(ctx, c, r, "O", "#6e4426");        // iris
+      else if (edge > 0.8) paint(ctx, c, r, ".", "#a69a8a");     // tapered corners
+      else paint(ctx, c, r, "c", "#cfc5b6");                     // soft off-white
     }
   }
 }
@@ -473,9 +424,8 @@ function drawGreeting(el, t) {
   const n = reduce ? 1e9 : Math.floor(el * 32);
   const w = Math.max(...GREETING.map((s) => s.length)) + 4, h = GREETING.length + 2;
   let bx, by, tail;
-  const b = box && { x1: Math.ceil(box.x1 / FINE), y0: Math.floor(box.y0 / FINE), h: box.h / FINE }; // face box in normal cells
-  if (b && b.x1 + 4 + w < cols - 1) { bx = b.x1 + 4; by = Math.max(1, Math.round(b.y0 + b.h * 0.18)); tail = "left"; }
-  else { bx = Math.max(1, Math.round(cols / 2 - w / 2)); by = Math.max(2, (b ? b.y0 : rows / 3) - h - 2); tail = "down"; }
+  if (box && box.x1 + 4 + w < cols - 1) { bx = box.x1 + 4; by = Math.max(1, Math.round(box.y0 + box.h * 0.18)); tail = "left"; }
+  else { bx = Math.max(1, Math.round(cols / 2 - w / 2)); by = Math.max(2, (box ? box.y0 : rows / 3) - h - 2); tail = "down"; }
   const line = "-".repeat(w - 2), edge = "rgba(232,230,225,.85)";
   const rowsTxt = ["." + line + ".", ...GREETING.map((s) => "| " + s.padEnd(w - 4) + " |"), "'" + line + "'"];
   let typed = n;
