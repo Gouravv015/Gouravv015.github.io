@@ -138,11 +138,78 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
     const r = statement.getBoundingClientRect(); // fill runs while the statement crosses the screen
     fill(clamp((h * 0.85 - r.top) / (r.height + h * 0.3)));
   }
+  // Photo frame: once every word is lit (and the last tag has popped), the frame opens in the middle of the
+  // statement and the text flows around it. CSS can't float something in the middle of a paragraph, so each
+  // line the frame covers gets an inline spacer as wide as the gap, inserted at the first word that would run
+  // into the frame; the frame is centred vertically on the result.
   const card = document.querySelector(".about-card");
+  let holeOpen = false, holeTimer = 0;
+  const holes = () => [...statement.querySelectorAll(".about-hole")];
+  const topLevel = (n) => { while (n.parentNode !== statement) n = n.parentNode; return n; };
+  function carve(imgTop) {
+    holes().forEach((h) => { h.nextSibling?.nodeType === 3 && h.nextSibling.remove(); h.remove(); });
+    const fs = parseFloat(getComputedStyle(statement).fontSize), W = card.offsetWidth, H = card.offsetHeight, gap = fs * 0.3;
+    const cx = statement.clientWidth / 2, left = cx - W / 2 - gap, right = cx + W / 2 + gap;
+    const top = imgTop - gap * 0.4, bottom = imgTop + H + gap * 0.4, done = []; // baselines of lines already gapped (a unit's middle sits ~.35em above its baseline)
+    for (let guard = 0; guard < 30; guard++) {
+      const u = units.find((u) => {
+        const t = u.offsetTop, b = t + u.offsetHeight;
+        return b > top && t < bottom && !done.some((y) => y - (t + b) / 2 > -fs * 0.2 && y - (t + b) / 2 < fs * 0.7) && u.offsetLeft + u.offsetWidth > left;
+      });
+      if (!u) break;
+      const sp = Object.assign(document.createElement("span"), { className: "about-hole" });
+      sp.setAttribute("aria-hidden", "true");
+      const at = topLevel(u); at.before(sp, " ");
+      sp.style.width = `${Math.max(0, right - sp.offsetLeft)}px`;
+      done.push(sp.offsetTop); // the 1px spacer sits on its line's baseline
+    }
+  }
+  function layoutHole() { // run with transitions off; leaves the spacers at their final widths
+    const narrow = matchMedia("(max-width: 700px)").matches;
+    statement.classList.toggle("holed", !narrow);
+    if (narrow) return carve(-1e9);
+    let imgTop = (statement.offsetHeight - card.offsetHeight) / 2;
+    for (let i = 0; i < 4; i++) { // the gaps add lines, which moves the centre: settle it
+      carve(imgTop);
+      const next = Math.max(0, (statement.offsetHeight - card.offsetHeight) / 2);
+      if (Math.abs(next - imgTop) < 4) break;
+      imgTop = next;
+    }
+    card.style.top = `${imgTop}px`;
+  }
+  function openHole() {
+    statement.classList.add("measuring");
+    layoutHole();
+    const widths = holes().map((h) => h.style.width);
+    holes().forEach((h) => (h.style.width = "0px"));
+    statement.classList.remove("holed");
+    void statement.offsetWidth;
+    statement.classList.remove("measuring");
+    requestAnimationFrame(() => {
+      if (!holeOpen) return;
+      statement.classList.toggle("holed", !matchMedia("(max-width: 700px)").matches);
+      holes().forEach((h, i) => (h.style.width = widths[i]));
+      card.classList.add("show");
+    });
+  }
+  function closeHole() {
+    card.classList.remove("show");
+    statement.classList.remove("holed");
+    holes().forEach((h) => (h.style.width = "0px"));
+    holeTimer = setTimeout(() => !holeOpen && holes().forEach((h) => { h.nextSibling?.nodeType === 3 && h.nextSibling.remove(); h.remove(); }), 700);
+  }
   const fill = (q) => {
     const n = Math.round(q * units.length); units.forEach((u, i) => u.classList.toggle("lit", i < n));
-    card?.classList.toggle("show", n >= units.length); // pops up once every word is lit
+    const full = n >= units.length;
+    if (!card || full === holeOpen) return;
+    holeOpen = full; clearTimeout(holeTimer);
+    if (full) holeTimer = setTimeout(openHole, reduce ? 0 : 450); // after the last tag has popped open
+    else closeHole();
   };
+  const relayout = () => { if (holeOpen && card.classList.contains("show")) { statement.classList.add("measuring"); layoutHole(); void statement.offsetWidth; statement.classList.remove("measuring"); } };
+  let lastHoleW = innerWidth;
+  addEventListener("resize", () => { if (innerWidth !== lastHoleW) { lastHoleW = innerWidth; relayout(); } });
+  document.fonts?.ready.then(relayout);
   if (reduce) fill(1);
   else if (window.gsap && window.ScrollTrigger && window.Lenis) {
     // Lenis smooths the scroll itself; GSAP ScrollTrigger drives everything below off it

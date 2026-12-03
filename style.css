@@ -307,21 +307,28 @@ a { color: inherit; }
 }
 .tag.lit { max-width: 14em; padding-inline: .6em; margin-inline: 0; transform: rotate(var(--r, -3deg)) scale(1); }
 .nw { white-space: nowrap; }
-/* portrait photo frame inside the statement: like the tags it starts folded (no width or height, so the
-   passage reads straight through) and, once every word is lit, opens up with the words around it moving
-   aside to make room (script.js adds .show) */
+/* portrait photo frame in the middle of the statement, with the text flowing around it on both sides: once
+   every word is lit script.js widens the statement, places the frame in its centre and opens a gap in each
+   line it covers (.about-hole spacers, which grow from nothing so the words slide apart) */
+.statement { position: relative; transition: max-width .6s cubic-bezier(.2,.8,.2,1); }
+.statement.holed { max-width: 26ch; }
+.about-hole { display: inline-block; width: 0; height: 1px; transition: width .6s cubic-bezier(.2,.8,.2,1); }
+.measuring, .measuring * { transition: none !important; }
 .about-card {
   --w: min(clamp(9rem, 16vw, 14rem), 30svh); /* capped by height too, so the opened passage still fits one screen */
-  display: inline-grid; place-items: center; vertical-align: middle; overflow: hidden;
-  width: var(--w); height: calc(var(--w) * 4 / 3); margin: .12em .25em;
+  display: none; place-items: center; overflow: hidden;
+  width: var(--w); height: calc(var(--w) * 4 / 3);
   background: #1a1a1c; border: .4rem solid #e8dfcc; border-radius: .8rem; box-shadow: 0 1.5rem 3rem rgba(0,0,0,.55);
-  transform: rotate(-5deg) scale(1);
-  transition: width .6s cubic-bezier(.2,.8,.2,1), height .6s cubic-bezier(.2,.8,.2,1), margin .6s cubic-bezier(.2,.8,.2,1),
-              border-width .6s cubic-bezier(.2,.8,.2,1), transform .7s cubic-bezier(.34,1.7,.5,1) .12s;
 }
+.js .about-card {
+  display: grid; position: absolute; left: 50%; top: 0; translate: -50% 0;
+  transform: rotate(0deg) scale(0); transition: transform .7s cubic-bezier(.34,1.7,.5,1) .1s;
+}
+.js .about-card.show { transform: rotate(-5deg) scale(1); }
+/* phones: too narrow for text on both sides, so the frame just sits between the lines */
+@media (max-width: 700px) { .js .about-card { position: static; translate: none; margin: .4em auto; } .js .about-card:not(.show) { display: none; } }
 .about-card img { width: 100%; height: 100%; object-fit: cover; }
 .about-card__ph { font: 500 .72rem/1 "JetBrains Mono", monospace; letter-spacing: .12em; text-transform: uppercase; color: #6b6b70; }
-.js .about-card:not(.show) { width: 0; height: 0; margin: 0 -.13em; border-width: 0; transform: rotate(0deg) scale(0); } /* without JS it just sits open */
 
 /* Contact */
 .contact-big {
