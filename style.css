@@ -118,6 +118,12 @@ a { color: inherit; }
 .project-links a { text-decoration: none; }
 .project-links a:hover { color: var(--accent); }
 
+/* Toolkit: 3D keyboard (keyboard.js) */
+.keyboard-wrap { position: relative; }
+#keyboard { width: 100%; height: clamp(300px, min(62vh, 115vw), 640px); display: block; touch-action: pan-y; }
+.keyboard-caption { text-align: center; margin-top: .5rem; min-height: 1.5em; }
+.keyboard-caption strong { color: var(--accent); font-weight: 400; }
+
 /* About */
 .about-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: clamp(2rem, 6vw, 6rem); }
 .big { font-size: clamp(1.5rem, 3vw, 2.4rem); line-height: 1.25; letter-spacing: -.02em; }

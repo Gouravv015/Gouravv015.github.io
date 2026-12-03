@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="style.css?v=17">
 </head>
 <body class="loading">
   <div class="loader" id="loader" role="status" aria-label="Loading">
@@ -26,6 +26,7 @@
     <a href="#top" class="logo">AKHIL<span>.</span></a>
     <nav aria-label="Primary">
       <a href="#work">Work</a>
+      <a href="#skills">Skills</a>
       <a href="#about">About</a>
       <a href="#contact">Contact</a>
     </nav>
@@ -89,8 +90,18 @@
       </article>
     </section>
 
+    <section class="section skills" id="skills">
+      <h2 class="section-title reveal"><span class="mono">02</span> Toolkit</h2>
+      <div class="keyboard-wrap reveal">
+        <canvas id="keyboard" aria-hidden="true"></canvas>
+        <p class="keyboard-caption mono" id="keyboard-caption" aria-live="polite">hover, click or type on the keys</p>
+      </div>
+      <!-- filled from the SKILLS list in keyboard.js, for screen readers -->
+      <ul class="sr-only" id="skills-list" aria-label="Skills"></ul>
+    </section>
+
     <section class="section about" id="about">
-      <h2 class="section-title reveal"><span class="mono">02</span> About</h2>
+      <h2 class="section-title reveal"><span class="mono">03</span> About</h2>
       <div class="about-grid">
         <!-- TODO: Akhil's real bio -->
         <p class="big reveal">I'm Akhil — a developer who cares about clean code, quick load times and interfaces that feel good to use.</p>
@@ -105,7 +116,7 @@
     </section>
 
     <section class="section contact" id="contact">
-      <h2 class="section-title reveal"><span class="mono">03</span> Contact</h2>
+      <h2 class="section-title reveal"><span class="mono">04</span> Contact</h2>
       <!-- TODO: Akhil's real email + profile URLs -->
       <a class="contact-big reveal" href="mailto:hello@example.com">Let's talk →</a>
       <div class="socials reveal">
@@ -119,7 +130,8 @@
   <footer class="footer mono">© <span id="year"></span> Akhil</footer>
 
   <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
-  <script type="module" src="hero-ascii.js?v=16"></script>
-  <script src="script.js?v=16"></script>
+  <script type="module" src="hero-ascii.js?v=17"></script>
+  <script type="module" src="keyboard.js?v=17"></script>
+  <script src="script.js?v=17"></script>
 </body>
 </html>
