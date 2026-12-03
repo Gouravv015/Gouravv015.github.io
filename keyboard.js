@@ -23,13 +23,13 @@ const IDLE_TEXT = "akhil saurabh ";
 const k = (label, w = 1, code = null, kind = "a") => ({ label, w, code, kind });
 const letters = (s) => [...s].map((c) => k(c, 1, "Key" + c));
 const LAYOUT = [
-  [k("Esc", 1, "Escape", "x"), ...Array.from({ length: 12 }, (_, i) => k("F" + (i + 1), 1, "F" + (i + 1), "m")), k("Del", 1, "Delete", "m"), k("", 1, null, "knob")],
-  [k("~", 1, "Backquote"), ...[..."1234567890"].map((d) => k(d, 1, "Digit" + d)), k("-", 1, "Minus"), k("=", 1, "Equal"), k("⌫", 2, "Backspace", "m")],
-  [k("Tab", 1.5, "Tab", "m"), ...letters("QWERTYUIOP"), k("[", 1, "BracketLeft"), k("]", 1, "BracketRight"), k("\\", 1.5, "Backslash", "m")],
-  [k("Caps", 1.75, "CapsLock", "m"), ...letters("ASDFGHJKL"), k(";", 1, "Semicolon"), k("'", 1, "Quote"), k("Enter", 2.25, "Enter", "x")],
-  [k("Shift", 2.25, "ShiftLeft", "m"), ...letters("ZXCVBNM"), k(",", 1, "Comma"), k(".", 1, "Period"), k("/", 1, "Slash"), k("Shift", 1.75, "ShiftRight", "m"), k("↑", 1, "ArrowUp", "m")],
+  [k("Esc", 1, "Escape", "x"), ...Array.from({ length: 12 }, (_, i) => k("F" + (i + 1), 1, "F" + (i + 1), "m")), k("Prt", 1, "PrintScreen", "m"), k("Del", 1, "Delete", "m"), k("", 1, null, "knob")],
+  [k("~", 1, "Backquote"), ...[..."1234567890"].map((d) => k(d, 1, "Digit" + d)), k("-", 1, "Minus"), k("=", 1, "Equal"), k("⌫", 2, "Backspace", "m"), k("PgUp", 1, "PageUp", "m")],
+  [k("Tab", 1.5, "Tab", "m"), ...letters("QWERTYUIOP"), k("[", 1, "BracketLeft"), k("]", 1, "BracketRight"), k("\\", 1.5, "Backslash", "m"), k("PgDn", 1, "PageDown", "m")],
+  [k("Caps", 1.75, "CapsLock", "m"), ...letters("ASDFGHJKL"), k(";", 1, "Semicolon"), k("'", 1, "Quote"), k("Enter", 2.25, "Enter", "x"), k("Home", 1, "Home", "m")],
+  [k("Shift", 2.25, "ShiftLeft", "m"), ...letters("ZXCVBNM"), k(",", 1, "Comma"), k(".", 1, "Period"), k("/", 1, "Slash"), k("Shift", 1.75, "ShiftRight", "m"), k("↑", 1, "ArrowUp", "m"), k("End", 1, "End", "m")],
   [k("Ctrl", 1.25, "ControlLeft", "m"), k("Win", 1.25, "MetaLeft", "m"), k("Alt", 1.25, "AltLeft", "m"), k("", 6.25, "Space"), k("Alt", 1, "AltRight", "m"),
-   k("Fn", 1, null, "m"), k("←", 1, "ArrowLeft", "m"), k("↓", 1, "ArrowDown", "m"), k("→", 1, "ArrowRight", "m")],
+   k("Fn", 1, null, "m"), k("Ctrl", 1, "ControlRight", "m"), k("←", 1, "ArrowLeft", "m"), k("↓", 1, "ArrowDown", "m"), k("→", 1, "ArrowRight", "m")],
 ];
 // sculpted profile: each row angled and raised a little differently, like an OEM keycap set
 const ROW_TILT = [-0.14, -0.1, -0.05, 0, 0.05, 0.09], ROW_LIFT = [0.07, 0.05, 0.02, 0, 0, 0.02];
@@ -94,7 +94,7 @@ const brushedRough = noiseTexture(512, (x, n) => {
 brushedRough.repeat.set(3, 1);
 
 const U = 1, GAP = 0.07, CAP_H = 0.46, TAPER = 0.075, TRAVEL = 0.16, FROW_GAP = 0.3, BEZEL = 0.5;
-const KEYS_W = 15 * U, KEYS_D = 6 * U + FROW_GAP;
+const KEYS_W = 16 * U, KEYS_D = 6 * U + FROW_GAP;
 const W = KEYS_W + 2 * BEZEL, D = KEYS_D + 2 * BEZEL;
 const board = new THREE.Group();
 board.rotation.x = 0.06; // typing angle
@@ -204,16 +204,16 @@ function legendTexture(key) {
     x.fillStyle = g; x.fillRect(0, 0, Wpx, H);
     x.fillStyle = st.text; x.textBaseline = "middle";
     if (key.skill) {
-      x.globalAlpha = 0.5; x.font = "600 20px 'JetBrains Mono', monospace"; x.textAlign = "left";
-      x.fillText(key.label, 12, 20); x.globalAlpha = 1;
-      if (logo) x.drawImage(logo, 30, 30, 68, 68);
+      x.globalAlpha = 0.75; x.font = "800 24px 'JetBrains Mono', monospace"; x.textAlign = "left";
+      x.fillText(key.label, 12, 22); x.globalAlpha = 1;
+      if (logo) x.drawImage(logo, 26, 28, 78, 78);
       else { x.font = "700 18px 'Space Grotesk', sans-serif"; x.textAlign = "center"; x.fillText(key.skill[0], Wpx / 2, H / 2); }
     } else if (key.label.length === 1) {
-      x.font = "500 44px 'Space Grotesk', sans-serif"; x.textAlign = "center"; x.fillText(key.label, Wpx / 2, H / 2 + 2);
+      x.font = "700 62px 'Space Grotesk', sans-serif"; x.textAlign = "center"; x.fillText(key.label, Wpx / 2, H / 2 + 3);
     } else if (key.w > 1) { // modifiers: legend top-left, like real caps
-      x.font = "500 24px 'Space Grotesk', sans-serif"; x.textAlign = "left"; x.fillText(key.label, 16, 30);
+      x.font = "700 34px 'Space Grotesk', sans-serif"; x.textAlign = "left"; x.fillText(key.label, 16, 36);
     } else {
-      x.font = "500 28px 'Space Grotesk', sans-serif"; x.textAlign = "center"; x.fillText(key.label, Wpx / 2, H / 2 + 2);
+      x.font = `700 ${key.label.length > 3 ? 28 : key.label.length > 2 ? 32 : 40}px 'Space Grotesk', sans-serif`; x.textAlign = "center"; x.fillText(key.label, Wpx / 2, H / 2 + 2);
     }
     tex.needsUpdate = true;
   };
