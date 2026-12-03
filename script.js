@@ -139,6 +139,7 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
     const h = innerHeight;
     const p = clamp(scrollY / h), e = 1 - (1 - p) ** 2; // hero: 0 at the top, 1 one screen down
     hero.style.transform = `translateY(${0.3 * h * e}px) scale(${1 - 0.3 * e}) rotate(${7 * e}deg)`;
+    hero.style.borderRadius = `${40 * e}px`;
     hero.style.outlineColor = `rgba(255,255,255,${0.18 * Math.min(1, p * 4)})`;
     const k = clamp((p - 0.55) / 0.4);
     for (const el of aboutBits) { el.style.opacity = k; el.style.transform = `translateY(${120 * (1 - k)}px)`; }
@@ -153,7 +154,7 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
   else if (window.gsap && window.ScrollTrigger && window.Lenis) {
     // Lenis smooths the scroll itself; GSAP ScrollTrigger drives the hero and the word fill off it
     gsap.registerPlugin(ScrollTrigger);
-    const lenis = new Lenis({ lerp: 0.07, wheelMultiplier: 0.9, anchors: true });
+    const lenis = new Lenis({ lerp: 0.1, anchors: true });
     window.lenis = lenis; // handy for scrollTo from the console
     lenis.on("scroll", ScrollTrigger.update);
     gsap.ticker.add((t) => lenis.raf(t * 1000));
@@ -162,15 +163,15 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
     // re-measure once the loader is gone and the web fonts are in (both change the page's layout)
     addEventListener("loader:done", () => ScrollTrigger.refresh(), { once: true });
     document.fonts?.ready.then(() => ScrollTrigger.refresh());
-    // The hero pins for an extra 1.2 screens of scroll and slowly shrinks, tilts and rounds into a card
-    // (scrub 1.2 = it trails the wheel by ~a second, so it glides); then it lets go and scrolls away,
-    // and only after that does the About content rise in.
-    gsap.timeline({ scrollTrigger: { trigger: hero, start: "top top", end: "+=120%", pin: true, scrub: 1.2, invalidateOnRefresh: true } })
-      .fromTo(hero, { scale: 1, rotation: 0, borderRadius: 0, outlineColor: "rgba(255,255,255,0)" },
-        { scale: 0.72, rotation: 6, borderRadius: 48, outlineColor: "rgba(255,255,255,0.18)", ease: "power1.inOut" });
+    // Like the reference: the hero isn't held, it scrolls up and away while it shrinks, tilts and rounds
+    // its corners; About's content rises in once the hero is more than half gone.
+    gsap.fromTo(hero, { y: 0, scale: 1, rotation: 0, borderRadius: 0, outlineColor: "rgba(255,255,255,0)" }, {
+      y: () => innerHeight * 0.3, scale: 0.7, rotation: 7, borderRadius: 40, outlineColor: "rgba(255,255,255,0.18)", ease: "power1.out",
+      scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.4, invalidateOnRefresh: true },
+    });
     const aboutIn = gsap.fromTo(aboutBits, { autoAlpha: 0, y: 120 }, {
       autoAlpha: 1, y: 0, ease: "power2.out", stagger: 0.1,
-      scrollTrigger: { trigger: "#about", start: "top 70%", end: "top 15%", scrub: 1.2 },
+      scrollTrigger: { trigger: "#about", start: "top 45%", end: "top 5%", scrub: 0.4 },
     });
     ScrollTrigger.create({ trigger: statement, start: "top 80%", end: "bottom 45%", onUpdate: (st) => fill(st.progress) });
     // after a re-measure GSAP can keep a stale frame (seen: About fully shown at the top of the page);
