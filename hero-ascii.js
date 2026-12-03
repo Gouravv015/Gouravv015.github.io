@@ -155,7 +155,7 @@ function findEyes() {
   return sides.map((s, i) => {
     const cx = s.length ? s.reduce((a, cl) => a + cl.c, 0) / s.length : x0 + w * fallback[i][0];
     const cy = s.length ? s.reduce((a, cl) => a + cl.r, 0) / s.length : y0 + h * fallback[i][1];
-    return { cx, cy, rx: Math.max(3, w * 0.09), ry: Math.max(1, h * 0.03), ox: 0, oy: 0 };
+    return { cx, cy, rx: Math.max(2.5, w * 0.06), ox: 0 }; // half-width in cells; eyes are one row tall
   });
 }
 
@@ -242,25 +242,19 @@ function drawEyes(t, active, pc, pr, k) {
   for (const e of eyes) {
     const p = model.localToWorld(e.local.clone()).project(camera);
     e.cx = ((p.x + 1) / 2) * cols - 0.5; e.cy = ((1 - p.y) / 2) * rows - 0.5;
-    // pupil target: toward the pointer, limited to the eye; rest = straight ahead
-    let tx = 0, ty = 0;
-    if (active) {
-      const dx = pc - e.cx, dy = (pr - e.cy) * 2, len = Math.hypot(dx, dy) || 1, k = Math.min(1, len / 20);
-      tx = (dx / len) * k * (e.rx - 2); ty = (dy / len) * k * Math.max(0, e.ry - 0.5);
-    }
-    e.ox += (tx - e.ox) * k; e.oy += (ty - e.oy) * k;
-    const px = e.cx + e.ox, py = e.cy + e.oy;
-    for (let r = Math.round(e.cy - e.ry); r <= Math.round(e.cy + e.ry); r++) {
-      for (let c = Math.round(e.cx - e.rx); c <= Math.round(e.cx + e.rx); c++) {
-        if (((c - e.cx) / e.rx) ** 2 + ((r - e.cy) / e.ry) ** 2 > 1.05) continue;
-        const skin = cellAt.get(r * cols + c)?.color || "#7a5a44";
-        if (blink) { paint(ctx, c, r, r === Math.round(e.cy) ? "-" : " ", skin); continue; }
-        // white, brown iris ring, dark pupil hole (cells are ~2x taller than wide)
-        const d = Math.hypot(c - px, (r - py) * 2);
-        if (d < 1) paint(ctx, c, r, " ", BG);
-        else if (d < 2.2) paint(ctx, c, r, "0", "#9a6438");
-        else paint(ctx, c, r, "W", "#ece6dc");
-      }
+    // iris slides toward the pointer (sideways only: the eye is a single row), rest = straight ahead
+    let tx = 0;
+    if (active) tx = Math.max(-1, Math.min(1, (pc - e.cx) / 20)) * (e.rx - 1.5);
+    e.ox += (tx - e.ox) * k;
+    const px = e.cx + e.ox, r = Math.round(e.cy);
+    for (let c = Math.round(e.cx - e.rx); c <= Math.round(e.cx + e.rx); c++) {
+      const skin = cellAt.get(r * cols + c)?.color || "#7a5a44";
+      if (blink) { paint(ctx, c, r, "-", skin); continue; }
+      const d = Math.abs(c - px), edge = Math.abs(c - e.cx) / e.rx; // 0 centre .. 1 corner
+      if (d < 0.5) paint(ctx, c, r, "o", "#120a05");             // pupil
+      else if (d < 1.5) paint(ctx, c, r, "O", "#6e4426");        // iris
+      else if (edge > 0.8) paint(ctx, c, r, ".", "#a69a8a");     // tapered corners
+      else paint(ctx, c, r, "c", "#cfc5b6");                     // soft off-white
     }
   }
 }
