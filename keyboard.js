@@ -34,9 +34,9 @@ const LAYOUT = [
 // sculpted profile: each row angled and raised a little differently, like an OEM keycap set
 const ROW_TILT = [-0.14, -0.1, -0.05, 0, 0.05, 0.09], ROW_LIFT = [0.07, 0.05, 0.02, 0, 0, 0.02];
 const KIND = {
-  a: { side: 0x242428, top: ["#2e2e33", "#222226"], text: "#ebe7df" },
-  m: { side: 0x3b3b41, top: ["#4a4a51", "#3c3c42"], text: "#ebe7df" },
-  x: { side: 0xa7d42c, top: ["#d4ff5c", "#b8e83a"], text: "#151515" },
+  a: { side: 0x1d1d21, top: ["#3a3a40", "#303035"], text: "#f2efe9" },
+  m: { side: 0x2f2f35, top: ["#5a5a62", "#4c4c53"], text: "#f2efe9" },
+  x: { side: 0x94bd24, top: ["#e0ff70", "#cdf552"], text: "#111111" },
 };
 
 const canvas = document.getElementById("keyboard");
@@ -93,7 +93,7 @@ const brushedRough = noiseTexture(512, (x, n) => {
 });
 brushedRough.repeat.set(3, 1);
 
-const U = 1, GAP = 0.07, CAP_H = 0.46, TAPER = 0.075, TRAVEL = 0.16, FROW_GAP = 0.3, BEZEL = 0.5;
+const U = 1, GAP = 0.07, CAP_H = 0.5, TAPER = 0.13, TRAVEL = 0.16, FROW_GAP = 0.3, BEZEL = 0.5;
 const KEYS_W = 15 * U, KEYS_D = 6 * U + FROW_GAP;
 const W = KEYS_W + 2 * BEZEL, D = KEYS_D + 2 * BEZEL;
 const board = new THREE.Group();
@@ -159,13 +159,13 @@ board.add(glow);
 }
 
 // --- keycaps ---
-const DISH = 0.035; // depth of the scoop in each keycap's top
+const DISH = 0.045; // depth of the scoop in each keycap's top
 const capGeoCache = new Map();
 // Tapered, rounded keycap with a cylindrical dish on top (across the key; along it for long keys).
 // The top face (BoxGeometry group 2) gets the legend texture, so the print follows the dish.
 function capGeometry(wu) {
   if (capGeoCache.has(wu)) return capGeoCache.get(wu);
-  const w = wu * U - GAP, d = U - GAP, g = new RoundedBoxGeometry(w, CAP_H, d, 6, 0.07);
+  const w = wu * U - GAP, d = U - GAP, g = new RoundedBoxGeometry(w, CAP_H, d, 8, 0.11);
   const p = g.attributes.position, n = g.attributes.normal, alongZ = wu > 2.25;
   for (let i = 0; i < p.count; i++) {
     const t = (p.getY(i) + CAP_H / 2) / CAP_H; // 0 bottom .. 1 top
@@ -186,10 +186,10 @@ function capGeometry(wu) {
   return g;
 }
 const sideMats = Object.fromEntries(Object.entries(KIND).map(([kd, v]) =>
-  [kd, new THREE.MeshStandardMaterial({ color: v.side, roughness: 0.72, bumpMap: grain, bumpScale: 0.6 })]));
+  [kd, new THREE.MeshStandardMaterial({ color: v.side, roughness: 0.6, bumpMap: grain, bumpScale: 0.6 })]));
 
 function legendTexture(key) {
-  const st = KIND[key.kind], H = 192, Wpx = Math.round(H * key.w), S = H / 128;
+  const st = KIND[key.kind], H = 256, Wpx = Math.round(H * key.w), S = H / 128;
   const c = document.createElement("canvas");
   c.width = Wpx; c.height = H;
   const x = c.getContext("2d"), tex = new THREE.CanvasTexture(c);
@@ -197,11 +197,16 @@ function legendTexture(key) {
   tex.anisotropy = 8;
   let logo = null;
   const draw = () => {
-    x.setTransform(S, 0, 0, S, 0, 0); // draw in 128px-per-unit coordinates, render at 192
+    x.setTransform(S, 0, 0, S, 0, 0); // draw in 128px-per-unit coordinates, render at 256
     const H = 128, Wpx = Math.round(128 * key.w);
     const g = x.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, st.top[0]); g.addColorStop(1, st.top[1]);
     x.fillStyle = g; x.fillRect(0, 0, Wpx, H);
+    // scooped top: shade toward the dish's low line, catchlight along the rim where it rolls into the walls
+    const along = key.w > 2.25, dish = along ? x.createLinearGradient(0, 0, 0, H) : x.createLinearGradient(0, 0, Wpx, 0);
+    dish.addColorStop(0, "rgba(255,255,255,.07)"); dish.addColorStop(0.5, "rgba(0,0,0,.14)"); dish.addColorStop(1, "rgba(255,255,255,.04)");
+    x.fillStyle = dish; x.fillRect(0, 0, Wpx, H);
+    x.strokeStyle = "rgba(255,255,255,.13)"; x.lineWidth = 5; x.strokeRect(2.5, 2.5, Wpx - 5, H - 5);
     x.fillStyle = st.text; x.textBaseline = "middle";
     if (key.skill) {
       x.globalAlpha = 0.5; x.font = "600 20px 'JetBrains Mono', monospace"; x.textAlign = "left";
@@ -209,11 +214,11 @@ function legendTexture(key) {
       if (logo) x.drawImage(logo, 30, 30, 68, 68);
       else { x.font = "700 18px 'Space Grotesk', sans-serif"; x.textAlign = "center"; x.fillText(key.skill[0], Wpx / 2, H / 2); }
     } else if (key.label.length === 1) {
-      x.font = "500 44px 'Space Grotesk', sans-serif"; x.textAlign = "center"; x.fillText(key.label, Wpx / 2, H / 2 + 2);
+      x.font = "600 46px 'Space Grotesk', sans-serif"; x.textAlign = "center"; x.fillText(key.label, Wpx / 2, H / 2 + 2);
     } else if (key.w > 1) { // modifiers: legend top-left, like real caps
-      x.font = "500 24px 'Space Grotesk', sans-serif"; x.textAlign = "left"; x.fillText(key.label, 16, 30);
+      x.font = "600 26px 'Space Grotesk', sans-serif"; x.textAlign = "left"; x.fillText(key.label, 20, 32);
     } else {
-      x.font = "500 28px 'Space Grotesk', sans-serif"; x.textAlign = "center"; x.fillText(key.label, Wpx / 2, H / 2 + 2);
+      x.font = `600 ${key.label.length > 2 ? 26 : 34}px 'Space Grotesk', sans-serif`; x.textAlign = "center"; x.fillText(key.label, Wpx / 2, H / 2 + 2);
     }
     tex.needsUpdate = true;
   };
