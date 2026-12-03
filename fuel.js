@@ -108,7 +108,13 @@ if (book) {
     tl.to({}, { duration: 0.45 }); // a beat on the closed back cover
 
     // ---- anime.js: the stickers slap onto the pages as the cover opens (and peel off if you scroll back) ----
+    //      then the red-pen notes write themselves in, left to right, and the doodles draw on
+    const notes = [...book.querySelectorAll(".note")];
+    const ink = [...book.querySelectorAll(".doodle path")];
+    ink.forEach((p) => p.setAttribute("pathLength", "1"));
     utils.set(stickers, { scale: 0, opacity: 0 });
+    utils.set(notes, { clipPath: "inset(-20% 100% -20% 0)" });
+    utils.set(ink, { strokeDasharray: 1, strokeDashoffset: 1 });
     let shown = false;
     tl.call(() => {
       const show = tl.scrollTrigger.direction > 0;
@@ -117,6 +123,12 @@ if (book) {
       animate(stickers, show
         ? { scale: [0, 1], opacity: [0, 1], rotate: () => [utils.random(-35, 35), 0], duration: 750, ease: "outBack(2.2)", delay: stagger(65, { from: "random" }) }
         : { scale: 0, opacity: 0, duration: 250, ease: "inQuad", delay: stagger(20) });
+      animate(notes, show
+        ? { clipPath: ["inset(-20% 100% -20% 0)", "inset(-20% 0% -20% 0)"], duration: 900, ease: "inOutSine", delay: stagger(140, { start: 650 }) }
+        : { clipPath: "inset(-20% 100% -20% 0)", duration: 200, ease: "inQuad" });
+      animate(ink, show
+        ? { strokeDashoffset: [1, 0], duration: 700, ease: "inOutQuad", delay: stagger(120, { start: 1100 }) }
+        : { strokeDashoffset: 1, duration: 200 });
     }, [], "open+=0.55");
     // stickers stuck across the middle can't turn with either page: they peel off as the book starts to close
     // (and go back on if you scroll back)

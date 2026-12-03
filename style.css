@@ -499,4 +499,35 @@ a { color: inherit; }
 .spot[data-tape~="tape-a"]::after { left: -6%; top: 2%; rotate: -38deg; }
 .spot[data-tape~="tape-b"]::after { right: -6%; top: 2%; rotate: 36deg; }
 
+/* ---- scrapbook bits under and around the stickers: written straight onto the page, so they stay put when a
+   sticker is dragged. One red pen, kraft and cream paper, nothing else. ---- */
+.scrap, .ticket, .doodle, .note { position: absolute; left: var(--x); top: var(--y); rotate: var(--r); pointer-events: none; }
+.scrap { width: var(--w); height: var(--h); box-shadow: 0 2px 4px rgba(60, 40, 10, .18); }
+.scrap--lined { /* a torn-out notebook page: rules and a red margin */
+  background: linear-gradient(90deg, transparent 12%, rgba(240, 45, 58, .45) 12% 12.6%, transparent 12.6%),
+    repeating-linear-gradient(180deg, transparent 0 calc(var(--pw) * .045), rgba(70, 110, 150, .22) calc(var(--pw) * .045) calc(var(--pw) * .048)), #f7f1e2;
+  clip-path: polygon(0 3%, 6% 0, 14% 2%, 24% 0, 36% 3%, 48% 0, 60% 2%, 72% 0, 84% 3%, 94% 0, 100% 2%, 100% 100%, 0 100%);
+}
+.scrap--kraft { background: radial-gradient(120% 90% at 30% 20%, #c9a877, #b08a56); clip-path: polygon(2% 0, 100% 3%, 97% 100%, 0 96%); opacity: .9; }
+.ticket { /* a ticket stub: punched edges, red ink */
+  width: var(--w); height: var(--h); display: flex; flex-direction: column; justify-content: center; align-items: center;
+  background: radial-gradient(circle at 0 50%, transparent 9%, #efe2c6 9.5%) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 9%, #efe2c6 9.5%) right / 51% 100% no-repeat;
+  color: #b3202b; border-block: 1px dashed rgba(179, 32, 43, .5); box-shadow: 0 2px 4px rgba(60, 40, 10, .2);
+  font: 600 calc(var(--pw) * .028)/1.1 "Space Grotesk", sans-serif; letter-spacing: .14em;
+}
+.ticket span { font-weight: 500; font-size: .75em; letter-spacing: .1em; opacity: .75; }
+.note { font: 600 calc(var(--pw) * .05)/1 "Caveat", cursive; color: #b3202b; white-space: nowrap; }
+.doodle { width: var(--w); height: var(--h); }
+.doodle svg { width: 100%; height: 100%; overflow: visible; fill: none; stroke: #b3202b; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.doodle--star svg { stroke-width: 1.8; }
+/* polaroids: a white print with a wide bottom margin, the cut-out on a pale photo backdrop */
+.sticker--polaroid { padding: 5% 5% 18%; background: #fbf8f1; filter: drop-shadow(0 4px 5px rgba(40, 20, 0, .3)); }
+.sticker--polaroid.is-lifted { filter: drop-shadow(0 18px 16px rgba(40, 20, 0, .4)); }
+.sticker--polaroid img { background: radial-gradient(120% 90% at 50% 30%, #e9e1cf, #cfc3a8); }
+.clip { position: absolute; left: 12%; top: -9%; width: 9%; height: auto; overflow: visible; fill: none; stroke: #8d8f93; stroke-width: 2.4; stroke-linecap: round; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .35)); }
+/* hover: a sticker lifts off the page a touch */
+.spot:hover .sticker:not(.is-lifted) { translate: 0 -4px; filter: drop-shadow(var(--cut) 0 0 #fbf8f1) drop-shadow(calc(var(--cut) * -1) 0 0 #fbf8f1) drop-shadow(0 var(--cut) 0 #fbf8f1) drop-shadow(0 calc(var(--cut) * -1) 0 #fbf8f1) drop-shadow(0 10px 9px rgba(40, 20, 0, .38)); }
+.spot:hover .sticker--polaroid:not(.is-lifted) { filter: drop-shadow(0 10px 9px rgba(40, 20, 0, .38)); }
+.sticker { transition: filter .3s var(--ease), translate .3s var(--ease); }
+
 @media (max-width: 700px) { .book { --pw: min(47vw, 62svh); } }
