@@ -58,7 +58,39 @@ sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 6, bottom: -6, far: 40 });
 sun.shadow.radius = 3;
-scene.add(sun, new THREE.AmbientLight(0xffffff, 0.2));
+scene.add(sun, new THREE.AmbientLight(0xffffff, 0.18));
+const rim = new THREE.DirectionalLight(0xdfe8ff, 1.3); // from behind: catches the cap and case edges
+rim.position.set(5, 6, -12);
+scene.add(rim);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.45 }));
+floor.position.y = -0.64;
+floor.receiveShadow = true;
+scene.add(floor);
+
+// Procedural surface textures: fine grain (PBT keycaps) and horizontal brushing (aluminium case).
+function noiseTexture(size, paint) {
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const x = c.getContext("2d");
+  paint(x, size);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+const grain = noiseTexture(256, (x, n) => {
+  const img = x.createImageData(n, n);
+  for (let i = 0; i < img.data.length; i += 4) { const v = 110 + Math.random() * 40; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
+  x.putImageData(img, 0, 0);
+});
+const brushedRough = noiseTexture(512, (x, n) => {
+  x.fillStyle = "#6b6b6b"; x.fillRect(0, 0, n, n);
+  for (let i = 0; i < 2600; i++) {
+    const v = 80 + Math.random() * 90 | 0;
+    x.fillStyle = `rgba(${v},${v},${v},.35)`;
+    x.fillRect(Math.random() * n, Math.random() * n, 30 + Math.random() * 220, 1);
+  }
+});
+brushedRough.repeat.set(3, 1);
 
 const U = 1, GAP = 0.07, CAP_H = 0.46, TAPER = 0.075, TRAVEL = 0.16, FROW_GAP = 0.3, BEZEL = 0.5;
 const KEYS_W = 15 * U, KEYS_D = 6 * U + FROW_GAP;
@@ -68,7 +100,7 @@ board.rotation.x = 0.06; // typing angle
 scene.add(board);
 
 // --- case: base + raised bezel walls around a recessed plate ---
-const metal = new THREE.MeshStandardMaterial({ color: 0x1d1d21, metalness: 0.75, roughness: 0.32 });
+const metal = new THREE.MeshPhysicalMaterial({ color: 0x2a2b30, metalness: 1, roughness: 0.5, roughnessMap: brushedRough, clearcoat: 0.4, clearcoatRoughness: 0.3 });
 const shadowed = (m) => { m.castShadow = m.receiveShadow = true; return m; };
 const base = shadowed(new THREE.Mesh(new RoundedBoxGeometry(W, 0.6, D, 5, 0.22), metal));
 base.position.y = -0.3;
@@ -126,29 +158,46 @@ board.add(glow);
 }
 
 // --- keycaps ---
+const DISH = 0.035; // depth of the scoop in each keycap's top
 const capGeoCache = new Map();
-function capGeometry(wu) { // tapered, rounded keycap: the top is TAPER smaller than the base on each side
+// Tapered, rounded keycap with a cylindrical dish on top (across the key; along it for long keys).
+// The top face (BoxGeometry group 2) gets the legend texture, so the print follows the dish.
+function capGeometry(wu) {
   if (capGeoCache.has(wu)) return capGeoCache.get(wu);
-  const w = wu * U - GAP, d = U - GAP, g = new RoundedBoxGeometry(w, CAP_H, d, 3, 0.07), p = g.attributes.position;
+  const w = wu * U - GAP, d = U - GAP, g = new RoundedBoxGeometry(w, CAP_H, d, 6, 0.07);
+  const p = g.attributes.position, n = g.attributes.normal, alongZ = wu > 2.25;
   for (let i = 0; i < p.count; i++) {
     const t = (p.getY(i) + CAP_H / 2) / CAP_H; // 0 bottom .. 1 top
-    p.setX(i, p.getX(i) * (1 - (TAPER * 2 * t) / w));
-    p.setZ(i, p.getZ(i) * (1 - (TAPER * 2 * t) / d));
+    const x = p.getX(i) * (1 - (TAPER * 2 * t) / w), z = p.getZ(i) * (1 - (TAPER * 2 * t) / d);
+    let y = p.getY(i);
+    const top = Math.min(1, Math.max(0, (t - 0.9) / 0.1)); // only the flat top area
+    if (top > 0) {
+      const half = (alongZ ? d : w) / 2 - TAPER, u = Math.max(-1, Math.min(1, (alongZ ? z : x) / half));
+      y -= DISH * (1 - u * u) * top;
+      if (n.getY(i) > 0.98) { // slope of the dish -> tilt the normal so the light reads the scoop
+        const s = (-2 * DISH * u / half) * top, len = Math.hypot(s, 1);
+        n.setXYZ(i, alongZ ? 0 : s / len, 1 / len, alongZ ? s / len : 0);
+      }
+    }
+    p.setXYZ(i, x, y, z);
   }
-  g.computeVertexNormals();
   capGeoCache.set(wu, g);
   return g;
 }
-const sideMats = Object.fromEntries(Object.entries(KIND).map(([kd, v]) => [kd, new THREE.MeshStandardMaterial({ color: v.side, roughness: 0.6 })]));
+const sideMats = Object.fromEntries(Object.entries(KIND).map(([kd, v]) =>
+  [kd, new THREE.MeshStandardMaterial({ color: v.side, roughness: 0.72, bumpMap: grain, bumpScale: 0.6 })]));
 
 function legendTexture(key) {
-  const st = KIND[key.kind], H = 128, Wpx = Math.round(H * key.w);
+  const st = KIND[key.kind], H = 192, Wpx = Math.round(H * key.w), S = H / 128;
   const c = document.createElement("canvas");
   c.width = Wpx; c.height = H;
   const x = c.getContext("2d"), tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
-  const draw = (logo) => {
+  let logo = null;
+  const draw = () => {
+    x.setTransform(S, 0, 0, S, 0, 0); // draw in 128px-per-unit coordinates, render at 192
+    const H = 128, Wpx = Math.round(128 * key.w);
     const g = x.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, st.top[0]); g.addColorStop(1, st.top[1]);
     x.fillStyle = g; x.fillRect(0, 0, Wpx, H);
@@ -167,23 +216,23 @@ function legendTexture(key) {
     }
     tex.needsUpdate = true;
   };
-  draw(null);
+  draw();
   if (key.skill) {
     const [, slug, hex] = key.skill;
     fetch(ICONS + slug + ".svg")
       .then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
       .then((svg) => {
         const img = new Image();
-        img.onload = () => draw(img);
+        img.onload = () => { logo = img; draw(); };
         img.src = URL.createObjectURL(new Blob([svg.replace("<svg ", `<svg fill="#${hex}" width="136" height="136" `)], { type: "image/svg+xml" }));
       })
       .catch(() => {});
   }
-  document.fonts?.ready.then(() => draw(null)); // re-letter once the web fonts are in (logo keys redraw on load)
+  document.fonts?.ready.then(draw); // re-letter once the web fonts are in
   return tex;
 }
 
-const keys = [], byCode = new Map(), hitTargets = [];
+const keys = [], byCode = new Map(), hitTargets = [], housings = [];
 LAYOUT.forEach((row, r) => {
   let x = -KEYS_W / 2;
   const z = -KEYS_D / 2 + 0.5 * U + r * U + (r > 0 ? FROW_GAP : 0);
@@ -206,23 +255,36 @@ LAYOUT.forEach((row, r) => {
     const si = letter ? SKILL_KEYS.indexOf(letter) : -1;
     if (si >= 0 && si < SKILLS.length) key.skill = SKILLS[si];
     const g = new THREE.Group();
-    const cap = new THREE.Mesh(capGeometry(key.w), sideMats[key.kind]);
+    const side = sideMats[key.kind];
+    const legend = new THREE.MeshStandardMaterial({ map: legendTexture(key), roughness: 0.68, bumpMap: grain, bumpScale: 0.6 });
+    const cap = new THREE.Mesh(capGeometry(key.w), [side, side, legend, side, side, side]); // +x -x +y -y +z -z
     cap.castShadow = cap.receiveShadow = true;
-    const tw = key.w * U - GAP - 2 * TAPER - 0.05, td = U - GAP - 2 * TAPER - 0.05;
-    const top = new THREE.Mesh(new THREE.PlaneGeometry(tw, td).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: legendTexture(key), roughness: 0.55 }));
-    top.position.y = CAP_H / 2 + 0.002;
     const rest = CAP_H / 2 + 0.1 + ROW_LIFT[r];
-    g.add(cap, top);
+    g.add(cap);
+    housings.push([cx, z]);
+    // backlight: lime light that leaks out around the cap when it's pressed
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xc8ff3d, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+    const glowPlane = new THREE.Mesh(new THREE.PlaneGeometry(key.w * U + 0.05, U + 0.05).rotateX(-Math.PI / 2), glowMat);
+    glowPlane.position.set(cx, 0.03, z);
+    board.add(glowPlane);
     g.position.set(cx, rest, z);
     g.rotation.x = ROW_TILT[r];
     board.add(g);
-    const entry = { g, key, rest, y: 0, pressedUntil: 0 };
-    cap.userData.k = top.userData.k = keys.length;
+    const entry = { g, key, rest, y: 0, pressedUntil: 0, glow: glowMat, lit: 0 };
+    cap.userData.k = keys.length;
     keys.push(entry);
-    hitTargets.push(cap, top);
+    hitTargets.push(cap);
     if (key.code) byCode.set(key.code, entry);
   }
 });
+// switch housings under every cap (one instanced draw call), visible through the gaps
+{
+  const geo = new RoundedBoxGeometry(0.62, 0.24, 0.62, 2, 0.05);
+  const inst = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.45 }), housings.length);
+  const m = new THREE.Matrix4();
+  housings.forEach(([x, z], i) => inst.setMatrixAt(i, m.makeTranslation(x, 0.13, z)));
+  board.add(inst);
+}
 
 // --- interaction ---
 const ptr = new THREE.Vector2(9, 9), ray = new THREE.Raycaster();
@@ -234,7 +296,33 @@ function show(entry) {
 }
 function press(entry, user = true) {
   entry.pressedUntil = performance.now() + 150;
-  if (user) { lastInput = performance.now(); show(entry); }
+  entry.lit = 1;
+  if (user) { lastInput = performance.now(); show(entry); thock(entry.key.w > 1.75); }
+}
+// A soft "thock" (synthesised; only for the visitor's own presses, never the idle typing).
+let actx = null;
+function thock(big) {
+  try {
+    actx ||= new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime, out = actx.createGain();
+    out.gain.value = 0.5;
+    out.connect(actx.destination);
+    // click: a short burst of filtered noise
+    const len = Math.floor(actx.sampleRate * 0.03), buf = actx.createBuffer(1, len, actx.sampleRate), data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2;
+    const noise = actx.createBufferSource(), bp = actx.createBiquadFilter(), ng = actx.createGain();
+    noise.buffer = buf; bp.type = "bandpass"; bp.frequency.value = big ? 1400 : 2200; bp.Q.value = 0.9; ng.gain.value = 0.35;
+    noise.connect(bp).connect(ng).connect(out);
+    noise.start(t);
+    // body: a quick low "thock"
+    const osc = actx.createOscillator(), og = actx.createGain();
+    osc.frequency.setValueAtTime(big ? 150 : 210, t);
+    osc.frequency.exponentialRampToValueAtTime(big ? 70 : 110, t + 0.08);
+    og.gain.setValueAtTime(0.28, t);
+    og.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+    osc.connect(og).connect(out);
+    osc.start(t); osc.stop(t + 0.11);
+  } catch { /* no audio: fine */ }
 }
 canvas.addEventListener("pointermove", (e) => {
   const b = canvas.getBoundingClientRect();
@@ -308,6 +396,7 @@ function frame(now) {
     const target = now < entry.pressedUntil ? -TRAVEL : i === hovered ? -0.05 : 0;
     entry.y += (target - entry.y) * ease(target < entry.y ? 45 : 18); // snappy down, springier up
     entry.g.position.y = entry.rest + entry.y;
+    if (entry.lit > 0.001) { entry.lit *= Math.exp(-dt * 5); entry.glow.opacity = entry.lit * 0.85; } else entry.glow.opacity = 0;
   }
   if (keys.knob && !reduce) keys.knob.rotation.y = -scrollY * 0.004; // the volume knob turns as you scroll
 
