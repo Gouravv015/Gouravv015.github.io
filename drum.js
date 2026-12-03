@@ -9,11 +9,11 @@ const PRAVEG = "PRODUCTSQUADS / PRAVEG.AI";
 const pravegLink = [["VISIT PRAVEG.AI", "https://praveg.ai"]];
 // facts from Akhil's resume and the BUDDY README (same copy as the other site)
 const projects = [
-  { title: "Hybrid RAG", img: "assets/work/rag.webp", stack: ["QDRANT", "BM25", "RERANKING"], tag: "56% TO 87% ANSWER ACCURACY", note: PRAVEG, color: "#1f4bff", links: pravegLink,
+  { title: "Hybrid RAG", logo: "assets/logos/praveg.svg", img: "assets/work/rag.webp", stack: ["QDRANT", "BM25", "RERANKING"], tag: "56% TO 87% ANSWER ACCURACY", note: PRAVEG, color: "#1f4bff", links: pravegLink,
     blurb: "Retrieval for an enterprise data platform. Better chunking and hybrid search raised answer accuracy from 56% to 87% on a 500-document corpus." },
-  { title: "Grounded Agents", img: "assets/work/agents.webp", stack: ["LANGGRAPH", "LANGFUSE", "EVALS"], tag: "45% TO 90% GROUNDEDNESS", note: PRAVEG, color: "#ff4a1c", links: pravegLink,
+  { title: "Grounded Agents", logo: "assets/logos/praveg.svg", img: "assets/work/agents.webp", stack: ["LANGGRAPH", "LANGFUSE", "EVALS"], tag: "45% TO 90% GROUNDEDNESS", note: PRAVEG, color: "#ff4a1c", links: pravegLink,
     blurb: "Agents that cite their sources and refuse when the evidence is thin. Groundedness went from 45% to 90%." },
-  { title: "MCP Host", img: "assets/work/mcp.webp", stack: ["MCP", "COMPOSIO", "PYTHON"], tag: "REMOTE TOOLS FOR AGENTS", note: PRAVEG, color: "#0f9d6b", links: pravegLink,
+  { title: "MCP Host", logo: "assets/logos/praveg.svg", img: "assets/work/mcp.webp", stack: ["MCP", "COMPOSIO", "PYTHON"], tag: "REMOTE TOOLS FOR AGENTS", note: PRAVEG, color: "#0f9d6b", links: pravegLink,
     blurb: "An MCP host and client that lets platform agents discover and use tools on remote MCP servers." },
   { title: "Aegis", img: "assets/work/aegis.webp", stack: ["MCP", "LANGGRAPH", "LANGFUSE"], tag: "MCP SECURITY + RAG DIAGNOSTICS", note: "PROJECT / IN PROGRESS", color: "#7a2cff", links: [],
     blurb: "A security layer that checks MCP tool calls before agents run them, and a tool that explains why a RAG answer failed." },
@@ -74,7 +74,7 @@ function cardHTML(p, i) {
         <div class="dc__pic"><img src="${p.img}" alt="" draggable="false"></div>
         <div class="dc__body">
           <div class="dc__top"><span class="dc__n">${i + 1}</span><span class="dc__of">/ ${N}</span><span class="dc__k">${esc(p.tag)}</span></div>
-          <h3 class="dc__t">${esc(p.title)}</h3>
+          <h3 class="dc__t">${esc(p.title)}${p.logo ? `<span class="dc__logo" aria-hidden="true"><img src="${p.logo}" alt="" draggable="false"></span>` : ""}</h3>
           <p class="dc__note">${esc(p.note)}</p>
           <p class="dc__d">${esc(p.blurb)}</p>
           <ul class="dc__tags">${p.stack.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
