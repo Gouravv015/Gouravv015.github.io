@@ -17,11 +17,17 @@ const hold = new URLSearchParams(location.search).has("hold"); // debug: ?hold k
   const p = Math.min((now - t0) / MIN, loaded ? 1 : 0.95);
   pct.textContent = Math.round(p * 100);
   if (p < 1 || hold) return requestAnimationFrame(step);
-  setTimeout(() => { // a beat at 100%, then slide away
+  // Loaded: the ASCII scene is interactive, so wait for the visitor to click / press Enter / scroll.
+  loader.classList.add("ready");
+  const enter = () => {
+    if (loader.classList.contains("done")) return;
     document.body.classList.remove("loading");
     loader.classList.add("done");
     setTimeout(() => { loader.remove(); dispatchEvent(new Event("loader:done")); }, 900);
-  }, 600);
+  };
+  loader.addEventListener("click", enter);
+  loader.addEventListener("wheel", enter, { passive: true });
+  addEventListener("keydown", (e) => { if (["Enter", " ", "Escape"].includes(e.key)) enter(); });
 })(t0);
 
 function countUp(el) {
