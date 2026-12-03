@@ -155,14 +155,17 @@ if (canvas) {
     document.fonts?.ready.then(() => { paint(); t.needsUpdate = true; });
     return t;
   }
-  function drawCards() { // front: the photo, edge to edge, with the clip slot; back: red with the logo
+  function drawCards() { // front: cream, the clip slot, and the photo in a thin border; back: red with the logo
     const cw = 570, ch = 798, front = photoTex.image, backC = backTex.image;
     front.width = backC.width = cw; front.height = backC.height = ch;
     const f = front.getContext("2d"), b = backC.getContext("2d");
     const slot = (x) => { x.fillStyle = "rgba(11,11,12,.85)"; x.beginPath(); x.roundRect(cw / 2 - 55, 28, 110, 22, 11); x.fill(); };
     const paintFront = (img) => {
-      f.fillStyle = "#1a1a1c"; f.fillRect(0, 0, cw, ch);
-      if (img) { const s = Math.max(cw / img.width, ch / img.height), w = img.width * s, h = img.height * s; f.drawImage(img, (cw - w) / 2, (ch - h) / 2, w, h); }
+      f.fillStyle = "#f4efe4"; f.fillRect(0, 0, cw, ch); // a cream card, so it reads against the dark page
+      const m = 22, top = 78, pw = cw - m * 2, ph = ch - top - m;  // the photo inside a thin border, below the clip slot
+      f.fillStyle = "#1a1a1c"; f.fillRect(m, top, pw, ph);
+      if (img) { const s = Math.max(pw / img.width, ph / img.height), w = img.width * s, h = img.height * s;
+        f.save(); f.beginPath(); f.rect(m, top, pw, ph); f.clip(); f.drawImage(img, m + (pw - w) / 2, top + (ph - h) / 2, w, h); f.restore(); }
       slot(f); photoTex.needsUpdate = true;
     };
     const paintBack = () => {
