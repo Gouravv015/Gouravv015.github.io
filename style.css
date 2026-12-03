@@ -318,7 +318,16 @@ a { color: inherit; }
 .socials a { text-decoration: none; border-bottom: 1px solid var(--muted); padding-bottom: .2rem; }
 .socials a:hover { color: var(--accent); border-color: var(--accent); }
 
-.footer { padding: 2rem var(--pad); border-top: 1px solid var(--line); }
+.footer { padding: 2rem var(--pad); border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
+.footer a { text-decoration: none; }
+.footer a:hover, .footer a:focus-visible { color: var(--accent); }
+.contact__note { max-width: 40ch; margin-bottom: 1.5rem; color: var(--muted); font-size: clamp(1rem, 1.3vw, 1.2rem); }
+.contact__mask { overflow: hidden; padding-bottom: .08em; } /* the big line rises out of this (motion.js) */
+.contact-big:focus-visible { outline-offset: -6px; } /* keep the focus ring inside the mask, so it isn't clipped */
+
+/* split-text masks (motion.js): each word or letter rises from behind its own edge */
+.sx { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .08em; margin-bottom: -.08em; }
+.sx__i { display: inline-block; transform-origin: 0 100%; will-change: transform; }
 
 /* Scroll reveal (class added by JS so content stays visible without it) */
 .js .reveal { opacity: 0; transform: translateY(40px); transition: opacity .9s, transform .9s cubic-bezier(.2,.8,.2,1); }
@@ -326,6 +335,11 @@ a { color: inherit; }
 
 @media (max-width: 720px) {
   .nav nav { gap: 1rem; }
+}
+@media (max-width: 480px) {
+  .nav { padding-inline: 1rem; }
+  .nav nav { gap: .65rem; }
+  .nav nav a { font-size: .78rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
