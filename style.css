@@ -390,7 +390,7 @@ a { color: inherit; }
 }
 
 /* ---------- Things that fuel me: a vintage red book that opens with the scroll (fuel.js) ---------- */
-.fuel { position: relative; height: 400svh; } /* scroll room for: arrive, open, a long look, close */
+.fuel { position: relative; height: 450svh; } /* scroll room for: arrive, open, a long look, close, leave */
 .fuel__stage { position: sticky; top: 0; height: 100svh; display: grid; place-items: center; overflow: hidden; }
 .book {
   --pw: min(45vw, 62svh); /* one page's width; a page is 1.38x as tall, so the open spread fills the screen */
@@ -402,8 +402,8 @@ a { color: inherit; }
 }
 .book__face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 0 10px 10px 0; }
 .book__face--back { transform: rotateY(180deg); border-radius: 10px 0 0 10px; }
-.page--right { left: 50%; width: 50%; z-index: 1; }
-.book__leaf { position: absolute; left: 50%; top: 0; width: 50%; height: 100%; z-index: 2; transform-origin: 0 50%; transform-style: preserve-3d; }
+.book__leaf--back { z-index: 1; } .book__leaf--front { z-index: 2; }
+.book__leaf { position: absolute; left: 50%; top: 0; width: 50%; height: 100%; transform-origin: 0 50%; transform-style: preserve-3d; }
 .book__shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(0, 0, 0, .55), rgba(0, 0, 0, .1)); opacity: 0; }
 
 /* the cover: worn red cloth with a darker spine, a gold double frame and gold-stamped type */
@@ -418,6 +418,16 @@ a { color: inherit; }
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .4), inset 0 0 24px rgba(0, 0, 0, .35);
   padding: calc(var(--pw) * .09) calc(var(--pw) * .08) calc(var(--pw) * .09) calc(var(--pw) * .13);
 }
+.cover--back { /* the back board: same cloth, spine shading on the right (the spine side once it's turned over) */
+  background:
+    linear-gradient(270deg, rgba(0, 0, 0, .45), rgba(0, 0, 0, .15) 5%, rgba(255, 255, 255, .06) 6.5%, transparent 9%),
+    radial-gradient(130% 100% at 65% 25%, transparent 45%, rgba(0, 0, 0, .45)),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, .05) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 3px),
+    #a8121c;
+  padding: calc(var(--pw) * .09) calc(var(--pw) * .13) calc(var(--pw) * .09) calc(var(--pw) * .08);
+}
+.cover--back .cover__orn { font-size: calc(var(--pw) * .08); letter-spacing: 0; }
 .cover__frame {
   height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
   gap: calc(var(--pw) * .045); color: var(--gold);
@@ -438,13 +448,8 @@ a { color: inherit; }
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06), 3px 0 0 #e2d8c3, 6px 0 0 #d6cbb4; /* page edges */
 }
 .page--left { --spine: linear-gradient(270deg, rgba(60, 40, 20, .25), transparent 9%); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06), -3px 0 0 #e2d8c3, -6px 0 0 #d6cbb4; }
-.page__label { display: block; font-size: calc(var(--pw) * .03); letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
-.page__n { position: absolute; bottom: calc(var(--pw) * .045); right: calc(var(--pw) * .07); font-size: calc(var(--pw) * .028); color: rgba(23, 20, 15, .5); }
-.page--left .page__n { right: auto; left: calc(var(--pw) * .07); }
-/* sticker spots (the stickers themselves come next) */
-.page__stickers { list-style: none; position: absolute; inset: calc(var(--pw) * .16) calc(var(--pw) * .08) calc(var(--pw) * .12); display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--pw) * .05); }
-.spot { display: grid; place-items: center; border: 2px dashed rgba(23, 20, 15, .2); border-radius: 18px; font-size: calc(var(--pw) * .028); letter-spacing: .12em; text-transform: uppercase; color: rgba(23, 20, 15, .4); }
-.spot:last-child { grid-column: 1 / -1; }
-.spot:nth-child(odd) { rotate: -3deg; } .spot:nth-child(even) { rotate: 2deg; }
+/* sticker spots, scattered messily (the stickers themselves come next) */
+.page__stickers { position: absolute; inset: 0; }
+.spot { position: absolute; left: var(--x); top: var(--y); width: var(--w); aspect-ratio: 1.25; rotate: var(--r); border: 2px dashed rgba(23, 20, 15, .18); border-radius: 22px; }
 
 @media (max-width: 700px) { .book { --pw: min(47vw, 62svh); } }
