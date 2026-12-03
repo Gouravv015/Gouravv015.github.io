@@ -116,6 +116,7 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
 // each sticker tag pops on as the fill reaches it.
 {
   const hero = document.getElementById("top"), statement = document.getElementById("statement");
+  const aboutBits = [statement, document.querySelector(".about .stats")];
   // wrap every word (and each tag as a whole) so the fill can step through them in reading order
   const units = [];
   (function wrap(node) {
@@ -139,6 +140,8 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
     const p = clamp(scrollY / h), e = 1 - (1 - p) ** 2; // hero: 0 at the top, 1 one screen down
     hero.style.transform = `translateY(${0.3 * h * e}px) scale(${1 - 0.3 * e}) rotate(${7 * e}deg)`;
     hero.style.outlineColor = `rgba(255,255,255,${0.18 * Math.min(1, p * 4)})`;
+    const k = clamp((p - 0.55) / 0.4);
+    for (const el of aboutBits) { el.style.opacity = k; el.style.transform = `translateY(${120 * (1 - k)}px)`; }
     const r = statement.getBoundingClientRect(); // fill runs while the statement crosses the middle of the screen
     fill(clamp((h * 0.8 - r.top) / (r.height + h * 0.3)));
   }
@@ -155,10 +158,12 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
     gsap.ticker.add((t) => lenis.raf(t * 1000));
     gsap.ticker.lagSmoothing(0);
     if (document.body.classList.contains("loading")) { lenis.stop(); addEventListener("loader:done", () => lenis.start(), { once: true }); }
-    gsap.fromTo(hero, { y: 0, scale: 1, rotation: 0, outlineColor: "rgba(255,255,255,0)" }, {
-      y: () => innerHeight * 0.3, scale: 0.7, rotation: 7, outlineColor: "rgba(255,255,255,0.18)", ease: "power1.out",
-      scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.5, invalidateOnRefresh: true },
-    });
+    // one scrubbed timeline over the hero's scroll: it shrinks and tilts away the whole way, and the
+    // About content only rises in once the hero is more than half gone
+    gsap.timeline({ scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.5, invalidateOnRefresh: true } })
+      .fromTo(hero, { y: 0, scale: 1, rotation: 0, outlineColor: "rgba(255,255,255,0)" },
+        { y: () => innerHeight * 0.3, scale: 0.7, rotation: 7, outlineColor: "rgba(255,255,255,0.18)", ease: "power1.out", duration: 1 }, 0)
+      .fromTo(aboutBits, { autoAlpha: 0, y: 120 }, { autoAlpha: 1, y: 0, ease: "power2.out", duration: 0.4, stagger: 0.08 }, 0.55);
     ScrollTrigger.create({ trigger: statement, start: "top 80%", end: "bottom 45%", onUpdate: (st) => fill(st.progress) });
   } else { // CDN didn't load: same effect straight off native scroll
     addEventListener("scroll", update, { passive: true }); addEventListener("resize", update); update();
