@@ -2,7 +2,7 @@
   --bg: #0b0b0c;
   --fg: #f2efe9;
   --muted: #8a8780;
-  --accent: #c8ff3d;
+  --accent: #e5484d; /* red: clear on the dark page without being neon */
   --line: #24242a;
   --pad: clamp(1.25rem, 5vw, 5rem);
 }

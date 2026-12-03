@@ -16,11 +16,11 @@ const GLITCH = "AKHIL0123456789XQWZ";                    // flicker through the 
 const FIELD = "abcdefghijklmnopqrstuvwxyz0123456789";    // dim background characters
 const STARS = "+.*+.+";
 const GREETING = ["hey, i'm akhil :)", "i build fast, sharp software."];
-const ACCENT = "#c8ff3d";
+const ACCENT = "#e5484d";
 const DIM = 0.6; // everything except the face is drawn at 60%
 const NAME = "AKHIL SAURABH";
 const NAME_GLYPHS = NAME.replace(/ /g, "");
-const MARQUEE_COLOR = "rgba(200,255,61,.38)"; // site accent, behind the face (kept below the face)
+const MARQUEE_COLOR = "rgba(229,72,77,.42)"; // site accent, behind the face (kept below the face)
 const MARQUEE_SPEED = 70;                      // CSS px per second
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -274,7 +274,7 @@ function drawScramble(now) {
 // Pixel ripple (after React Bits' Pixel Card): a click sends one ring of twinkling pixels out from the
 // cursor; each pixel pops up as the ring reaches it and fades straight away, so nothing stays behind.
 // Background only: skipped under the face and the name.
-const PX_COLORS = ["#c8ff3d", "#e4ff9a", "#f2efe9", "#7f9e2a", "#4d5a33"];
+const PX_COLORS = ["#e5484d", "#f29a9c", "#f2efe9", "#a8353a", "#5e2629"];
 const PX_GAP = 7, PX_SPEED = 1.6, PX_GROW = 120, PX_HOLD = 120; // css px between pixels, ripple px/ms, ms to grow / stay
 let pixels = null, pxW = 0, wave = { x: 0, y: 0, t: -1e9 };
 function pixelWave() {
