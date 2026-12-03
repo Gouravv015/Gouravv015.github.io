@@ -3,3 +3,7 @@
 # original photo: not used by the site, keep it off the public repo
 assets/akhil.jpg
 __pycache__/
+
+# deploy package (built from the published files; not part of the site source)
+deploy/
+akhil-portfolio-site.zip
