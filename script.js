@@ -175,8 +175,15 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
     })
       .fromTo(".about-inner", { scale: 1, rotation: 0, y: 0 }, { scale: 0.4, rotation: 6, y: () => -innerHeight * 0.1, ease: "power1.in", duration: 1 }, 0)
       .to(".about-inner", { autoAlpha: 0, duration: 0.2 }, 0.8);
-    // after a re-measure GSAP can keep a stale frame: nudge so it redraws at the trigger's real progress
-    ScrollTrigger.addEventListener("refresh", () => { const p = aboutOut.scrollTrigger.progress; aboutOut.progress(p > 0.5 ? p - 0.01 : p + 0.01).progress(p); });
+    // Work: its screen holds while the title shrinks from 10x (spilling off every edge) down to its size
+    const workIn = gsap.fromTo(".work-title", { scale: 10 }, {
+      scale: 1, ease: "power2.out",
+      scrollTrigger: { trigger: ".work-intro", start: "top top", end: "+=100%", pin: true, scrub: 0.4, invalidateOnRefresh: true },
+    });
+    // after a re-measure GSAP can keep a stale frame: nudge so each redraws at its trigger's real progress
+    ScrollTrigger.addEventListener("refresh", () => {
+      for (const anim of [aboutOut, workIn]) { const p = anim.scrollTrigger.progress; anim.progress(p > 0.5 ? p - 0.01 : p + 0.01).progress(p); }
+    });
   } else { // CDN didn't load: same effect straight off native scroll
     addEventListener("scroll", update, { passive: true }); addEventListener("resize", update); update();
   }

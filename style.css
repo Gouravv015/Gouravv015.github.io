@@ -105,6 +105,17 @@ a { color: inherit; }
   display: flex; align-items: baseline; gap: 1rem;
 }
 
+/* Work intro (after the reference): one screen whose title starts 10x too big and shrinks into place
+   while the screen is held (script.js) */
+.work { padding-top: 0; }
+.work-intro { height: 100svh; display: grid; place-items: center; overflow: hidden; margin-inline: calc(-1 * var(--pad)); }
+.work-title {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  font-family: "Urbanist", sans-serif; font-weight: 800; color: #d9d0bf; line-height: 1; letter-spacing: -.02em;
+  font-size: clamp(2.5rem, 6vw, 5.5rem); will-change: transform;
+}
+.work-title .mono { font-size: .85rem; letter-spacing: .1em; margin-bottom: 1rem; }
+
 /* Projects */
 .project {
   display: grid; grid-template-columns: 5rem 1fr auto; gap: 1.5rem; align-items: start;
