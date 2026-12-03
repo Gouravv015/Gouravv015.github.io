@@ -134,7 +134,7 @@ a { color: inherit; }
 .intro .hero { will-change: transform; outline: 1px solid transparent; }
 
 .about {
-  position: relative; min-height: 100svh; padding: clamp(5rem, 10vw, 8rem) var(--pad) clamp(4rem, 8vw, 6rem);
+  position: relative; min-height: 100svh; padding: 50svh var(--pad) clamp(4rem, 8vw, 6rem); /* top space: the hero card leaves through it first */
   display: flex; flex-direction: column; justify-content: center; gap: clamp(3rem, 7vw, 6rem);
 }
 .statement {

@@ -141,7 +141,7 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
     hero.style.transform = `translateY(${0.3 * h * e}px) scale(${1 - 0.3 * e}) rotate(${7 * e}deg)`;
     hero.style.borderRadius = `${40 * e}px`;
     hero.style.outlineColor = `rgba(255,255,255,${0.18 * Math.min(1, p * 4)})`;
-    const k = clamp((p - 0.55) / 0.4);
+    const k = clamp((p - 1) / 0.3);
     for (const el of aboutBits) { el.style.opacity = k; el.style.transform = `translateY(${120 * (1 - k)}px)`; }
     const r = statement.getBoundingClientRect(); // fill runs while the statement crosses the middle of the screen
     fill(clamp((h * 0.8 - r.top) / (r.height + h * 0.3)));
@@ -164,14 +164,14 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
     addEventListener("loader:done", () => ScrollTrigger.refresh(), { once: true });
     document.fonts?.ready.then(() => ScrollTrigger.refresh());
     // Like the reference: the hero isn't held, it scrolls up and away while it shrinks, tilts and rounds
-    // its corners; About's content rises in once the hero is more than half gone.
+    // its corners; About's content only rises in once the card has left the screen.
     gsap.fromTo(hero, { y: 0, scale: 1, rotation: 0, borderRadius: 0, outlineColor: "rgba(255,255,255,0)" }, {
       y: () => innerHeight * 0.3, scale: 0.7, rotation: 7, borderRadius: 40, outlineColor: "rgba(255,255,255,0.18)", ease: "power1.out",
       scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.4, invalidateOnRefresh: true },
     });
     const aboutIn = gsap.fromTo(aboutBits, { autoAlpha: 0, y: 120 }, {
       autoAlpha: 1, y: 0, ease: "power2.out", stagger: 0.1,
-      scrollTrigger: { trigger: "#about", start: "top 45%", end: "top 5%", scrub: 0.4 },
+      scrollTrigger: { trigger: statement, start: "top 50%", end: "top 20%", scrub: 0.4 },
     });
     ScrollTrigger.create({ trigger: statement, start: "top 80%", end: "bottom 45%", onUpdate: (st) => fill(st.progress) });
     // after a re-measure GSAP can keep a stale frame (seen: About fully shown at the top of the page);
