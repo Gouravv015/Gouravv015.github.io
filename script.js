@@ -37,11 +37,11 @@ function jitter(deg) {
 }
 const boil = reduce ? 0 : setInterval(() => jitter(1.5), 150);
 
-// The cutout travels left -> right along the bottom with the progress, speeding up as it goes.
+// The counter travels left -> right along the bottom with the progress, speeding up as it goes.
 function travel(p) {
   const pad = Math.min(48, innerWidth * 0.04);
-  const eased = reduce ? 0.5 : p * p; // ease-in: starts slow, accelerates
-  mood.style.left = `${pad + eased * Math.max(0, innerWidth - mood.offsetWidth - 2 * pad)}px`;
+  const eased = reduce ? 1 : p * p; // ease-in: starts slow, accelerates
+  pct.style.left = `${pad + eased * Math.max(0, innerWidth - pct.offsetWidth - 2 * pad)}px`;
 }
 
 const hold = new URLSearchParams(location.search).has("hold"); // debug: ?hold keeps the loader up
