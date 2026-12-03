@@ -70,7 +70,7 @@ function cardHTML(p, i) {
       <div class="border-glow-inner dc" style="--c:${p.color}">
         <div class="dc__pic"><img src="${p.img}" alt="" draggable="false"></div>
         <div class="dc__body">
-          <div class="dc__top"><span class="dc__n">${String(i + 1).padStart(2, "0")}</span><span class="dc__of">/ ${String(N).padStart(2, "0")}</span><span class="dc__k">${esc(p.tag)}</span></div>
+          <div class="dc__top"><span class="dc__n">${i + 1}</span><span class="dc__of">/ ${N}</span><span class="dc__k">${esc(p.tag)}</span></div>
           <h3 class="dc__t">${esc(p.title)}</h3>
           <p class="dc__note">${esc(p.note)}</p>
           <p class="dc__d">${esc(p.blurb)}</p>

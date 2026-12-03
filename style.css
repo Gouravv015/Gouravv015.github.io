@@ -128,7 +128,7 @@ a { color: inherit; }
 .dc__body { position: relative; display: flex; flex-direction: column; padding: 40px 56px 44px 48px; color: #fff;
   background: linear-gradient(180deg, var(--c) 0%, var(--c) 36%, #fff 56%); }
 .dc__top { display: flex; align-items: flex-start; gap: 14px; }
-.dc__n { font: 800 128px/.8 "Urbanist", sans-serif; letter-spacing: -.02em; }
+.dc__n { font: 800 170px/.78 "Urbanist", sans-serif; letter-spacing: -.03em; }
 .dc__of { padding-top: 4px; font: 500 24px/1 "JetBrains Mono", monospace; opacity: .7; }
 .dc__k { margin-left: auto; padding: 11px 18px; border-radius: 999px; background: rgba(255, 255, 255, .2); font: 500 20px/1 "JetBrains Mono", monospace; white-space: nowrap; }
 .dc__t { margin-top: 36px; font: 800 66px/1 "Urbanist", sans-serif; letter-spacing: -.01em; }
@@ -136,11 +136,19 @@ a { color: inherit; }
 .dc__d { margin-top: auto; font: 500 29px/1.38 "Space Grotesk", sans-serif; color: #151515; }
 .dc__tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; list-style: none; }
 .dc__tags li { padding: 9px 15px; border: 2px solid rgba(0, 0, 0, .28); border-radius: 999px; font: 500 18px/1 "JetBrains Mono", monospace; color: #333; }
-.dc__btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+.dc__btns { display: flex; flex-wrap: wrap; gap: calc(14px + var(--hover, 0) * 16px); margin-top: 30px; } /* opens up as the buttons grow on hover */
 .dc__btn { display: inline-flex; align-items: center; height: 56px; padding: 0 24px; border: 3px solid #0d0d0d; background: #fff; color: #0d0d0d;
   font: 700 22px/1 "Space Grotesk", sans-serif; text-decoration: none; cursor: pointer; transition: background .25s, color .25s, border-color .25s; }
 .dc__btn--solid { background: #0d0d0d; color: #fff; }
 .dc__btn:hover, .dc__btn:focus-visible { background: var(--c); border-color: var(--c); color: #fff; outline: none; }
+/* 3D depth for the top row, like pranshu-portfolio: the big number sits deeper and drifts against the tilt,
+   the tag pill floats above the card like the buttons (shifts with the tilt, grows, shadow swings away) */
+.dc__n { translate: calc(var(--ry, 0) * -1.8px) calc(var(--rx, 0) * 1.8px); }
+.dc__of { translate: calc(var(--ry, 0) * -.9px) calc(var(--rx, 0) * .9px); }
+.dc__k {
+  translate: calc(var(--ry, 0) * 2.4px) calc(var(--rx, 0) * -2.4px); scale: calc(1 + var(--hover, 0) * .06);
+  box-shadow: calc(var(--ry, 0) * -1.2px) calc(10px + var(--rx, 0) * 1.2px) calc(16px + var(--hover, 0) * 14px) -8px rgba(0, 0, 0, calc(.2 + var(--hover, 0) * .3));
+}
 /* 3D buttons, like pranshu-portfolio: as the card tilts (--rx/--ry from drum.js) the buttons float highest,
    so they shift the most, grow a touch, and their shadow swings the other way */
 .dc__btn {
