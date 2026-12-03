@@ -166,7 +166,7 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
     });
     // word fill: from when the statement comes up the screen until the About screen reaches the top
     ScrollTrigger.create({
-      trigger: statement, start: "top 85%", endTrigger: ".about-inner", end: "top 20%", // finishes a little early so the card pops while About is still in frame
+      trigger: statement, start: "top 85%", endTrigger: ".about-inner", end: "top top",
       onUpdate: (st) => fill(st.progress), onRefresh: (st) => fill(st.progress),
     });
     // exit: About isn't held; it scrolls up off the screen gradually, shrinking and tilting as it goes
