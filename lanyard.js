@@ -751,6 +751,8 @@ const DEFAULTS = {
   interactive: true, intro: true,
   button: null, // added: { label, onClick } prints a glass button at the bottom of the front face
   holder: false, // added: a retractable badge reel at the top of the strap (the strap hangs from it)
+  paintBack: null, // added: (ctx, width, height) => paints the back face itself instead of an image
+  backLogo: null, // added: { src, width, centerY }: a logo standing up off the back face in 3D (fractions of the card)
   anchorTop: null // added: put the strap's top this far down the view (0..1); default: just above the top edge
 };
 
@@ -915,6 +917,32 @@ export function createLanyard(container, options = {}) {
       holderGroup.add(caseMesh, face, collar, cord, ring);
     }
     holderGroup.visible = false;
+
+    // added: a raised logo on the back face: the logo cut out (alpha) and stacked in thin layers off the card, the
+    // top one bright and the ones under it darker, so it reads as a solid 3D badge as the card turns
+    const backLogoGroup = new THREE.Group();
+    cardGroup.add(backLogoGroup);
+    const buildBackLogo = () => {
+      const bl = settingsRef.current.backLogo;
+      backLogoGroup.clear();
+      if (!bl) return;
+      new THREE.TextureLoader().load(bl.src, (tex) => {
+        tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = anisotropy;
+        const w = layout.width * bl.width, h = (w * tex.image.height) / tex.image.width;
+        const geo = new THREE.PlaneGeometry(w, h), LAYERS = 12, STEP = 0.0035;
+        const y = layout.height / 2 - layout.height * bl.centerY;
+        for (let i = 0; i < LAYERS; i++) {
+          const top = i === LAYERS - 1, shade = top ? 1 : 0.28 + (0.42 * i) / (LAYERS - 1);
+          const mat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, color: new THREE.Color(shade, shade, shade), roughness: top ? 0.35 : 0.6, metalness: top ? 0.15 : 0 });
+          if (top) Object.assign(mat, { emissive: new THREE.Color(0xffffff), emissiveMap: tex, emissiveIntensity: 0.18 });
+          const m = new THREE.Mesh(geo, mat);
+          m.rotation.y = Math.PI; // faces out of the back
+          m.position.set(0, y, -(THICKNESS / 2 + BEVEL + 0.0012 + i * STEP));
+          backLogoGroup.add(m);
+        }
+        start();
+      });
+    };
     scene.add(holderGroup);
 
     const sim = createSimulation();
@@ -952,7 +980,8 @@ export function createLanyard(container, options = {}) {
         backTexture.dispose();
       }
       paintFace(frontCanvas, images.front, color, s.imageFit);
-      paintFace(backCanvas, images.back || images.front, color, s.imageFit);
+      paintFace(backCanvas, s.paintBack ? null : images.back || images.front, color, s.imageFit);
+      if (s.paintBack) s.paintBack(backCanvas.getContext('2d'), width, height); // added
       frontTexture.needsUpdate = true;
       backTexture.needsUpdate = true;
       start();
@@ -1356,8 +1385,10 @@ export function createLanyard(container, options = {}) {
     resize();
 
 
+    buildBackLogo();
     return {
       set(next) { Object.assign(settingsRef.current, next); fixSettings(); applyRef.current?.(); },
+      repaint() { paintFaces(); }, // added: redraw the faces (e.g. a live clock on the back)
       replay() { sim.grab = null; placeHanging(sim, layout, !reducedMotion); start(); }, // drop in from above again
       destroy() {
         alive = false;

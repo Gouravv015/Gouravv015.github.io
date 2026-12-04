@@ -3,6 +3,7 @@
 // from above) plays then; when the section has fully left and comes back, the card drops in again.
 import { createLanyard } from "./lanyard.js";
 import { initFlames } from "./contact-flames.js";
+import { paintBack, loadWeather, BACK_LOGO } from "./card-back.js";
 
 const section = document.querySelector(".contact3d");
 const holder = section?.querySelector(".contact3d__lanyard");
@@ -15,16 +16,24 @@ if (holder) {
   // the strap starts at a retractable badge reel (lanyard.js holder), brought down on screen so it shows
   const fit = () => (portrait.matches ? { anchor: "center", size: 0.28, strapLength: 0.1, holder: true, anchorTop: 0.2 }
     : { anchor: "right", size: 0.46, strapLength: 0.22, holder: true, anchorTop: 0.26 });
-  let lanyard = null, away = false;
+  let lanyard = null, away = false, backTimers = false;
   portrait.addEventListener("change", () => lanyard?.set(fit()));
   new IntersectionObserver(([e]) => {
     if (e.intersectionRatio >= 0.85) {
       if (!lanyard) lanyard = createLanyard(holder, {
         ...fit(),
-        frontImage: "assets/about-portrait.webp", // Akhil's photo across the whole front (and the back)
+        frontImage: "assets/about-portrait.webp", // Akhil's photo across the whole front
         cardColor: "#141414", // the card's edge: dark, so there's no light rim round the photo
         button: { label: "SEND A MESSAGE →", onClick: () => window.openMessage?.("akhil") /* the message form (msg.js), to Akhil's inbox */ },
+        paintBack, backLogo: BACK_LOGO, // the back: where he works now (card-back.js)
       });
+      if (!backTimers) { // keep the back's clock and weather current
+        backTimers = true;
+        const redraw = () => lanyard.repaint();
+        loadWeather(redraw);
+        setInterval(redraw, 30000);
+        setInterval(() => loadWeather(redraw), 15 * 60000);
+      }
       else if (away) lanyard.replay();
       away = false;
     } else if (!e.isIntersecting) away = true;
