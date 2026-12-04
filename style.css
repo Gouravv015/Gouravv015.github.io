@@ -598,7 +598,9 @@ a { color: inherit; }
 .contact3d { position: relative; height: 100svh; min-height: 560px; overflow: hidden; margin-top: 40svh; } /* a pause after the book */
 /* the rope (contact.js): across the top of Contact, behind the card's canvas (the strap hangs in front of it) and the tiles */
 .contact3d__rope { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.rope__line { fill: none; stroke: var(--accent); stroke-width: 12; stroke-linecap: round; stroke-dasharray: 1000; stroke-dashoffset: 1000; } /* pathLength 1000: GSAP rounds px, so 0..1 would jump */
+.rope__line { fill: none; stroke: var(--accent); stroke-width: 20; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1000; stroke-dashoffset: 1000; } /* as .journey__draw; pathLength 1000: GSAP rounds px, so 0..1 would jump */
+.rope__tip { fill: var(--accent); filter: drop-shadow(0 0 10px var(--accent)); visibility: hidden; } /* the glowing head while it draws, as on Journey */
+.rope__coil { fill: none; stroke: #232327; stroke-width: 10; stroke-linecap: round; stroke-dasharray: 1000; stroke-dashoffset: 1000; } /* the strap wound round the rope */
 .rope__fold { fill: #19191b; stroke: #2c2c30; stroke-width: 1.5; opacity: 0; } /* the strap folding over the top of the rope */
 .contact3d__lanyard { position: absolute; inset: 0; overflow: hidden; }
 .lanyard-canvas { display: block; width: 100%; height: 100%; }
