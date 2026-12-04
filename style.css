@@ -558,14 +558,14 @@ a { color: inherit; }
 /* 🡥 at rest; on hover it swings round a quarter turn to 🡦 */
 .c-arrow { font-family: "Noto Sans Symbols 2", sans-serif; font-size: clamp(1.3rem, 2vw, 1.7rem); line-height: 1; color: #fff; -webkit-text-stroke: .9px #fff; /* bolder */ transition: color .5s var(--ease), rotate .6s cubic-bezier(.34, 1.4, .64, 1); }
 .contact3d__links a:is(:hover, :focus-visible) .c-arrow { color: var(--fg); rotate: 90deg; }
-.c-name { order: -1; margin-top: .9rem; font-family: "Urbanist", sans-serif; font-weight: 800; font-size: clamp(1.9rem, 3.5vw, 3.1rem); line-height: 1; letter-spacing: -.02em; }
-.c-handle { order: -1; color: #fff; font-size: calc(clamp(.85rem, 1.25vw, 1.1rem) * var(--hs, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* --hs: the long email runs a little smaller */
+.c-name { order: -1; margin-top: .55rem; font-family: "Urbanist", sans-serif; font-weight: 800; font-size: clamp(2.3rem, 4.3vw, 3.8rem); line-height: 1; letter-spacing: -.02em; }
+.c-handle { order: -1; color: #fff; font-size: calc(clamp(.85rem, 1.25vw, 1.1rem) * var(--hs, 1)); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 10px rgba(0, 0, 0, .7); } /* --hs: the long email runs a little smaller */
 .c-top { order: -2; }
 .contact3d__links a:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
 @media (max-aspect-ratio: 1/1) { /* portrait: the card hangs in the top half, the tiles sit below it */
   .contact3d__links { top: auto; bottom: 1.25rem; translate: none; right: var(--pad); width: auto; gap: .6rem; }
   .contact3d__links a { aspect-ratio: auto; min-height: 7.5rem; padding: .9rem; border-radius: .9rem; } /* sized to the text, so they stay clear of the card */
-  .c-name { font-size: clamp(1.4rem, 6.5vw, 2.1rem); margin-top: .5rem; }
+  .c-name { font-size: clamp(1.6rem, 7.5vw, 2.5rem); margin-top: .4rem; }
   .c-handle { font-size: clamp(.6rem, 2.6vw, .8rem); }
 }
 @media (prefers-reduced-motion: reduce) { .contact3d__links li { opacity: 1; translate: none; transition: none; } }
