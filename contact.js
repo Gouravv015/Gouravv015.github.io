@@ -18,6 +18,7 @@ if (holder) {
       if (!lanyard) lanyard = createLanyard(holder, {
         ...fit(),
         frontImage: "assets/about-portrait.webp", // Akhil's photo across the whole front (and the back)
+        cardColor: "#141414", // the card's edge: dark, so there's no light rim round the photo
         button: { label: "Send a message  →", onClick: () => (location.href = "mailto:akhilsaurabh65@gmail.com") },
       });
       else if (away) lanyard.replay();
