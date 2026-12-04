@@ -430,65 +430,25 @@ const paintFace = (canvas, image, color, fit) => {
   if (image) drawFitted(ctx, image, canvas.width, canvas.height, fit);
 };
 
-// --- added for this site: a frosted-glass button printed at the bottom of the front face ---
+// --- added for this site: a button printed at the bottom of the front face ---
 // BUTTON_BOX: where it sits, in face UV (u across 0..1, v up 0..1)
-const BUTTON_BOX = { u0: 0.1, u1: 0.9, v0: 0.06, v1: 0.17 };
+const BUTTON_BOX = { u0: 0.12, u1: 0.88, v0: 0.07, v1: 0.165 };
 const inButton = uv => uv && uv.x > BUTTON_BOX.u0 && uv.x < BUTTON_BOX.u1 && uv.y > BUTTON_BOX.v0 && uv.y < BUTTON_BOX.v1;
-// The button is a pill of clear glass in the spirit of React Bits' Fluid Glass (reactbits.dev/components/fluid-glass,
-// its "pill" shape): no frost and no outline - the photo under it is refracted, bent hardest near the rounded rim,
-// magnified a touch, split into colour fringes at the edge (dispersion), with a specular glint and a soft shadow.
-// Worked out per pixel once, when the face is painted.
+// The button matches the rest of the site's buttons (the work cards' .dc__btn--solid in style.css): a square,
+// solid black block with bold uppercase Space Grotesk, filling with the accent red on hover, on a soft shadow.
 const paintButton = (canvas, image, fit, label, hot) => {
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const ctx = canvas.getContext('2d');
   const W = canvas.width, H = canvas.height;
-  const x = Math.round(BUTTON_BOX.u0 * W), w = Math.round((BUTTON_BOX.u1 - BUTTON_BOX.u0) * W);
-  const y = Math.round((1 - BUTTON_BOX.v1) * H), h = Math.round((BUTTON_BOX.v1 - BUTTON_BOX.v0) * H), r = h / 2;
-  const cy = y + h / 2, cx0 = x + r, cx1 = x + w - r;
-  // what's under the glass: a clean copy of the face (before the shadow goes on)
-  const pad = Math.ceil(h * 0.45);
-  const sx = Math.max(0, x - pad), sy = Math.max(0, y - pad), sw = Math.min(W, x + w + pad) - sx, sh = Math.min(H, y + h + pad) - sy;
-  const src = ctx.getImageData(sx, sy, sw, sh).data;
-  // soft shadow under the glass (it floats a little above the card)
+  const x = BUTTON_BOX.u0 * W, w = (BUTTON_BOX.u1 - BUTTON_BOX.u0) * W;
+  const y = (1 - BUTTON_BOX.v1) * H, h = (BUTTON_BOX.v1 - BUTTON_BOX.v0) * H;
   ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = h * 0.35; ctx.shadowOffsetY = h * 0.12;
-  ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fill();
+  ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = h * 0.3; ctx.shadowOffsetY = h * 0.14;
+  ctx.fillStyle = hot ? '#F02D3A' : '#0d0d0d';
+  ctx.fillRect(x, y, w, h);
   ctx.restore();
-  const out = ctx.getImageData(x, y, w, h);
-  const o = out.data;
-  const sample = (px, py, c) => {
-    const ix = Math.min(sw - 1, Math.max(0, Math.round(px - sx))), iy = Math.min(sh - 1, Math.max(0, Math.round(py - sy)));
-    return src[(iy * sw + ix) * 4 + c];
-  };
-  const bend = h * 0.42, lift = hot ? 1.1 : 1;
-  for (let j = 0; j < h; j++) {
-    for (let i = 0; i < w; i++) {
-      const px = x + i + 0.5, py = y + j + 0.5;
-      const qx = Math.min(cx1, Math.max(cx0, px)), vx = px - qx, vy = py - cy, dist = Math.hypot(vx, vy);
-      const depth = r - dist; // 0 at the rim, r on the centre line
-      if (depth <= 0) continue;
-      const k = (j * w + i) * 4;
-      const nx = dist ? vx / dist : 0, ny = dist ? vy / dist : 0;
-      const t = 1 - depth / r; // 0 centre .. 1 rim
-      const edge = Math.min(1, depth / 1.5); // anti-aliased rim
-      const d = bend * Math.pow(t, 2.6); // refraction: strongest at the rim
-      const mx = qx + (px - qx) * 0.86, my = cy + (py - cy) * 0.86; // slight magnification
-      const rgb = [0.9, 1, 1.12].map((disp, c) => sample(mx - nx * d * disp, my - ny * d * disp, c)); // colour fringes
-      // specular: a glint along the upper-left rim, and a fainter one bottom-right
-      const spec = Math.pow(Math.max(0, -ny * 0.85 - nx * 0.25), 6) * Math.pow(t, 3) * 210 + Math.pow(Math.max(0, ny * 0.8 + nx * 0.3), 8) * Math.pow(t, 4) * 90;
-      for (let c = 0; c < 3; c++) {
-        const v = Math.min(255, rgb[c] * lift + 10 + spec);
-        o[k + c] = o[k + c] + (v - o[k + c]) * edge;
-      }
-      o[k + 3] = 255;
-    }
-  }
-  ctx.putImageData(out, x, y);
-  ctx.save();
-  ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(h * 0.34)}px "Space Grotesk", sans-serif`;
+  ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(h * 0.3)}px "Space Grotesk", sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 10;
-  ctx.fillText(label, x + w / 2, cy + 2);
-  ctx.restore();
+  ctx.fillText(label, x + w / 2, y + h / 2 + 2);
 };
 
 const paintStrap = (canvas, image, color) => {
