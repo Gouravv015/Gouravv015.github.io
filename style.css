@@ -595,13 +595,15 @@ a { color: inherit; }
 @media (max-width: 700px) { .book { --pw: min(47vw, 62svh); } }
 
 /* ---------- Contact: dithered 3D head + lanyard ID card (contact.js) ---------- */
-.contact3d { position: relative; height: 100svh; min-height: 560px; overflow: hidden; margin-top: 40svh; } /* a pause after the book */
-/* the rope (contact.js): across the top of Contact, behind the card's canvas (the strap hangs in front of it) and the tiles */
-.contact3d__rope { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+/* the rope (rope.js): a screen of its own between the book and Contact */
+.rope { position: relative; height: 100svh; overflow: hidden; }
+.rope__svg { display: block; width: 100%; height: 100%; }
 .rope__line { fill: none; stroke: var(--accent); stroke-width: 20; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1000; stroke-dashoffset: 1000; } /* as .journey__draw; pathLength 1000: GSAP rounds px, so 0..1 would jump */
 .rope__tip { fill: var(--accent); filter: drop-shadow(0 0 10px var(--accent)); visibility: hidden; } /* the glowing head while it draws, as on Journey */
-.rope__coil { fill: none; stroke: #232327; stroke-width: 10; stroke-linecap: round; stroke-dasharray: 1000; stroke-dashoffset: 1000; } /* the strap wound round the rope */
-.rope__fold { fill: #19191b; stroke: #2c2c30; stroke-width: 1.5; opacity: 0; } /* the strap folding over the top of the rope */
+/* the strap: the ID card's black woven band (a shaded base with a fine weave over it) */
+.strap-base { fill: url(#strap-shade); } .strap-weave { fill: url(#strap-weave); }
+.rope__wraps .wrap { opacity: 0; } .rope__wraps .wrap path { stroke: rgba(0, 0, 0, .55); stroke-width: 1; }
+.contact3d { position: relative; height: 100svh; min-height: 560px; overflow: hidden; }
 .contact3d__lanyard { position: absolute; inset: 0; overflow: hidden; }
 .lanyard-canvas { display: block; width: 100%; height: 100%; }
 /* the four links: a 2x2 grid of Shader Cards (contact-flames.js) on the left, the lanyard card on the right (on
