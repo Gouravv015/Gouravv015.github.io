@@ -749,7 +749,9 @@ const DEFAULTS = {
   finish: 'glossy', cornerRadius: 0.3, size: 0.6, anchor: 'center', strapLength: 0.5, strapImage: undefined,
   strapColor: '#111111', strapWidth: 0.65, metal: 'silver', gravity: 1, damping: 0.5, elasticity: 0.5, breeze: 0.5,
   interactive: true, intro: true,
-  button: null // added: { label, onClick } prints a glass button at the bottom of the front face
+  button: null, // added: { label, onClick } prints a glass button at the bottom of the front face
+  holder: false, // added: a retractable badge reel at the top of the strap (the strap hangs from it)
+  anchorTop: null // added: put the strap's top this far down the view (0..1); default: just above the top edge
 };
 
 // container: an element to fill. options: the component's props. Returns { set(options), replay(), destroy() }.
@@ -883,6 +885,38 @@ export function createLanyard(container, options = {}) {
     clampGroup.add(clampMesh, eyelet);
     scene.add(clampGroup);
 
+    // added: a retractable badge reel (like arcprint.in's), fixed where the strap starts: a round case in the site's
+    // red with a printed face, a collar the cord comes out of, and the ring the strap hangs from
+    const holderGroup = new THREE.Group();
+    {
+      const red = new THREE.MeshPhysicalMaterial({ color: "#d8222e", roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.12 });
+      const caseMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.12, 64), red);
+      caseMesh.rotation.x = Math.PI / 2; caseMesh.position.y = 0.52;
+      const c = Object.assign(document.createElement("canvas"), { width: 512, height: 512 }), x = c.getContext("2d");
+      const paint = () => {
+        x.clearRect(0, 0, 512, 512);
+        x.fillStyle = "#141414"; x.beginPath(); x.arc(256, 256, 250, 0, Math.PI * 2); x.fill();
+        x.strokeStyle = "#F02D3A"; x.lineWidth = 10; x.beginPath(); x.arc(256, 256, 214, 0, Math.PI * 2); x.stroke();
+        x.fillStyle = "#f2efe9"; x.font = "800 118px Urbanist, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
+        x.fillText("AKHIL", 246, 262);
+        x.fillStyle = "#F02D3A"; x.beginPath(); x.arc(412, 292, 15, 0, Math.PI * 2); x.fill();
+        faceTex.needsUpdate = true;
+      };
+      const faceTex = new THREE.CanvasTexture(c); faceTex.colorSpace = THREE.SRGBColorSpace; faceTex.anisotropy = anisotropy;
+      paint(); document.fonts?.ready.then(paint);
+      const face = new THREE.Mesh(new THREE.CircleGeometry(0.29, 64), new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.4 }));
+      face.position.set(0, 0.52, 0.062);
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.16, 24), red);
+      collar.position.y = 0.13;
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.08, 8), new THREE.MeshStandardMaterial({ color: "#111", roughness: 0.6 }));
+      cord.position.y = 0.03;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 12, 32), metalMaterial);
+      ring.rotation.y = Math.PI / 2; ring.position.y = -0.02;
+      holderGroup.add(caseMesh, face, collar, cord, ring);
+    }
+    holderGroup.visible = false;
+    scene.add(holderGroup);
+
     const sim = createSimulation();
     const controls = [];
     const mouth = new THREE.Vector3();
@@ -949,10 +983,12 @@ export function createLanyard(container, options = {}) {
       foilUniforms.foilFill.value.set(3, -1, 4).normalize().transformDirection(camera.matrixWorldInverse);
       foilUniforms.foilTop.value.set(0.5, 4.5, 8).normalize().transformDirection(camera.matrixWorldInverse);
       const anchorX = ((ANCHORS[s.anchor] ?? 0.5) - 0.5) * viewWidth;
-      const anchorY = viewHeight / 2 + 0.2;
-      const cardTop = viewHeight / 2 - viewHeight * mix(0.12, 0.42, clamp(s.strapLength, 0, 1));
+      const top = s.anchorTop == null ? viewHeight / 2 : viewHeight / 2 - viewHeight * s.anchorTop; // added: anchorTop
+      const anchorY = s.anchorTop == null ? top + 0.2 : top;
+      const cardTop = top - viewHeight * mix(0.12, 0.42, clamp(s.strapLength, 0, 1));
       const hangTop = cardTop + (layout.hangY - layout.height / 2);
       sim.anchor.set(anchorX, anchorY, 0);
+      holderGroup.visible = !!s.holder; holderGroup.position.set(anchorX, anchorY, 0); // added: the reel sits on the strap's top
       configureSimulation(sim, layout, anchorY - hangTop);
       sim.nodes[0].copy(sim.anchor);
       sim.previous[0].copy(sim.anchor);
@@ -976,7 +1012,7 @@ export function createLanyard(container, options = {}) {
         ring.position.set(0, layout.ringY, 0);
         applied.framingKey = '';
       }
-      const framingKey = `${layoutKey}|${s.size}|${s.anchor}|${s.strapLength}|${view.width}|${view.height}`;
+      const framingKey = `${layoutKey}|${s.size}|${s.anchor}|${s.anchorTop}|${s.holder}|${s.strapLength}|${view.width}|${view.height}`;
       if (framingKey !== applied.framingKey) {
         frameView();
         if (!placed) {
