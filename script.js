@@ -301,3 +301,24 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
     addEventListener("scroll", update, { passive: true }); addEventListener("resize", update); update();
   }
 }
+
+// Nav: shrink into the compact pill once the page has scrolled a little; mark the section you're in; phone menu
+{
+  const nav = document.getElementById("nav");
+  if (nav) {
+    const compact = () => nav.classList.toggle("is-compact", scrollY > 120);
+    addEventListener("scroll", compact, { passive: true }); compact();
+    const toggle = nav.querySelector(".nav__toggle"), links = [...nav.querySelectorAll(".nav__link")];
+    const setOpen = (open) => { nav.classList.toggle("is-open", open); toggle.setAttribute("aria-expanded", open); };
+    toggle.addEventListener("click", () => setOpen(!nav.classList.contains("is-open")));
+    links.forEach((a) => a.addEventListener("click", () => setOpen(false)));
+    addEventListener("keydown", (e) => { if (e.key === "Escape") setOpen(false); });
+    const byId = new Map(links.map((a) => [a.getAttribute("href").slice(1), a]));
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      links.forEach((a) => a.removeAttribute("aria-current"));
+      byId.get(e.target.id)?.setAttribute("aria-current", "true");
+    }), { rootMargin: "-45% 0px -50% 0px" });
+    byId.forEach((_, id) => { const s = document.getElementById(id); if (s) io.observe(s); });
+  }
+}
