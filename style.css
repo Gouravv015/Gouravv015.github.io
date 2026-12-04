@@ -332,11 +332,10 @@ a { color: inherit; }
 .statement.holed { max-width: 26ch; }
 .about-hole { display: inline-block; width: 0; height: 1px; transition: width .6s cubic-bezier(.2,.8,.2,1); }
 .measuring, .measuring * { transition: none !important; }
-.about-card {
-  --w: min(clamp(9rem, 16vw, 14rem), 30svh); /* capped by height too, so the opened passage still fits one screen */
-  display: none; place-items: center; overflow: hidden;
-  width: var(--w); height: calc(var(--w) * 4 / 3);
-  background: #1a1a1c; border-radius: .8rem; box-shadow: 0 1.5rem 3rem rgba(0,0,0,.55);
+.about-card { /* a robot sticker (assets/about-robot.webp: white paper edge and shadow baked in) */
+  --w: min(clamp(7rem, 11vw, 10rem), 20svh); /* capped by height too, so the opened passage still fits one screen */
+  display: none; place-items: center;
+  width: var(--w); height: calc(var(--w) * 1066 / 483);
 }
 .js .about-card {
   display: grid; position: absolute; left: 50%; top: 0; translate: -50% 0;
@@ -345,7 +344,7 @@ a { color: inherit; }
 .js .about-card.show { transform: rotate(-5deg) scale(1); }
 /* phones: too narrow for text on both sides, so the frame just sits between the lines */
 @media (max-width: 700px) { .js .about-card { position: static; translate: none; margin: .4em auto; } .js .about-card:not(.show) { display: none; } }
-.about-card img { width: 100%; height: 100%; object-fit: cover; }
+.about-card img { width: 100%; height: 100%; object-fit: contain; }
 
 .socials { display: flex; gap: 2rem; margin-top: 2.5rem; flex-wrap: wrap; }
 .socials a { text-decoration: none; border-bottom: 1px solid var(--muted); padding-bottom: .2rem; }
