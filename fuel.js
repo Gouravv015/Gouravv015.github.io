@@ -142,6 +142,18 @@ if (book) {
         : { scale: 0, opacity: 0, rotate: () => utils.random(-30, 30), duration: 300, ease: "inBack(1.5)" });
     }, [], "close");
 
+    // ---- hover: like the keyboard, the book tilts toward the pointer and settles level when it leaves (its own
+    //      wrapper, so it never fights the scroll timelines on .book-anim and .book) ----
+    const tiltEl = section.querySelector(".book-tilt"), stage = section.querySelector(".fuel__stage");
+    gsap.set(tiltEl, { transformPerspective: 1800 });
+    const tiltY = gsap.quickTo(tiltEl, "rotationY", { duration: 0.6, ease: "power3" });
+    const tiltX = gsap.quickTo(tiltEl, "rotationX", { duration: 0.6, ease: "power3" });
+    stage.addEventListener("pointermove", (e) => {
+      const nx = (e.clientX / innerWidth) * 2 - 1, ny = (e.clientY / innerHeight) * 2 - 1;
+      tiltY(nx * 10.3); tiltX(-ny * 4.6); // degrees: the keyboard's 0.18 and 0.08 rad
+    });
+    stage.addEventListener("pointerleave", () => { tiltY(0); tiltX(0); });
+
     // ---- entry and exit, scrubbed by the scroll (GSAP on the .book-anim wrapper, so they never touch the open /
     //      close timeline on .book). The book rises in from below, tipped back and turned, and flattens onto the
     //      "table" as its section reaches the top; once the story is done it tips away and lifts off as the section
