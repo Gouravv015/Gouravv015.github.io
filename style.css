@@ -291,7 +291,7 @@ a { color: inherit; }
 /* Toolkit: 3D keyboard (keyboard.js) */
 .keyboard-wrap { position: relative; }
 #keyboard { width: 100%; height: clamp(240px, min(46vw, 70vh), 620px); display: block; touch-action: pan-y; } /* a 75% board is ~2.2:1 */
-.keyboard-caption { text-align: center; margin-top: .5rem; min-height: 1.5em; }
+.keyboard-caption { text-align: center; margin-top: .75rem; min-height: 1.5em; font-size: clamp(1.05rem, 1.5vw, 1.3rem); }
 .keyboard-caption strong { color: var(--accent); font-weight: 400; }
 
 /* Intro (after armaankachhawadev.vercel.app): as the page scrolls, the hero rectangle shrinks and tilts
