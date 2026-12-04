@@ -15,7 +15,11 @@ if (holder) {
   portrait.addEventListener("change", () => lanyard?.set(fit()));
   new IntersectionObserver(([e]) => {
     if (e.intersectionRatio >= 0.85) {
-      if (!lanyard) lanyard = createLanyard(holder, fit());
+      if (!lanyard) lanyard = createLanyard(holder, {
+        ...fit(),
+        frontImage: "assets/about-portrait.webp", // Akhil's photo across the whole front (and the back)
+        button: { label: "Send a message  →", onClick: () => (location.href = "mailto:akhilsaurabh65@gmail.com") },
+      });
       else if (away) lanyard.replay();
       away = false;
     } else if (!e.isIntersecting) away = true;

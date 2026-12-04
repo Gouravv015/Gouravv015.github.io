@@ -430,6 +430,32 @@ const paintFace = (canvas, image, color, fit) => {
   if (image) drawFitted(ctx, image, canvas.width, canvas.height, fit);
 };
 
+// --- added for this site: a frosted-glass button printed at the bottom of the front face ---
+// BUTTON_BOX: where it sits, in face UV (u across 0..1, v up 0..1)
+const BUTTON_BOX = { u0: 0.1, u1: 0.9, v0: 0.06, v1: 0.17 };
+const inButton = uv => uv && uv.x > BUTTON_BOX.u0 && uv.x < BUTTON_BOX.u1 && uv.y > BUTTON_BOX.v0 && uv.y < BUTTON_BOX.v1;
+const paintButton = (canvas, image, fit, label, hot) => {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const x = BUTTON_BOX.u0 * W, w = (BUTTON_BOX.u1 - BUTTON_BOX.u0) * W;
+  const y = (1 - BUTTON_BOX.v1) * H, h = (BUTTON_BOX.v1 - BUTTON_BOX.v0) * H, r = h / 2;
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.clip();
+  if (image) { ctx.filter = 'blur(22px) saturate(1.3)'; drawFitted(ctx, image, W, H, fit); ctx.filter = 'none'; } // the photo, frosted
+  ctx.fillStyle = hot ? 'rgba(255,255,255,.3)' : 'rgba(255,255,255,.16)'; ctx.fillRect(x, y, w, h);
+  const sheen = ctx.createLinearGradient(0, y, 0, y + h); // light catching the top of the glass
+  sheen.addColorStop(0, 'rgba(255,255,255,.38)'); sheen.addColorStop(0.5, 'rgba(255,255,255,.04)'); sheen.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = sheen; ctx.fillRect(x, y, w, h);
+  ctx.restore();
+  ctx.beginPath(); ctx.roundRect(x + 1.5, y + 1.5, w - 3, h - 3, r - 1.5);
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(h * 0.36)}px "Space Grotesk", sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 8;
+  ctx.fillText(label, x + w / 2, y + h / 2 + 2);
+  ctx.shadowBlur = 0;
+};
+
 const paintStrap = (canvas, image, color) => {
   const across = 192;
   const along = image ? Math.max(64, Math.round((image.width / image.height) * across)) : across * 2;
@@ -705,7 +731,8 @@ const DEFAULTS = {
   frontImage: undefined, backImage: undefined, imageFit: 'cover', cardColor: '#ffffff', orientation: 'portrait',
   finish: 'glossy', cornerRadius: 0.3, size: 0.6, anchor: 'center', strapLength: 0.5, strapImage: undefined,
   strapColor: '#111111', strapWidth: 0.65, metal: 'silver', gravity: 1, damping: 0.5, elasticity: 0.5, breeze: 0.5,
-  interactive: true, intro: true
+  interactive: true, intro: true,
+  button: null // added: { label, onClick } prints a glass button at the bottom of the front face
 };
 
 // container: an element to fill. options: the component's props. Returns { set(options), replay(), destroy() }.
@@ -840,6 +867,8 @@ export function createLanyard(container, options = {}) {
     let hovering = false;
     let press = null;
     let imageToken = 0;
+    let buttonHot = false; // added
+    document.fonts?.ready.then(() => alive && paintFaces()); // added: repaint once the button's font is in
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
     const paintFaces = () => {
@@ -856,6 +885,7 @@ export function createLanyard(container, options = {}) {
         backTexture.dispose();
       }
       paintFace(frontCanvas, images.front, color, s.imageFit);
+      if (s.button) paintButton(frontCanvas, images.front, s.imageFit, s.button.label, buttonHot);
       paintFace(backCanvas, images.back || images.front, color, s.imageFit);
       frontTexture.needsUpdate = true;
       backTexture.needsUpdate = true;
@@ -1152,6 +1182,7 @@ export function createLanyard(container, options = {}) {
       toPointer(event);
       const hit = pickCard();
       if (!hit) return;
+      if (settingsRef.current.button && hit.object === frontMesh && inButton(hit.uv)) { settingsRef.current.button.onClick(); return; } // added
       sim.grab = {
         local: hit.point.clone().sub(sim.body.position).applyQuaternion(sim.body.quaternion.clone().invert()),
         rotation: sim.body.quaternion.clone(),
@@ -1176,8 +1207,11 @@ export function createLanyard(container, options = {}) {
         return;
       }
       if (event.pointerType === 'touch') return;
-      hovering = !!pickCard();
-      setCursor(hovering ? 'grab' : '');
+      const hit = pickCard();
+      hovering = !!hit;
+      const hot = !!(settingsRef.current.button && hit && hit.object === frontMesh && inButton(hit.uv)); // added: button hover
+      if (hot !== buttonHot) { buttonHot = hot; paintFaces(); }
+      setCursor(hot ? 'pointer' : hovering ? 'grab' : '');
     };
 
     const onPointerUp = event => {
