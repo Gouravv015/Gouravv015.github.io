@@ -531,8 +531,8 @@ a { color: inherit; }
 
 /* ---------- Contact: dithered 3D head + lanyard ID card (contact.js) ---------- */
 .contact3d { position: relative; height: 100svh; min-height: 560px; overflow: hidden; }
-.contact3d__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
-.contact3d__canvas.is-grab { cursor: grab; } .contact3d__canvas.is-dragging { cursor: grabbing; }
+.contact3d__lanyard { position: absolute; inset: 0; overflow: hidden; }
+.lanyard-canvas { display: block; width: 100%; height: 100%; }
 /* the four links: big rows on the left, the card swings on the right (stacked under it on narrow screens) */
 .contact3d__links {
   position: absolute; z-index: 1; left: var(--pad); top: 50%; translate: 0 -50%; width: min(46vw, 40rem);
