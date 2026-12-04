@@ -538,34 +538,39 @@ a { color: inherit; }
    portrait screens the grid sits under the card). Each tile: the brand's logo and an arrow on top, the name and
    handle under them, and a flame in the brand's colour rising from the bottom. Hover tilts it (JS) and stokes it. */
 .contact3d__links {
-  position: absolute; z-index: 1; left: var(--pad); top: 50%; translate: 0 -50%; width: min(46vw, 40rem);
+  position: absolute; z-index: 1; left: var(--pad); top: 50%; translate: 0 -50%;
+  width: min(46vw, 660px, calc((100svh - 11rem) * .8 + 1.1rem)); /* two 320:400 rows always fit the screen */
   display: grid; grid-template-columns: 1fr 1fr; gap: clamp(.75rem, 1.4vw, 1.1rem);
   list-style: none; margin: 0; padding: 0; pointer-events: none; /* only the tiles take the pointer; the rest is the card's */
 }
 .contact3d__links li { opacity: 0; translate: 0 1.5rem; transition: opacity .9s var(--ease), translate .9s var(--ease); transition-delay: calc(var(--i) * 90ms); }
 .contact3d.is-in .contact3d__links li { opacity: 1; translate: 0 0; }
 .contact3d__links a {
-  pointer-events: auto; position: relative; isolation: isolate; overflow: hidden; height: 100%; aspect-ratio: 1.15;
+  pointer-events: auto; position: relative; isolation: isolate; overflow: hidden; height: 100%; aspect-ratio: 320 / 400; /* Shader Card: 320 x 400 */
   display: flex; flex-direction: column; gap: .35rem; padding: clamp(1rem, 1.8vw, 1.5rem);
-  border-radius: 1rem; background: #151517; color: var(--fg); text-decoration: none;
+  border-radius: 12px; background: #16161a; color: var(--fg); text-decoration: none;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06), 0 20px 40px -24px rgba(0, 0, 0, .8);
   transition: transform .45s var(--ease), box-shadow .45s var(--ease); will-change: transform;
 }
 .contact3d__links a:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 35%, transparent), 0 28px 50px -24px color-mix(in srgb, var(--brand) 45%, transparent); }
-.c-flame { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; display: block; }
+.c-flame { /* blur 4px, and parallax 1: the flame shifts against the tilt while the text rides with it */
+  position: absolute; inset: -8px; z-index: -1; width: calc(100% + 16px); height: calc(100% + 16px); display: block; filter: blur(4px);
+  translate: calc(var(--ry, 0) * -0.6px) calc(var(--rx, 0) * 0.6px);
+}
+.c-top, .c-name, .c-handle { translate: calc(var(--ry, 0) * 0.4px) calc(var(--rx, 0) * -0.4px); }
 .c-top { display: flex; justify-content: space-between; align-items: flex-start; }
 .c-logo { width: clamp(1.6rem, 2.6vw, 2.2rem); height: auto; fill: var(--brand); }
 .c-arrow { font-size: clamp(1.1rem, 1.8vw, 1.4rem); line-height: 1; color: var(--muted); transition: color .45s var(--ease), translate .45s var(--ease); }
 .contact3d__links a:hover .c-arrow { color: var(--fg); translate: 3px -3px; }
-.c-name { order: -1; margin-top: .9rem; font-family: "Urbanist", sans-serif; font-weight: 800; font-size: clamp(1.4rem, 2.6vw, 2.2rem); line-height: 1; letter-spacing: -.02em; }
-.c-handle { order: -1; color: var(--muted); font-size: clamp(.7rem, .95vw, .85rem); overflow-wrap: anywhere; }
+.c-name { order: -1; margin-top: .9rem; font-family: "Urbanist", sans-serif; font-weight: 800; font-size: clamp(1.9rem, 3.5vw, 3.1rem); line-height: 1; letter-spacing: -.02em; }
+.c-handle { order: -1; color: var(--muted); font-size: calc(clamp(.85rem, 1.25vw, 1.1rem) * var(--hs, 1)); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* --hs: the long email runs a little smaller */
 .c-top { order: -2; }
 .contact3d__links a:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
 @media (max-aspect-ratio: 1/1) { /* portrait: the card hangs in the top half, the tiles sit below it */
   .contact3d__links { top: auto; bottom: 1.25rem; translate: none; right: var(--pad); width: auto; gap: .6rem; }
-  .contact3d__links a { aspect-ratio: 1.35; padding: .9rem; border-radius: .9rem; }
-  .c-name { font-size: clamp(1.2rem, 5.5vw, 1.8rem); margin-top: .5rem; }
-  .c-handle { font-size: .6rem; }
+  .contact3d__links a { aspect-ratio: auto; min-height: 7.5rem; padding: .9rem; border-radius: .9rem; } /* sized to the text, so they stay clear of the card */
+  .c-name { font-size: clamp(1.4rem, 6.5vw, 2.1rem); margin-top: .5rem; }
+  .c-handle { font-size: clamp(.6rem, 2.6vw, .8rem); }
 }
 @media (prefers-reduced-motion: reduce) { .contact3d__links li { opacity: 1; translate: none; transition: none; } }
 
