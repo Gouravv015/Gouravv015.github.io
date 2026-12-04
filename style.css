@@ -289,14 +289,6 @@ a { color: inherit; }
 .case__note { margin-top: 14px; font-size: 13px; color: var(--muted); }
 
 /* Toolkit: 3D keyboard (keyboard.js) */
-/* how to use the keyboard: three short tips above it */
-.kb-help { list-style: none; margin: 0 0 1.5rem; padding: 0; display: flex; flex-wrap: wrap; gap: .6rem 1.75rem; color: var(--muted); font-size: .92rem; }
-.kb-help li { display: flex; align-items: center; gap: .6rem; }
-.kb-help strong { color: var(--fg); font-weight: 500; }
-.kb-help kbd {
-  display: inline-grid; place-items: center; min-width: 2rem; height: 2rem; padding: 0 .4rem; border-radius: .45rem;
-  font: 700 .75rem/1 "Space Grotesk", sans-serif; color: #fbf3ef; background: linear-gradient(#d4454a, #bd3439); box-shadow: 0 3px 0 #92292d;
-}
 .keyboard-wrap { position: relative; }
 #keyboard { width: 100%; height: clamp(240px, min(46vw, 70vh), 620px); display: block; touch-action: pan-y; } /* a 75% board is ~2.2:1 */
 .keyboard-caption { text-align: center; margin-top: .5rem; min-height: 1.5em; }
