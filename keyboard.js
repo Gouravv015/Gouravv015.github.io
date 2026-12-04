@@ -478,13 +478,15 @@ function frame(now) {
 
   const role = hovered >= 0 ? ROLES[keys[hovered].key.label] : null; // a role key under the pointer
   for (const [i, entry] of keys.entries()) {
+    let shift = 0; // role hover: its skills pop up a little, the other skills sink
     if (role && entry.key.skill) { // its skills glow red and stay lit; the other skills dim a little
       const mine = role.includes(entry.key.skill[0]);
+      shift = mine ? 0.16 : -0.1;
       if (mine) entry.lit = Math.max(entry.lit, 0.9);
       entry.dim += ((mine ? 0 : 1) - entry.dim) * ease(10);
     } else entry.dim += (0 - entry.dim) * ease(10);
     if (entry.key.skill) entry.legend.color.setScalar(1 - 0.45 * entry.dim);
-    const target = now < entry.pressedUntil ? -TRAVEL : i === hovered ? -0.05 : 0;
+    const target = now < entry.pressedUntil ? -TRAVEL : i === hovered ? -0.05 : shift;
     entry.y += (target - entry.y) * ease(target < entry.y ? 45 : 18); // snappy down, springier up
     entry.g.position.y = entry.rest + entry.y + entry.drop;
     entry.g.scale.setScalar(entry.s);
