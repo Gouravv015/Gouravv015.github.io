@@ -1,7 +1,7 @@
 // Hero: the 3D head (assets/head.glb) drawn as coloured ASCII, facing forward, over a dim
 // black-and-white ASCII field and twinkling ASCII stars.
 // The head turns a little toward the pointer (eases back to front when idle); the eyes follow
-// the pointer and blink, characters near it scramble, and the first hover pops a typed greeting.
+// the pointer and blink, and characters near it scramble.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
@@ -17,7 +17,6 @@ const RAMP = " .,:;ilrtfjvxnuczJLCUYXZO0Qmwqpdbkhao8MW#B@"; // head: dark -> bri
 const GLITCH = "AKHIL0123456789XQWZ";                    // flicker through the face / near the pointer
 const FIELD = "abcdefghijklmnopqrstuvwxyz0123456789";    // dim background characters
 const STARS = "+.*+.+";
-const GREETING = ["hey, i'm akhil :)", "i build fast, sharp software."];
 const ACCENT = "#F02D3A";
 const DIM = 0.6; // everything except the face is drawn at 60%
 const NAME = "AKHIL SAURABH";
@@ -238,11 +237,9 @@ function findEyes() {
 
 // --- interaction ---
 const ptr = { x: -1, y: -1, at: -1e9 };
-let greetAt = null;
 function onPointer(e) {
   const b = out.getBoundingClientRect();
   ptr.x = e.clientX - b.left; ptr.y = e.clientY - b.top; ptr.at = performance.now();
-  if (greetAt === null) greetAt = performance.now() / 1000 + 0.15; // first hover: say hi
   if (!reduce && cw) scrambleAt((ptr.x * dpr) / cw, (ptr.y * dpr) / ch, ptr.at);
 }
 hero.addEventListener("pointermove", onPointer);
@@ -395,7 +392,6 @@ function frame(now) {
     }
     drawEyes(t, active, pc, pr, ease(12));
   }
-  if (greetAt !== null && t > greetAt) { ctx.globalAlpha = DIM; drawGreeting(t - greetAt, t); ctx.globalAlpha = 1; }
   raf = requestAnimationFrame(frame);
 }
 
@@ -420,38 +416,6 @@ function drawEyes(t, active, pc, pr, k) {
       else paint(ctx, c, r, "c", "#cfc5b6");                     // soft off-white
     }
   }
-}
-
-// ASCII speech bubble next to the face, typed out
-function drawGreeting(el, t) {
-  const n = reduce ? 1e9 : Math.floor(el * 32);
-  const w = Math.max(...GREETING.map((s) => s.length)) + 4, h = GREETING.length + 2;
-  let bx, by, tail;
-  if (box && box.x1 + 4 + w < cols - 1) { bx = box.x1 + 4; by = Math.max(1, Math.round(box.y0 + box.h * 0.18)); tail = "left"; }
-  else { bx = Math.max(1, Math.round(cols / 2 - w / 2)); by = Math.max(2, (box ? box.y0 : rows / 3) - h - 2); tail = "down"; }
-  const line = "-".repeat(w - 2), edge = "rgba(232,230,225,.85)";
-  const rowsTxt = ["." + line + ".", ...GREETING.map((s) => "| " + s.padEnd(w - 4) + " |"), "'" + line + "'"];
-  let typed = n;
-  rowsTxt.forEach((row, i) => {
-    for (let j = 0; j < row.length; j++) {
-      const isText = i > 0 && i < h - 1 && j >= 2 && j < w - 2;
-      if (isText) {
-        const k = j - 2, s = GREETING[i - 1];
-        const before = GREETING.slice(0, i - 1).reduce((a, x) => a + x.length, 0);
-        if (k >= s.length || before + k >= typed) { paint(ctx, bx + j, by + i, " ", edge); continue; }
-        paint(ctx, bx + j, by + i, s[k], ACCENT);
-      } else paint(ctx, bx + j, by + i, row[j], edge);
-    }
-  });
-  // blinking caret after the last typed letter
-  const total = GREETING.reduce((a, s) => a + s.length, 0);
-  if (typed < total || Math.floor(t * 2) % 2) {
-    let left = Math.min(typed, total), li = 0;
-    while (li < GREETING.length - 1 && left > GREETING[li].length) left -= GREETING[li++].length;
-    paint(ctx, bx + 2 + left, by + 1 + li, "_", ACCENT);
-  }
-  if (tail === "left") paint(ctx, bx - 1, by + 1, "<", edge);
-  else paint(ctx, bx + Math.floor(w / 2), by + h, "v", edge);
 }
 
 build();
