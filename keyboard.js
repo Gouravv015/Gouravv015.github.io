@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { createTimeline, stagger } from "animejs";
+import { LOW, adaptiveDPR } from "./perf.js";
 
 // Akhil's toolkit, from his resume and GitHub (AKHIL-SAURABH). [name, simpleicons.org slug, logo colour, version?]
 // They go on these keys, in order: number row first, then the letter rows (up to 36).
@@ -58,18 +59,21 @@ document.getElementById("skills-list").innerHTML = SKILLS.map(([n]) => `<li>${n}
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // --- renderer / scene ---
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !LOW, alpha: true });
+const dpr = adaptiveDPR();
+let dirty = true, lastSig = NaN; // dirty: draw the next frame even if nothing moved (resize, a texture changed)
+renderer.setPixelRatio(dpr.value);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = LOW ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false; // re-drawn only on frames where something moved (see frame)
 const scene = new THREE.Scene();
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
 const sun = new THREE.DirectionalLight(0xffffff, 1.5);
 sun.position.set(-6, 14, 7);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.setScalar(LOW ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 6, bottom: -6, far: 40 });
 sun.shadow.radius = 3;
 scene.add(sun, new THREE.AmbientLight(0xffffff, 0.18));
@@ -225,7 +229,7 @@ function legendTexture(key) {
     } else {
       x.font = `500 ${key.label.length > 3 ? 24 : key.label.length > 2 ? 27 : 32}px 'Space Grotesk', sans-serif`; x.textAlign = "center"; x.fillText(key.label, Wpx / 2, H / 2 + 2);
     }
-    tex.needsUpdate = true;
+    tex.needsUpdate = true; dirty = true;
   };
   draw();
   if (key.skill) {
@@ -365,7 +369,9 @@ addEventListener("keyup", (e) => {
 // --- sizing, visibility, render loop ---
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setPixelRatio(dpr.value);
   renderer.setSize(w, h, false);
+  dirty = true;
   camera.aspect = w / h;
   // Fit: project the case's corners and back the camera off until they sit
   // inside the frame with room for the pointer tilt. Perspective makes the near edge widest.
@@ -477,7 +483,15 @@ function frame(now) {
   board.position.y = intro.y;
   board.scale.setScalar(intro.s);
 
-  renderer.render(scene, camera);
+  // skip the GPU work entirely while nothing on the board has moved (it sits idle most of the time)
+  let sig = board.rotation.x * 7 + board.rotation.y * 13 + intro.y + intro.s + (keys.knob ? keys.knob.rotation.y : 0);
+  for (const k of keys) sig += (k.g.position.y + k.g.scale.x + k.g.rotation.y) * 1.7 + k.glow.opacity * 3.1;
+  if (dirty || Math.abs(sig - lastSig) > 1e-5) {
+    lastSig = sig; dirty = false;
+    renderer.shadowMap.needsUpdate = true;
+    renderer.render(scene, camera);
+    if (dpr.tick(dt)) resize();
+  }
   raf = requestAnimationFrame(frame);
 }
 

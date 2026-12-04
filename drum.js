@@ -227,9 +227,14 @@ function initWork(section, { reduced, lenis, openCase }) {
       place(o, i - current);
       const { el, tilt, s, aim } = o.userData;
       const on = i === active && Math.abs(i - current) < 0.08;
-      el.style.pointerEvents = on ? "auto" : "none";
+      const pe = on ? "auto" : "none"; if (el.style.pointerEvents !== pe) el.style.pointerEvents = pe;
       if (!on) { aim.rx = aim.ry = 0; aim.sc = 1; }
       spring(s, "rx", aim.rx, dt); spring(s, "ry", aim.ry, dt); spring(s, "sc", aim.sc, dt);
+      // only touch the styles when the tilt actually changed: re-setting them each frame re-painted every card's
+      // shadows (they're driven by these variables) even while nothing moved
+      const key = `${s.rx.toFixed(2)} ${s.ry.toFixed(2)} ${s.sc.toFixed(3)}`;
+      if (key === o.userData.lastTilt) return;
+      o.userData.lastTilt = key;
       tilt.style.transform = `perspective(1600px) rotateX(${s.rx.toFixed(3)}deg) rotateY(${s.ry.toFixed(3)}deg) scale(${s.sc.toFixed(4)})`;
       // feeds the buttons' 3D float (style.css): they ride above the card and shift with the tilt
       tilt.style.setProperty("--rx", s.rx.toFixed(3)); tilt.style.setProperty("--ry", s.ry.toFixed(3));

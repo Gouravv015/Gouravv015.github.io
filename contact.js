@@ -3,6 +3,7 @@
 // swing it; let go and it swings back and settles, twisting a little. Each time the section fills the screen the
 // whole lanyard drops in from above and bounces to a stop.
 import * as THREE from "three";
+import { LOW, adaptiveDPR } from "./perf.js";
 
 const section = document.querySelector(".contact3d");
 const canvas = section?.querySelector(".contact3d__canvas");
@@ -11,7 +12,8 @@ if (section) new IntersectionObserver(([e], io) => { if (e.isIntersecting) { sec
 
 if (canvas) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !LOW, alpha: true });
+  const dpr = adaptiveDPR();
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
@@ -61,7 +63,7 @@ if (canvas) {
   let W = 1, H = 1;
   function layout() {
     W = section.clientWidth; H = section.clientHeight;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(W, H, false);
+    renderer.setPixelRatio(dpr.value); renderer.setSize(W, H, false);
     camera.aspect = W / H; camera.updateProjectionMatrix();
     const visW = VIS_H * camera.aspect;
     top.set(camera.aspect < 1 ? 0 : visW * 0.2, VIS_H / 2 + 0.25, 0); // just above the top edge, right of centre
@@ -135,6 +137,7 @@ if (canvas) {
     acc += dt; while (acc > 1 / 120) { step(1 / 120); acc -= 1 / 120; }
     sync(t);
     renderer.render(scene, camera);
+    if (dpr.tick(dt)) { renderer.setPixelRatio(dpr.value); renderer.setSize(W, H, false); }
   }
   new IntersectionObserver(([e]) => {
     visible = e.isIntersecting;

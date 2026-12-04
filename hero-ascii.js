@@ -4,6 +4,8 @@
 // the pointer and blink, characters near it scramble, and the first hover pops a typed greeting.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { LOW } from "./perf.js";
 
 const hero = document.querySelector(".hero");
 const out = document.getElementById("ascii");
@@ -35,7 +37,8 @@ const key = new THREE.DirectionalLight(0xffffff, 3.4);
 key.position.set(-2.5, 3, 4);
 scene.add(key);
 let model = null;
-new GLTFLoader().load("assets/head.glb", ({ scene: m }) => {
+// head.glb is meshopt-compressed (gltfpack -cc: 876 KB -> 317 KB, same mesh)
+new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load("assets/head.glb", ({ scene: m }) => {
   m.traverse((o) => { if (o.isMesh) { o.material.flatShading = true; o.material.side = THREE.DoubleSide; } });
   const box = new THREE.Box3().setFromObject(m);
   m.position.sub(box.getCenter(new THREE.Vector3()));
@@ -71,7 +74,7 @@ function paint(x, c, r, glyph, color) { // opaque cell: background, then glyph
 }
 
 function build() {
-  dpr = Math.min(devicePixelRatio, 2);
+  dpr = Math.min(devicePixelRatio, LOW ? 1.5 : 2); // weaker devices: about half the pixels to letter each frame
   const W = hero.clientWidth, H = hero.clientHeight;
   out.width = W * dpr; out.height = H * dpr;
   const fs = Math.max(7, Math.min(14, Math.round(H / 88))); // smaller cells = more facial detail
@@ -322,8 +325,8 @@ new ResizeObserver(() => {
 function frame(now) {
   raf = 0;
   if (!visible || !bgLayer) { if (visible) raf = requestAnimationFrame(frame); return; }
-  // nothing to draw behind the preloader (keeps its counter smooth); and ~40fps is plenty for ASCII
-  if (document.body.classList.contains("loading") || now - lastDraw < 24) { raf = requestAnimationFrame(frame); return; }
+  // nothing to draw behind the preloader (keeps its counter smooth); and ~40fps is plenty for ASCII (25 on weaker devices)
+  if (document.body.classList.contains("loading") || now - lastDraw < (LOW ? 40 : 24)) { raf = requestAnimationFrame(frame); return; }
   lastDraw = now;
   const t = now / 1000, active = now - ptr.at < 2500;
   const dt = Math.min(t - (lastT || t), 0.25); lastT = t;
