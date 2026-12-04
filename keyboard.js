@@ -319,7 +319,7 @@ LAYOUT.forEach((row, r) => {
 // --- interaction ---
 const ptr = new THREE.Vector2(9, 9), ray = new THREE.Raycaster();
 let hovered = -1, tiltX = 0, tiltY = 0, inView = false, lastInput = -1e9;
-const DEFAULT_CAPTION = "hover, click or type on any key";
+const DEFAULT_CAPTION = "type on your keyboard, or click a red role key";
 function show(entry) {
   if (!entry) { caption.textContent = DEFAULT_CAPTION; return; }
   const role = ROLES[entry.key.label];
