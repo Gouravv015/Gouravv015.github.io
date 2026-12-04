@@ -8,35 +8,51 @@ const section = document.querySelector(".contact3d");
 const holder = section?.querySelector(".contact3d__lanyard");
 // the link rows rise in once the section is in view
 if (section) initFlames(section); // the tiles' flames
-// the rope draws itself as Contact scrolls in: done by the time the section is nearly in, just before the card drops
-const rope = section?.querySelector(".contact3d__rope path");
-if (rope) { // drawn in real pixels (a stretched viewBox breaks the dash maths): in from the left edge at 43% of the
-  // screen's height, curving down to Contact's top edge and running along it past the right edge
+// The rope, as sketched: strung across the top of Contact from the left edge to the right, sagging a little; the
+// lanyard's strap is wound round it in loops for a stretch and then drops from it to the card. It draws with the
+// scroll (the rope first, then the coils) as Contact comes in, and once drawn it stays drawn.
+const portrait = matchMedia("(max-aspect-ratio: 1/1)");
+const ANCHOR_X = () => (portrait.matches ? 0.5 : 0.73); // where the strap leaves the rope (lanyard.js anchors)
+const ropeY = (x) => (portrait.matches ? 0.07 + 0.05 * Math.sin(Math.PI * x) : 0.11 + 0.1 * Math.sin(Math.PI * x)); // x, y: 0..1 of the section
+const rope = section?.querySelector(".rope__line"), coil = section?.querySelector(".rope__coil");
+if (rope) {
   const svg = rope.ownerSVGElement;
-  const shape = () => {
-    const w = svg.clientWidth, h = svg.clientHeight;
+  const shape = () => { // in real pixels: a stretched viewBox would break the dash maths
+    const w = svg.clientWidth, h = svg.clientHeight, pt = (x, y) => `${(x * w).toFixed(1)} ${(y * h).toFixed(1)}`;
     svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
-    rope.setAttribute("d", `M ${-0.03 * w} ${0.43 * h} C ${0.23 * w} ${0.43 * h} ${0.3 * w} ${h} ${0.44 * w} ${h} L ${1.03 * w} ${h}`);
+    let d = "";
+    for (let i = 0; i <= 60; i++) { const x = -0.02 + (1.04 * i) / 60; d += (i ? " L " : "M ") + pt(x, ropeY(x)); }
+    rope.setAttribute("d", d);
+    // the coils: loops round the rope, from a little way left of the anchor to the anchor itself
+    const x1 = ANCHOR_X(), x0 = x1 - (portrait.matches ? 0.2 : 0.22), turns = 7, r = 14;
+    d = "";
+    for (let i = 0; i <= 280; i++) {
+      const t = i / 280, a = 2 * Math.PI * turns * t, x = x0 + (x1 - x0) * t;
+      d += (i ? " L " : "M ") + `${(x * w + Math.cos(a + Math.PI) * r * 0.55 + r * 0.55).toFixed(1)} ${(ropeY(x) * h - Math.sin(a) * r).toFixed(1)}`;
+    }
+    coil.setAttribute("d", d);
   };
   new ResizeObserver(shape).observe(svg);
+  portrait.addEventListener("change", shape);
   shape();
-}
-if (rope && window.gsap && window.ScrollTrigger) {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) rope.style.strokeDashoffset = 0;
-  else gsap.fromTo(rope, { strokeDashoffset: 1 }, {
-    strokeDashoffset: 0, ease: "none",
-    scrollTrigger: {
-      trigger: section, start: "top 95%", end: "top 18%", scrub: 0.6,
-      // once it has been drawn all the way it stays: scrolling back up, the strap is still hanging from it
-      onLeave: (st) => { st.kill(); gsap.to(rope, { strokeDashoffset: 0, duration: 0.3, overwrite: true }); },
-    },
-  });
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !window.gsap || !window.ScrollTrigger) rope.style.strokeDashoffset = coil.style.strokeDashoffset = 0;
+  else {
+    const tl = gsap.timeline({
+      scrollTrigger: {
+        trigger: section, start: "top bottom", end: "top 15%", scrub: 0.8,
+        onLeave: (st) => { st.kill(); gsap.to([rope, coil], { strokeDashoffset: 0, duration: 0.3, overwrite: true }); }, // stays drawn
+      },
+    });
+    tl.fromTo(rope, { strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: "none", duration: 0.7 })
+      .fromTo(coil, { strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: "none", duration: 0.3 });
+  }
 }
 if (section) new IntersectionObserver(([e], io) => { if (e.isIntersecting) { section.classList.add("is-in"); io.disconnect(); } }, { threshold: 0.35 }).observe(section);
 
 if (holder) {
-  const portrait = matchMedia("(max-aspect-ratio: 1/1)");
-  const fit = () => (portrait.matches ? { anchor: "center", size: 0.36, strapLength: 0.1 } : { anchor: "right", size: 0.6, strapLength: 0.5 });
+  // the strap hangs from the rope, where the coils end
+  const fit = () => (portrait.matches ? { anchor: "center", size: 0.3, strapLength: 0.08, anchorTop: ropeY(0.5) }
+    : { anchor: "right", size: 0.5, strapLength: 0.12, anchorTop: ropeY(0.73) });
   let lanyard = null, away = false;
   portrait.addEventListener("change", () => lanyard?.set(fit()));
   new IntersectionObserver(([e]) => {

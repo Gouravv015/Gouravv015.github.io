@@ -749,7 +749,8 @@ const DEFAULTS = {
   finish: 'glossy', cornerRadius: 0.3, size: 0.6, anchor: 'center', strapLength: 0.5, strapImage: undefined,
   strapColor: '#111111', strapWidth: 0.65, metal: 'silver', gravity: 1, damping: 0.5, elasticity: 0.5, breeze: 0.5,
   interactive: true, intro: true,
-  button: null // added: { label, onClick } prints a glass button at the bottom of the front face
+  button: null, // added: { label, onClick } prints a glass button at the bottom of the front face
+  anchorTop: null // added: fix the strap's top this far down the view (0..1), e.g. on a rope drawn by the page; default: just above the top edge
 };
 
 // container: an element to fill. options: the component's props. Returns { set(options), replay(), destroy() }.
@@ -949,8 +950,9 @@ export function createLanyard(container, options = {}) {
       foilUniforms.foilFill.value.set(3, -1, 4).normalize().transformDirection(camera.matrixWorldInverse);
       foilUniforms.foilTop.value.set(0.5, 4.5, 8).normalize().transformDirection(camera.matrixWorldInverse);
       const anchorX = ((ANCHORS[s.anchor] ?? 0.5) - 0.5) * viewWidth;
-      const anchorY = viewHeight / 2 + 0.2;
-      const cardTop = viewHeight / 2 - viewHeight * mix(0.12, 0.42, clamp(s.strapLength, 0, 1));
+      const top = s.anchorTop == null ? viewHeight / 2 : viewHeight / 2 - viewHeight * s.anchorTop; // added: anchorTop
+      const anchorY = s.anchorTop == null ? top + 0.2 : top;
+      const cardTop = top - viewHeight * mix(0.12, 0.42, clamp(s.strapLength, 0, 1));
       const hangTop = cardTop + (layout.hangY - layout.height / 2);
       sim.anchor.set(anchorX, anchorY, 0);
       configureSimulation(sim, layout, anchorY - hangTop);
@@ -976,7 +978,7 @@ export function createLanyard(container, options = {}) {
         ring.position.set(0, layout.ringY, 0);
         applied.framingKey = '';
       }
-      const framingKey = `${layoutKey}|${s.size}|${s.anchor}|${s.strapLength}|${view.width}|${view.height}`;
+      const framingKey = `${layoutKey}|${s.size}|${s.anchor}|${s.anchorTop}|${s.strapLength}|${view.width}|${view.height}`;
       if (framingKey !== applied.framingKey) {
         frameView();
         if (!placed) {

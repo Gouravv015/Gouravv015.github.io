@@ -595,12 +595,12 @@ a { color: inherit; }
 @media (max-width: 700px) { .book { --pw: min(47vw, 62svh); } }
 
 /* ---------- Contact: dithered 3D head + lanyard ID card (contact.js) ---------- */
-.contact3d { position: relative; z-index: 3; height: 100svh; min-height: 560px; } /* above the book's section: the rope reaches up into it */
-/* the rope: lives in the screen above Contact (bottom: 100%) and ends along Contact's top edge, over the strap */
-.contact3d__rope {
-  position: absolute; left: 0; bottom: 100%; z-index: 2; width: 100%; height: 100svh; overflow: visible; pointer-events: none;
-}
-.contact3d__rope path { fill: none; stroke: var(--accent); stroke-width: 14; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.contact3d { position: relative; height: 100svh; min-height: 560px; overflow: hidden; }
+/* the rope (contact.js): across the top of Contact, under the tiles, over the card's canvas */
+.contact3d__rope { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.contact3d__rope path { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.rope__line { stroke: var(--accent); stroke-width: 12; }
+.rope__coil { stroke: #34343a; stroke-width: 7; } /* the strap's webbing, wound round the rope */
 .contact3d__lanyard { position: absolute; inset: 0; overflow: hidden; }
 .lanyard-canvas { display: block; width: 100%; height: 100%; }
 /* the four links: a 2x2 grid of Shader Cards (contact-flames.js) on the left, the lanyard card on the right (on
