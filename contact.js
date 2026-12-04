@@ -15,8 +15,8 @@ if (section) initFlames(section); // the tiles' flames
 const portrait = matchMedia("(max-aspect-ratio: 1/1)");
 const ropeY = (x) => (portrait.matches ? 0.07 + 0.05 * Math.sin(Math.PI * x) : 0.11 + 0.1 * Math.sin(Math.PI * x)); // x, y: 0..1 of the section
 const fit = () => (portrait.matches // the card: hung where the strap folds over the rope
-  ? { anchor: "center", size: 0.3, strapLength: 0.08, strapWidth: 1, anchorTop: ropeY(0.5) }
-  : { anchor: "right", size: 0.5, strapLength: 0.12, strapWidth: 1, anchorTop: ropeY(0.73) });
+  ? { anchor: "center", size: 0.3, strapLength: 0.25, strapWidth: 1, anchorTop: ropeY(0.5) }
+  : { anchor: "right", size: 0.5, strapLength: 0.35, strapWidth: 1, anchorTop: ropeY(0.73) });
 const rope = section?.querySelector(".rope__line"), fold = section?.querySelector(".rope__fold");
 if (rope) {
   const svg = rope.ownerSVGElement;
@@ -34,33 +34,43 @@ if (rope) {
   new ResizeObserver(shape).observe(svg);
   portrait.addEventListener("change", shape);
   shape();
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !window.gsap || !window.ScrollTrigger) { rope.style.strokeDashoffset = 0; fold.style.opacity = 1; }
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !window.gsap || !window.ScrollTrigger) { rope.style.strokeDashoffset = 0; fold.style.opacity = 1; ropeDone(); }
   else {
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: section, start: "top 90%", end: "top 20%", scrub: 0.8,
-        onLeave: (st) => { st.kill(); gsap.to(rope, { strokeDashoffset: 0, duration: 0.3 }); gsap.to(fold, { opacity: 1, duration: 0.3 }); }, // stays drawn
+    // Contact holds still (pinned) for a screen's worth of scroll while the rope draws across it, left to right, and
+    // the strap folds over it; then the card drops in. Once drawn it stays drawn, scrolling back up included.
+    const tl = gsap.timeline({ paused: true })
+      .fromTo(rope, { strokeDashoffset: 1000 }, { strokeDashoffset: 0, ease: "none", duration: 0.85 })
+      .fromTo(fold, { opacity: 0 }, { opacity: 1, ease: "none", duration: 0.15 });
+    let done = false;
+    ScrollTrigger.create({
+      trigger: section, start: "top top", end: "+=100%", pin: true,
+      onUpdate: (st) => {
+        if (st.progress > 0.97 && !done) { done = true; ropeDone(); }
+        gsap.to(tl, { progress: done ? 1 : st.progress / 0.97, duration: 0.5, ease: "power2.out", overwrite: true });
       },
     });
-    tl.fromTo(rope, { strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: "none", duration: 0.85 })
-      .fromTo(fold, { opacity: 0 }, { opacity: 1, ease: "none", duration: 0.15 });
   }
 }
 if (section) new IntersectionObserver(([e], io) => { if (e.isIntersecting) { section.classList.add("is-in"); io.disconnect(); } }, { threshold: 0.35 }).observe(section);
 
+// the card drops in the first time the rope is finished (var: the rope code above can get here first)
+var ropeFinished = false, dropCard;
+function ropeDone() { ropeFinished = true; dropCard?.(); }
 if (holder) {
   let lanyard = null, away = false;
   portrait.addEventListener("change", () => lanyard?.set(fit()));
+  dropCard = () => {
+    if (!lanyard) lanyard = createLanyard(holder, {
+      ...fit(),
+      frontImage: "assets/about-portrait.webp", // Akhil's photo across the whole front (and the back)
+      cardColor: "#141414", // the card's edge: dark, so there's no light rim round the photo
+      button: { label: "SEND A MESSAGE →", onClick: () => window.openMessage?.("akhil") /* the message form (msg.js), to Akhil's inbox */ },
+    });
+  };
+  if (ropeFinished || !rope) dropCard(); // (rope already drawn, or no rope: just hang it)
+  // when Contact has fully left and comes back, the card drops in again
   new IntersectionObserver(([e]) => {
-    if (e.intersectionRatio >= 0.85) {
-      if (!lanyard) lanyard = createLanyard(holder, {
-        ...fit(),
-        frontImage: "assets/about-portrait.webp", // Akhil's photo across the whole front (and the back)
-        cardColor: "#141414", // the card's edge: dark, so there's no light rim round the photo
-        button: { label: "SEND A MESSAGE →", onClick: () => window.openMessage?.("akhil") /* the message form (msg.js), to Akhil's inbox */ },
-      });
-      else if (away) lanyard.replay();
-      away = false;
-    } else if (!e.isIntersecting) away = true;
+    if (e.intersectionRatio >= 0.85) { if (lanyard && away) lanyard.replay(); away = false; }
+    else if (!e.isIntersecting) away = true;
   }, { threshold: [0, 0.85] }).observe(section);
 }

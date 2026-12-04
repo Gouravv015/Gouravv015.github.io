@@ -595,10 +595,10 @@ a { color: inherit; }
 @media (max-width: 700px) { .book { --pw: min(47vw, 62svh); } }
 
 /* ---------- Contact: dithered 3D head + lanyard ID card (contact.js) ---------- */
-.contact3d { position: relative; height: 100svh; min-height: 560px; overflow: hidden; }
+.contact3d { position: relative; height: 100svh; min-height: 560px; overflow: hidden; margin-top: 40svh; } /* a pause after the book */
 /* the rope (contact.js): across the top of Contact, behind the card's canvas (the strap hangs in front of it) and the tiles */
 .contact3d__rope { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.rope__line { fill: none; stroke: var(--accent); stroke-width: 12; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.rope__line { fill: none; stroke: var(--accent); stroke-width: 12; stroke-linecap: round; stroke-dasharray: 1000; stroke-dashoffset: 1000; } /* pathLength 1000: GSAP rounds px, so 0..1 would jump */
 .rope__fold { fill: #19191b; stroke: #2c2c30; stroke-width: 1.5; opacity: 0; } /* the strap folding over the top of the rope */
 .contact3d__lanyard { position: absolute; inset: 0; overflow: hidden; }
 .lanyard-canvas { display: block; width: 100%; height: 100%; }
