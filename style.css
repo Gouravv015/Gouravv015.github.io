@@ -546,21 +546,20 @@ a { color: inherit; }
 .contact3d__links li { opacity: 0; translate: 0 1.5rem; transition: opacity .9s var(--ease), translate .9s var(--ease); transition-delay: calc(var(--i) * 90ms); }
 .contact3d.is-in .contact3d__links li { opacity: 1; translate: 0 0; }
 .contact3d__links a {
-  pointer-events: auto; position: relative; isolation: isolate; overflow: hidden; height: 100%; aspect-ratio: 1.3; /* a little shorter than square */
+  /* also .border-glow-card (Border Glow, above): its border lights up near the pointer, in the brand's colour */
+  pointer-events: auto; height: 100%; aspect-ratio: 1.3; /* a little shorter than square */
   display: flex; flex-direction: column; gap: .35rem; padding: clamp(1rem, 1.8vw, 1.5rem);
-  border-radius: 12px; background: #16161a; color: var(--fg); text-decoration: none;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06), 0 20px 40px -24px rgba(0, 0, 0, .8);
-  transition: transform .45s var(--ease), box-shadow .45s var(--ease); will-change: transform;
+  color: var(--fg); text-decoration: none; transition: transform .45s var(--ease); will-change: transform;
 }
-.contact3d__links a:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 35%, transparent), 0 28px 50px -24px color-mix(in srgb, var(--brand) 45%, transparent); }
-.c-flame { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; display: block; }
+.c-clip { position: absolute; inset: 1px; z-index: -1; border-radius: 11px; overflow: hidden; pointer-events: none; } /* the flame, inside the border */
+.c-flame { width: 100%; height: 100%; display: block; }
 .c-top { display: flex; justify-content: space-between; align-items: flex-start; }
 .c-logo { width: clamp(1.6rem, 2.6vw, 2.2rem); height: auto; fill: var(--brand); }
 /* 🡥 at rest; on hover it swings round a quarter turn to 🡦 */
-.c-arrow { font-family: "Noto Sans Symbols 2", sans-serif; font-size: clamp(1.3rem, 2vw, 1.7rem); line-height: 1; color: var(--muted); transition: color .5s var(--ease), rotate .6s cubic-bezier(.34, 1.4, .64, 1); }
+.c-arrow { font-family: "Noto Sans Symbols 2", sans-serif; font-size: clamp(1.3rem, 2vw, 1.7rem); line-height: 1; color: #fff; -webkit-text-stroke: .9px #fff; /* bolder */ transition: color .5s var(--ease), rotate .6s cubic-bezier(.34, 1.4, .64, 1); }
 .contact3d__links a:is(:hover, :focus-visible) .c-arrow { color: var(--fg); rotate: 90deg; }
 .c-name { order: -1; margin-top: .9rem; font-family: "Urbanist", sans-serif; font-weight: 800; font-size: clamp(1.9rem, 3.5vw, 3.1rem); line-height: 1; letter-spacing: -.02em; }
-.c-handle { order: -1; color: var(--muted); font-size: calc(clamp(.85rem, 1.25vw, 1.1rem) * var(--hs, 1)); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 10px rgba(0, 0, 0, .7); } /* --hs: the long email runs a little smaller */
+.c-handle { order: -1; color: #fff; font-size: calc(clamp(.85rem, 1.25vw, 1.1rem) * var(--hs, 1)); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 10px rgba(0, 0, 0, .7); } /* --hs: the long email runs a little smaller */
 .c-top { order: -2; }
 .contact3d__links a:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
 @media (max-aspect-ratio: 1/1) { /* portrait: the card hangs in the top half, the tiles sit below it */

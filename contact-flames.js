@@ -1,12 +1,13 @@
 // Contact tiles as Shader Cards (after React Bits Pro's Shader Card): a luminous flame in each brand's colour, each a
-// different height, rises into the card when it appears, sways and flickers, throwing up embers, fading out toward
-// the top so the text stays readable. Hover tilts the card toward the pointer and stokes the flame.
+// different height, rises up from the bottom edge while the tile is hovered, swaying and flickering and fading out
+// toward the top so the text stays readable; it sinks away after. Hover also tilts the card and lights its border
+// (Border Glow) in the brand's colour.
 // One WebGL context draws all four flames in turn and copies each into its tile's own 2D canvas, so the tiles can
 // tilt in CSS 3D without needing four GL contexts. Runs only while the section is on screen.
 import { LOW } from "./perf.js";
 
 // The flame (the earlier look): noise streaming upward and warped into tongues, with a soft glowing body, bright
-// edges, fine contour lines, bloom, a slow pulse and grain, fading out toward the top; plus rising embers.
+// edges, fine contour lines, bloom, a slow pulse and grain, fading out toward the top.
 const FRAG = `
 precision highp float;
 uniform vec2 uRes;
@@ -41,17 +42,6 @@ void main() {
   col *= flash;
   col += (hash(gl_FragCoord.xy + fract(t) * 91.0) - 0.5) * 0.09 * fill;     // grain
   col *= 1.0 - smoothstep(0.2, 0.62, uv.y);               // fade toward the top: the text lives there
-  // embers: sparks that float up out of the flame, drifting and flickering, dimming as they rise
-  for (int i = 0; i < 18; i++) {
-    float fi = float(i);
-    float r1 = hash(vec2(fi, uSeed)), r2 = hash(vec2(uSeed + 3.1, fi * 1.7)), r3 = hash(vec2(fi * 3.1, uSeed + 9.0));
-    float life = fract(t * (0.12 + 0.22 * r2) + r1);
-    vec2 ep = vec2((r3 - 0.5) * 0.9 * uRes.x / uRes.y + sin(t * 1.7 + fi * 2.3) * 0.05 * life, life * (h * 1.7 + 0.12));
-    float d = length(p - ep);
-    float glow = (smoothstep(0.009, 0.0, d) + exp(-d * 70.0) * 0.45) * (1.0 - life) * smoothstep(0.0, 0.08, life);
-    glow *= 0.6 + 0.4 * sin(t * 9.0 + fi * 5.0);           // flicker
-    col += mix(uHi, vec3(1.0), 0.35) * glow * uRise;
-  }
   col = 1.0 - exp(-col * 1.3);                              // soft roll-off instead of clipping to flat colour
   gl_FragColor = vec4(uBg + col * (1.0 - uBg), 1.0);
 }`;
@@ -59,11 +49,28 @@ const VERT = "attribute vec2 a; void main() { gl_Position = vec4(a, 0.0, 1.0); }
 
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 
+// Border Glow's CSS variables for one colour (the same recipe drum.js uses for the work cards)
+function borderGlowVars(hexColor) {
+  const [r, g, b] = hex(hexColor), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = Math.round((h * 60 + 360) % 360);
+  const sat = d ? 90 : 0, lum = 72;
+  const tint = (k) => "#" + hex(hexColor).map((v) => Math.round((v + (1 - v) * k) * 255).toString(16).padStart(2, "0")).join("");
+  const vars = { "--card-bg": "#16161a", "--edge-sensitivity": 30, "--border-radius": "12px", "--glow-padding": "40px", "--cone-spread": 25, "--fill-opacity": 0.5 };
+  ["", "-60", "-50", "-40", "-30", "-20", "-10"].forEach((k, i) => (vars[`--glow-color${k}`] = `hsl(${h}deg ${sat}% ${lum}% / ${[100, 60, 50, 40, 30, 20, 10][i]}%)`));
+  const colors = [tint(0.35), tint(0.6), hexColor];
+  const pos = ["80% 55%", "69% 34%", "8% 6%", "41% 38%", "86% 85%", "82% 18%", "51% 4%"], map = [0, 1, 2, 0, 1, 2, 1];
+  ["one", "two", "three", "four", "five", "six", "seven"].forEach((k, i) => (vars[`--gradient-${k}`] = `radial-gradient(at ${pos[i]}, ${colors[map[i]]} 0px, transparent 50%)`));
+  vars["--gradient-base"] = `linear-gradient(${colors[0]} 0 100%)`;
+  return Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(";");
+}
+
 export function initFlames(section) {
   const tiles = [...section.querySelectorAll(".contact3d__links a")].map((a, i) => {
     const color = hex(getComputedStyle(a.parentElement).getPropertyValue("--brand").trim());
-    return { a, canvas: a.querySelector(".c-flame"), ctx: null, color, hi: color.map((v) => v + (1 - v) * 0.55), size: 0.7 + Math.random() * 0.45, // a lighter tone for the edges; a random height each visit
-       seed: i * 13.7, rise: 0, target: 0, hover: 0, tiltX: 0, tiltY: 0 };
+    return { a, canvas: a.querySelector(".c-flame"), ctx: null, color, hi: color.map((v) => v + (1 - v) * 0.55), size: [1.05, 0.85, 1.15, 0.92][i % 4], // a lighter tone for the edges; each tile its own height
+       seed: i * 13.7, rise: 0, hover: 0, drawn: false, tiltX: 0, tiltY: 0 };
   });
   const gl = document.createElement("canvas").getContext("webgl", { antialias: false, alpha: false, preserveDrawingBuffer: true });
   if (!gl || !tiles.length) return; // no WebGL: the tiles stay plain dark cards
@@ -81,10 +88,18 @@ export function initFlames(section) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const dpr = Math.min(devicePixelRatio, LOW ? 1 : 1.5);
 
-  // hover: tilt toward the pointer (up to 8deg) and stoke the flame
+  // Border Glow (React Bits), as on the work cards, in each brand's colour: same CSS (style.css .border-glow-card)
+  for (const tl of tiles) tl.a.style.cssText += ";" + borderGlowVars(getComputedStyle(tl.a.parentElement).getPropertyValue("--brand").trim());
+
+  // hover: tilt toward the pointer (up to 8deg), the flame rises, and the border lights up near the pointer
   for (const tl of tiles) {
     tl.a.addEventListener("pointermove", (e) => {
       const r = tl.a.getBoundingClientRect();
+      const cx = r.width / 2, cy = r.height / 2, dx = e.clientX - r.left - cx, dy = e.clientY - r.top - cy;
+      const kx = dx ? cx / Math.abs(dx) : Infinity, ky = dy ? cy / Math.abs(dy) : Infinity; // edge proximity + angle, as the component computes them
+      let ang = Math.atan2(dy, dx) * (180 / Math.PI) + 90; if (ang < 0) ang += 360;
+      tl.a.style.setProperty("--edge-proximity", (Math.min(Math.max(1 / Math.min(kx, ky), 0), 1) * 100).toFixed(2));
+      tl.a.style.setProperty("--cursor-angle", `${ang.toFixed(2)}deg`);
       tl.tiltY = ((e.clientX - r.left) / r.width - 0.5) * 16; // tilt: up to 8deg each way
       tl.tiltX = -((e.clientY - r.top) / r.height - 0.5) * 16;
       tl.hover = 1;
@@ -111,10 +126,15 @@ export function initFlames(section) {
     time += reduce ? 0 : dt * 0.5 * (anyHover ? 1.3 : 1); // hover quickens it
     for (const tl of tiles) {
       if (!tl.ctx) continue;
-      // the flame rises in when the section appears, and burns higher and brighter while the tile is hovered
-      const goal = tl.target * (1 + tl.hover * 0.35);
-      tl.rise = reduce ? goal : tl.rise + (goal - tl.rise) * (1 - Math.exp(-dt * (tl.hover ? 4 : 1.8)));
+      // the flame only burns while the tile is hovered: it rises up from the bottom edge, and sinks back after
+      const goal = tl.hover;
+      tl.rise = reduce ? goal : tl.rise + (goal - tl.rise) * (1 - Math.exp(-dt * (goal ? 4 : 3.2)));
       tl.a.style.transform = `perspective(900px) rotateX(${tl.tiltX.toFixed(2)}deg) rotateY(${tl.tiltY.toFixed(2)}deg)`;
+      if (tl.rise < 0.02 && !goal) { // out: nothing to draw
+        if (tl.drawn) { tl.ctx.clearRect(0, 0, tl.canvas.width, tl.canvas.height); tl.drawn = false; }
+        continue;
+      }
+      tl.drawn = true;
       const w = tl.canvas.width, h = tl.canvas.height;
       gl.canvas.width !== w && (gl.canvas.width = w); gl.canvas.height !== h && (gl.canvas.height = h);
       gl.viewport(0, 0, w, h);
@@ -126,7 +146,6 @@ export function initFlames(section) {
   };
   new IntersectionObserver(([e]) => {
     visible = e.isIntersecting;
-    if (visible) { for (const tl of tiles) tl.target = 1; if (!raf) { last = 0; raf = requestAnimationFrame(frame); } } // the flames rise in
-    else for (const tl of tiles) { tl.target = 0; tl.rise = 0; } // and rise again next time
+    if (visible && !raf) { last = 0; raf = requestAnimationFrame(frame); }
   }, { threshold: 0.3 }).observe(section);
 }
