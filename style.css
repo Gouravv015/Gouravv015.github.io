@@ -572,17 +572,17 @@ a { color: inherit; }
    Markup: <span class="pill__fill"></span><span class="pill__face">Label</span><span class="pill__alt">Label</span>
    (drum.js and index.html); colours per button via --pill-fill / --pill-ink. */
 .pill { position: relative; overflow: hidden; isolation: isolate; border-radius: 999px; }
-.pill__face { display: inline-block; transition: transform .6s cubic-bezier(.22, 1, .36, 1); }
+.pill__face { display: inline-block; transition: transform 1s cubic-bezier(.22, 1, .36, 1); }
 .pill__alt {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  color: var(--pill-ink, #fff); transform: translateY(110%); transition: transform .6s cubic-bezier(.22, 1, .36, 1);
+  color: var(--pill-ink, #fff); transform: translateY(110%); transition: transform 1s cubic-bezier(.22, 1, .36, 1);
 }
 .pill__fill {
   position: absolute; left: 50%; top: 100%; z-index: -1; width: 160%; aspect-ratio: 1; border-radius: 50%;
   background: var(--pill-fill, var(--accent)); translate: -50% -50%; transform: scale(0);
-  transition: transform .6s cubic-bezier(.4, 0, .2, 1); pointer-events: none;
+  transition: transform 1s cubic-bezier(.4, 0, .2, 1); pointer-events: none;
 }
-.pill:is(:hover, :focus-visible) .pill__face { transform: translateY(-3em); transition-duration: .85s; } /* far enough to leave any of the buttons */
-.pill:is(:hover, :focus-visible) .pill__alt { transform: translateY(0); transition-duration: .85s; }
-.pill:is(:hover, :focus-visible) .pill__fill { transform: scale(1); transition: transform .9s cubic-bezier(.22, 1, .36, 1); }
+.pill:is(:hover, :focus-visible) .pill__face { transform: translateY(-3em); transition-duration: 1.5s; } /* far enough to leave any of the buttons */
+.pill:is(:hover, :focus-visible) .pill__alt { transform: translateY(0); transition-duration: 1.5s; }
+.pill:is(:hover, :focus-visible) .pill__fill { transform: scale(1); transition: transform 1.6s cubic-bezier(.22, 1, .36, 1); }
 @media (prefers-reduced-motion: reduce) { .pill__face, .pill__alt, .pill__fill { transition: none !important; } }
