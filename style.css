@@ -560,8 +560,9 @@ a { color: inherit; }
 .c-top, .c-name, .c-handle { translate: calc(var(--ry, 0) * 0.4px) calc(var(--rx, 0) * -0.4px); }
 .c-top { display: flex; justify-content: space-between; align-items: flex-start; }
 .c-logo { width: clamp(1.6rem, 2.6vw, 2.2rem); height: auto; fill: var(--brand); }
-.c-arrow { font-size: clamp(1.1rem, 1.8vw, 1.4rem); line-height: 1; color: var(--muted); transition: color .45s var(--ease), translate .45s var(--ease); }
-.contact3d__links a:hover .c-arrow { color: var(--fg); translate: 3px -3px; }
+/* 🡥 at rest; on hover it swings round a quarter turn to 🡦 */
+.c-arrow { font-family: "Noto Sans Symbols 2", sans-serif; font-size: clamp(1.3rem, 2vw, 1.7rem); line-height: 1; color: var(--muted); transition: color .5s var(--ease), rotate .6s cubic-bezier(.34, 1.4, .64, 1); }
+.contact3d__links a:is(:hover, :focus-visible) .c-arrow { color: var(--fg); rotate: 90deg; }
 .c-name { order: -1; margin-top: .9rem; font-family: "Urbanist", sans-serif; font-weight: 800; font-size: clamp(1.9rem, 3.5vw, 3.1rem); line-height: 1; letter-spacing: -.02em; }
 .c-handle { order: -1; color: var(--muted); font-size: calc(clamp(.85rem, 1.25vw, 1.1rem) * var(--hs, 1)); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* --hs: the long email runs a little smaller */
 .c-top { order: -2; }

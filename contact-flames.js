@@ -112,7 +112,7 @@ export function initFlames(section) {
       if (!tl.ctx) continue;
       // the flame only burns while the tile is hovered: it rises up from the bottom edge, and sinks back after
       const goal = tl.hover;
-      tl.rise = reduce ? goal : tl.rise + (goal - tl.rise) * (1 - Math.exp(-dt * (goal ? 2.6 : 3.2)));
+      tl.rise = reduce ? goal : tl.rise + (goal - tl.rise) * (1 - Math.exp(-dt * (goal ? 4 : 3.2)));
       if (tl.rise < 0.02 && !goal) { // out: nothing to draw
         if (tl.drawn) { tl.ctx.clearRect(0, 0, tl.canvas.width, tl.canvas.height); tl.drawn = false; }
         tl.a.style.transform = `perspective(900px) rotateX(${tl.tiltX.toFixed(2)}deg) rotateY(${tl.tiltY.toFixed(2)}deg)`;
