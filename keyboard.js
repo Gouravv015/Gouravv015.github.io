@@ -481,7 +481,7 @@ function frame(now) {
     let shift = 0; // role hover: its skills pop up a little, the other skills sink
     if (role && entry.key.skill) { // its skills glow red and stay lit; the other skills dim a little
       const mine = role.includes(entry.key.skill[0]);
-      shift = mine ? 0.16 : -0.1;
+      shift = mine ? 0.3 : -0.1;
       if (mine) entry.lit = Math.max(entry.lit, 0.9);
       entry.dim += ((mine ? 0 : 1) - entry.dim) * ease(10);
     } else entry.dim += (0 - entry.dim) * ease(10);
