@@ -32,11 +32,11 @@ void main() {
   vec2 q = vec2(p.x * 1.5 + sin(t * 0.7 + p.y * 3.0) * 0.15 * p.y, p.y * 1.3 - t * 0.55);
   vec2 warp = vec2(fbm(q * 1.6 + t * 0.12), fbm(q * 1.6 - t * 0.1 + 5.2));
   float n = fbm(q * 2.2 + warp * 1.4);
-  float h = 0.85 * uRise * uSize;                           // how high it reaches (each tile its own height)
+  float h = 0.4 * uRise * uSize;                            // how high it reaches: about half the card, each tile its own
   float body = n * 1.25 - p.y / max(h, 0.001) - abs(p.x) * 0.45 + 0.35;
-  // the pointer parts the flame: a small soft clearing around it, its edge lit like the rest of the flame's edges
+  // the pointer thins the flame a little around it: blended in, not a hard clearing
   float md = length(gl_FragCoord.xy - uMouse.xy) / uRes.y, mr = 0.11 + 0.02 * sin(t * 2.0); // radius: ~11% of the card's height, breathing
-  body -= uMouse.z * 1.6 * (1.0 - smoothstep(mr * 0.35, mr * 1.25, md));
+  body -= uMouse.z * 0.28 * (1.0 - smoothstep(0.0, mr * 2.0, md));
   float fill = smoothstep(-0.15, 0.95, body);                // soft, glowing body, not a solid shape
   float rim = smoothstep(-0.1, 0.1, body) * (1.0 - smoothstep(0.1, 0.45, body)); // luminous edge
   float lines = 1.0 - smoothstep(0.0, 0.07, abs(fract(n * 7.0 - t * 0.15) - 0.5) - 0.42); // contour lines
@@ -45,7 +45,7 @@ void main() {
   vec3 col = uColor * (fill * 0.95 + bloom) + uHi * (rim * 0.6 + lines * fill * 0.14);
   col *= flash;
   col += (hash(gl_FragCoord.xy + fract(t) * 91.0) - 0.5) * 0.09 * fill;     // grain
-  col *= 1.0 - smoothstep(0.48, 0.9, uv.y);               // fade toward the top: the text lives there
+  col *= 1.0 - smoothstep(0.38, 0.7, uv.y);               // fade toward the top: the text lives there
   col = 1.0 - exp(-col * 1.3);                              // soft roll-off instead of clipping to flat colour
   gl_FragColor = vec4(uBg + col * (1.0 - uBg), 1.0);
 }`;
@@ -73,8 +73,8 @@ function borderGlowVars(hexColor) {
 export function initFlames(section) {
   const tiles = [...section.querySelectorAll(".contact3d__links a")].map((a, i) => {
     const color = hex(getComputedStyle(a.parentElement).getPropertyValue("--brand").trim());
-    return { a, canvas: a.querySelector(".c-flame"), ctx: null, color, hi: color.map((v) => v + (1 - v) * 0.55), size: [1.05, 0.85, 1.15, 0.92][i % 4], // a lighter tone for the edges; each tile its own height
-       seed: i * 13.7, rise: 0, hover: 0, drawn: false, tiltX: 0, tiltY: 0 };
+    return { a, canvas: a.querySelector(".c-flame"), ctx: null, color, hi: color.map((v) => v + (1 - v) * 0.55), size: 0.75 + Math.random() * 0.35, // a lighter tone for the edges; a random height and shape each visit
+       seed: Math.random() * 100, rise: 0, hover: 0, drawn: false, tiltX: 0, tiltY: 0 };
   });
   const gl = document.createElement("canvas").getContext("webgl", { antialias: false, alpha: false, preserveDrawingBuffer: true });
   if (!gl || !tiles.length) return; // no WebGL: the tiles stay plain dark cards
