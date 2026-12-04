@@ -434,17 +434,27 @@ const paintFace = (canvas, image, color, fit) => {
 // .dc__btn--solid: a solid black pill, bold uppercase Space Grotesk, with the Pill Nav hover). It sits a little proud of
 // the card and rises toward you, growing a touch over a deepening shadow, while the pointer is on the card.
 const BTN = { w: 1.2, h: 0.21, d: 0.05, y: -0.86 }; // card units (the portrait card is 1.6 x 2.25)
-// p: hover progress 0..1, the same motion as the site's .pill buttons (React Bits Pill Nav): a red circle grows up
-// from the bottom edge, the label rolls up and away and a copy rolls in from below.
-const paintButtonFace = (canvas, label, p) => {
+// The same motion as the site's .pill buttons (style.css), frame for frame: CSS-style transitions with the same
+// durations and cubic-bezier curves. fill: the red circle's scale (circle 160% of the pill's width, centred on the
+// bottom edge); roll: 0 = label at rest, 1 = label rolled up 3em and the copy rolled in from 110% below.
+const cubicBezier = (x1, y1, x2, y2) => t => {
+  const bx = u => 3 * x1 * u * (1 - u) ** 2 + 3 * x2 * u * u * (1 - u) + u ** 3;
+  let lo = 0, hi = 1, u = t;
+  for (let i = 0; i < 24; i++) { u = (lo + hi) / 2; if (bx(u) < t) lo = u; else hi = u; }
+  return 3 * y1 * u * (1 - u) ** 2 + 3 * y2 * u * u * (1 - u) + u ** 3;
+};
+const EASE_OUT = cubicBezier(0.22, 1, 0.36, 1), EASE_STD = cubicBezier(0.4, 0, 0.2, 1);
+// [duration s, easing] while hovering (in) and after (out) - keep in sync with .pill in style.css
+const PILL_TIMING = { fill: { in: [1.6, EASE_OUT], out: [1, EASE_STD] }, roll: { in: [1.5, EASE_OUT], out: [1, EASE_OUT] } };
+const paintButtonFace = (canvas, label, fill, roll) => {
   const ctx = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
-  const out = 1 - Math.pow(1 - p, 3); // ease-out
+  const font = Math.round(H * 0.34);
   ctx.fillStyle = '#0d0d0d'; ctx.fillRect(0, 0, W, H);
-  if (p > 0.001) { ctx.fillStyle = '#F02D3A'; ctx.beginPath(); ctx.arc(W / 2, H, out * Math.hypot(W / 2, H) * 1.02, 0, Math.PI * 2); ctx.fill(); }
-  ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(H * 0.34)}px "Space Grotesk", sans-serif`;
+  if (fill > 0.001) { ctx.fillStyle = '#F02D3A'; ctx.beginPath(); ctx.arc(W / 2, H, fill * W * 0.8, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = '#fff'; ctx.font = `700 ${font}px "Space Grotesk", sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(label, W / 2, H / 2 + 3 - out * H * 1.1);
-  ctx.fillText(label, W / 2, H / 2 + 3 + (1 - out) * H * 1.1);
+  ctx.fillText(label, W / 2, H / 2 + 3 - roll * font * 3);
+  ctx.fillText(label, W / 2, H / 2 + 3 + (1 - roll) * H * 1.1);
 };
 const pillGeometry = () => { // a pill-shaped slab; the caps' UVs span 0..1 across the pill for the face texture
   const shape = new THREE.Shape();
@@ -853,8 +863,10 @@ export function createLanyard(container, options = {}) {
     const hasButton = () => !!settingsRef.current.button;
     buttonMesh.visible = btnShadow.visible = hasButton();
     cardGroup.add(btnShadow, buttonMesh);
-    let lift = 0, buttonHot = false, btnP = 0;
-    const paintBtn = () => { paintButtonFace(btnCanvas, settingsRef.current.button?.label || '', btnP); btnTexture.needsUpdate = true; };
+    let lift = 0, buttonHot = false;
+    // a CSS-like transition per property: from where it was when the hover changed, to the new end, over time
+    const pillAnim = { fill: { v: 0, from: 0, at: 0 }, roll: { v: 0, from: 0, at: 0 }, hot: false };
+    const paintBtn = () => { paintButtonFace(btnCanvas, settingsRef.current.button?.label || '', pillAnim.fill.v, pillAnim.roll.v); btnTexture.needsUpdate = true; };
     paintBtn();
     document.fonts?.ready.then(paintBtn);
     scene.add(cardGroup);
@@ -1113,7 +1125,18 @@ export function createLanyard(container, options = {}) {
       btnShadow.scale.setScalar(1 + lift * 0.15);
       btnShadow.material.opacity = 0.2 + lift * 0.5;
       const pTarget = buttonHot ? 1 : 0; // the pill hover plays out over ~1.6 s
-      if (Math.abs(pTarget - btnP) > 0.002) { btnP += (pTarget - btnP) * 0.045; if (Math.abs(pTarget - btnP) <= 0.002) btnP = pTarget; paintBtn(); }
+      const nowS = performance.now() / 1000;
+      if (buttonHot !== pillAnim.hot) { // hover changed: restart both transitions from where they are
+        pillAnim.hot = buttonHot;
+        for (const k of ['fill', 'roll']) Object.assign(pillAnim[k], { from: pillAnim[k].v, at: nowS });
+      }
+      let moved = false;
+      for (const k of ['fill', 'roll']) {
+        const a = pillAnim[k], [dur, ease] = PILL_TIMING[k][buttonHot ? 'in' : 'out'];
+        const t = Math.min(1, (nowS - a.at) / dur), v = a.from + (pTarget - a.from) * ease(t);
+        if (v !== a.v) { a.v = v; moved = true; }
+      }
+      if (moved) paintBtn();
       cardGroup.position.copy(sim.body.position);
       cardGroup.quaternion.copy(sim.body.quaternion);
       updateBand();
