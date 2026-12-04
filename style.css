@@ -547,7 +547,7 @@ a { color: inherit; }
 .contact3d.is-in .contact3d__links li { opacity: 1; translate: 0 0; }
 .contact3d__links a {
   /* also .border-glow-card (Border Glow, above): its border lights up near the pointer, in the brand's colour */
-  pointer-events: auto; height: 100%; aspect-ratio: 1.3; /* a little shorter than square */
+  pointer-events: auto; height: 100%; aspect-ratio: 1.55; /* wider than tall */
   display: flex; flex-direction: column; gap: .35rem; padding: clamp(1rem, 1.8vw, 1.5rem);
   color: var(--fg); text-decoration: none; transition: transform .45s var(--ease); will-change: transform;
 }

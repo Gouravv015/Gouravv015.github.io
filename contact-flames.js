@@ -12,6 +12,7 @@ const FRAG = `
 precision highp float;
 uniform vec2 uRes;
 uniform float uTime, uRise, uSeed, uSize;
+uniform vec3 uMouse; // xy: the pointer in pixels (bottom-left origin), z: 0..1 how present it is
 uniform vec3 uColor, uHi, uBg;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -31,8 +32,11 @@ void main() {
   vec2 q = vec2(p.x * 1.5 + sin(t * 0.7 + p.y * 3.0) * 0.15 * p.y, p.y * 1.3 - t * 0.55);
   vec2 warp = vec2(fbm(q * 1.6 + t * 0.12), fbm(q * 1.6 - t * 0.1 + 5.2));
   float n = fbm(q * 2.2 + warp * 1.4);
-  float h = 0.4 * uRise * uSize;                           // how high it reaches (each tile its own height)
-  float body = n * 1.25 - p.y / max(h, 0.001) - abs(p.x) * 0.85 + 0.3;
+  float h = 0.85 * uRise * uSize;                           // how high it reaches (each tile its own height)
+  float body = n * 1.25 - p.y / max(h, 0.001) - abs(p.x) * 0.45 + 0.35;
+  // the pointer parts the flame: a small soft clearing around it, its edge lit like the rest of the flame's edges
+  float md = length(gl_FragCoord.xy - uMouse.xy) / uRes.y, mr = 0.11 + 0.02 * sin(t * 2.0); // radius: ~11% of the card's height, breathing
+  body -= uMouse.z * 1.6 * (1.0 - smoothstep(mr * 0.35, mr * 1.25, md));
   float fill = smoothstep(-0.15, 0.95, body);                // soft, glowing body, not a solid shape
   float rim = smoothstep(-0.1, 0.1, body) * (1.0 - smoothstep(0.1, 0.45, body)); // luminous edge
   float lines = 1.0 - smoothstep(0.0, 0.07, abs(fract(n * 7.0 - t * 0.15) - 0.5) - 0.42); // contour lines
@@ -41,7 +45,7 @@ void main() {
   vec3 col = uColor * (fill * 0.95 + bloom) + uHi * (rim * 0.6 + lines * fill * 0.14);
   col *= flash;
   col += (hash(gl_FragCoord.xy + fract(t) * 91.0) - 0.5) * 0.09 * fill;     // grain
-  col *= 1.0 - smoothstep(0.2, 0.62, uv.y);               // fade toward the top: the text lives there
+  col *= 1.0 - smoothstep(0.48, 0.9, uv.y);               // fade toward the top: the text lives there
   col = 1.0 - exp(-col * 1.3);                              // soft roll-off instead of clipping to flat colour
   gl_FragColor = vec4(uBg + col * (1.0 - uBg), 1.0);
 }`;
@@ -83,7 +87,7 @@ export function initFlames(section) {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  const u = Object.fromEntries(["uRes", "uTime", "uRise", "uSize", "uSeed", "uColor", "uHi", "uBg"].map((n) => [n, gl.getUniformLocation(prog, n)]));
+  const u = Object.fromEntries(["uRes", "uTime", "uRise", "uSize", "uSeed", "uColor", "uHi", "uBg", "uMouse"].map((n) => [n, gl.getUniformLocation(prog, n)]));
   gl.uniform3f(u.uBg, 0.086, 0.086, 0.102); // the tile's #16161a
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const dpr = Math.min(devicePixelRatio, LOW ? 1 : 1.5);
@@ -103,6 +107,8 @@ export function initFlames(section) {
       tl.tiltY = ((e.clientX - r.left) / r.width - 0.5) * 16; // tilt: up to 8deg each way
       tl.tiltX = -((e.clientY - r.top) / r.height - 0.5) * 16;
       tl.hover = 1;
+      const c = tl.canvas.getBoundingClientRect(); // the pointer in the flame canvas' pixels, y up
+      tl.mx = (e.clientX - c.left) * (tl.canvas.width / c.width); tl.my = (c.bottom - e.clientY) * (tl.canvas.height / c.height);
     });
     tl.a.addEventListener("pointerleave", () => { tl.hover = 0; tl.tiltX = tl.tiltY = 0; });
   }
@@ -138,7 +144,7 @@ export function initFlames(section) {
       const w = tl.canvas.width, h = tl.canvas.height;
       gl.canvas.width !== w && (gl.canvas.width = w); gl.canvas.height !== h && (gl.canvas.height = h);
       gl.viewport(0, 0, w, h);
-      gl.uniform2f(u.uRes, w, h); gl.uniform1f(u.uTime, time); gl.uniform1f(u.uRise, tl.rise); gl.uniform1f(u.uSize, tl.size); gl.uniform1f(u.uSeed, tl.seed);
+      gl.uniform2f(u.uRes, w, h); gl.uniform1f(u.uTime, time); gl.uniform1f(u.uRise, tl.rise); gl.uniform1f(u.uSize, tl.size); gl.uniform3f(u.uMouse, tl.mx || 0, tl.my || 0, tl.hover); gl.uniform1f(u.uSeed, tl.seed);
       gl.uniform3fv(u.uColor, tl.color); gl.uniform3fv(u.uHi, tl.hi);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       tl.ctx.drawImage(gl.canvas, 0, 0);
