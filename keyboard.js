@@ -48,8 +48,8 @@ const LAYOUT = [
   [k("Esc", 1, "Escape", "x"), ...Array.from({ length: 12 }, (_, i) => k("F" + (i + 1), 1, "F" + (i + 1), "m")), k("Prt", 1, "PrintScreen", "m"), k("Del", 1, "Delete", "m"), k("", 1, null, "knob")],
   [k("~", 1, "Backquote"), ...[..."1234567890"].map((d) => k(d, 1, "Digit" + d)), k("-", 1, "Minus"), k("=", 1, "Equal"), k("⌫", 2, "Backspace", "m"), k("PgUp", 1, "PageUp", "m")],
   [k("Tab", 1.5, "Tab", "m"), ...letters("QWERTYUIOP"), k("[", 1, "BracketLeft"), k("]", 1, "BracketRight"), k("\\", 1.5, "Backslash", "m"), k("PgDn", 1, "PageDown", "m")],
-  [k("DevOps", 1.75, "CapsLock", "m"), ...letters("ASDFGHJKL"), k(";", 1, "Semicolon"), k("'", 1, "Quote"), k("AI Engineer", 2.25, "Enter", "x"), k("Home", 1, "Home", "m")],
-  [k("Full Stack", 2.25, "ShiftLeft", "m"), ...letters("ZXCVBNM"), k(",", 1, "Comma"), k(".", 1, "Period"), k("/", 1, "Slash"), k("Data Science", 1.75, "ShiftRight", "m"), k("↑", 1, "ArrowUp", "m"), k("End", 1, "End", "m")],
+  [k("DevOps", 1.75, "CapsLock", "x"), ...letters("ASDFGHJKL"), k(";", 1, "Semicolon"), k("'", 1, "Quote"), k("AI Engineer", 2.25, "Enter", "x"), k("Home", 1, "Home", "m")],
+  [k("Full Stack", 2.25, "ShiftLeft", "x"), ...letters("ZXCVBNM"), k(",", 1, "Comma"), k(".", 1, "Period"), k("/", 1, "Slash"), k("Data Science", 1.75, "ShiftRight", "x"), k("↑", 1, "ArrowUp", "m"), k("End", 1, "End", "m")],
   [k("Ctrl", 1.25, "ControlLeft", "m"), k("Win", 1.25, "MetaLeft", "m"), k("Alt", 1.25, "AltLeft", "m"), k("", 6.25, "Space"), k("Alt", 1, "AltRight", "m"),
    k("Fn", 1, null, "m"), k("Ctrl", 1, "ControlRight", "m"), k("←", 1, "ArrowLeft", "m"), k("↓", 1, "ArrowDown", "m"), k("→", 1, "ArrowRight", "m")],
 ];
@@ -232,8 +232,13 @@ function legendTexture(key) {
       x.beginPath(); x.moveTo(r, y); x.lineTo(l, y); x.moveTo(l + 16, y - 14); x.lineTo(l, y); x.lineTo(l + 16, y + 14); x.stroke();
     } else if (key.label.length === 1) {
       x.font = "500 50px 'Space Grotesk', sans-serif"; x.textAlign = "center"; x.fillText(key.label, Wpx / 2, H / 2 + 3);
+    } else if (ROLES[key.label]) { // role keys: big and bold, centred, as large as fits the cap
+      x.font = "700 40px 'Space Grotesk', sans-serif"; x.textAlign = "center";
+      const fit = Math.min(40, (40 * (Wpx - 20)) / x.measureText(key.label).width);
+      x.font = `700 ${fit.toFixed(1)}px 'Space Grotesk', sans-serif`;
+      x.fillText(key.label, Wpx / 2, H / 2 + 2);
     } else if (key.w > 1) { // modifiers: legend top-left, like real caps
-      x.font = `500 ${ROLES[key.label] ? 24 : 28}px 'Space Grotesk', sans-serif`; x.textAlign = "left"; x.fillText(key.label, 16, 34);
+      x.font = "500 28px 'Space Grotesk', sans-serif"; x.textAlign = "left"; x.fillText(key.label, 16, 34);
     } else {
       x.font = `500 ${key.label.length > 3 ? 24 : key.label.length > 2 ? 27 : 32}px 'Space Grotesk', sans-serif`; x.textAlign = "center"; x.fillText(key.label, Wpx / 2, H / 2 + 2);
     }
