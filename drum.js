@@ -42,6 +42,8 @@ const PX_W = 1280, PX_H = 800; // the card's HTML size; scaled into the world
 const CARD_H = (CARD_W * PX_H) / PX_W;
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[m]);
+// a button label in React Bits Pill Nav markup (style.css .pill): the rising fill, the label, and the copy that rolls in
+const pill = (label) => `<span class="pill__fill" aria-hidden="true"></span><span class="pill__face">${label}</span><span class="pill__alt" aria-hidden="true">${label}</span>`;
 // "#rrggbb" -> "h s l" for Border Glow's glowColor (kept bright so it reads as light)
 function hsl(hex) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -69,8 +71,8 @@ function borderGlowVars(p) {
 const logoSVG = (i) => (document.getElementById("praveg-logo")?.innerHTML ?? "").replace(/(paint\d_linear_763_1493|praveg-face)/g, `$1-${i}`);
 
 function cardHTML(p, i) {
-  const buttons = [p.noCase ? "" : `<button type="button" class="dc__btn dc__btn--solid" data-case="${i}">CASE STUDY →</button>`,
-    ...p.links.map(([l, u], n) => `<a class="dc__btn${p.noCase && !n ? " dc__btn--solid" : ""}" href="${esc(u)}" target="_blank" rel="noopener">${esc(l)} ↗</a>`)].join("");
+  const buttons = [p.noCase ? "" : `<button type="button" class="dc__btn dc__btn--solid pill" data-case="${i}">${pill("CASE STUDY →")}</button>`,
+    ...p.links.map(([l, u], n) => `<a class="dc__btn pill${p.noCase && !n ? " dc__btn--solid" : ""}" href="${esc(u)}" target="_blank" rel="noopener">${pill(`${esc(l)} ↗`)}</a>`)].join("");
   return `
     <div class="border-glow-card" style="${borderGlowVars(p)}">
       <span class="edge-light"></span>
@@ -262,7 +264,7 @@ if (section && window.ScrollTrigger) {
       ${c.facts ? `<ul class="case__facts">${c.facts.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}
       <h3>What was built</h3><ul class="case__built">${c.built.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>
       <h3>Stack</h3><ul class="case__stack">${c.stack.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
-      ${p.links.length ? `<div class="case__links">${p.links.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)} ↗</a>`).join("")}</div>` : ""}
+      ${p.links.length ? `<div class="case__links">${p.links.map(([l, u]) => `<a class="pill" href="${esc(u)}" target="_blank" rel="noopener">${pill(`${esc(l)} ↗`)}</a>`).join("")}</div>` : ""}
       ${c.linkNote ? `<p class="case__note">${esc(c.linkNote)}</p>` : ""}`;
     dlg.querySelector(".case__body").scrollTop = 0;
     lenis?.stop();

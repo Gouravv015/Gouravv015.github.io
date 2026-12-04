@@ -431,16 +431,29 @@ const paintFace = (canvas, image, color, fit) => {
 };
 
 // --- added for this site: a 3D button on the front of the card, in the site's button style (the work cards'
-// .dc__btn--solid: a solid black block, bold uppercase Space Grotesk, red when hovered). It sits a little proud of
+// .dc__btn--solid: a solid black pill, bold uppercase Space Grotesk, with the Pill Nav hover). It sits a little proud of
 // the card and rises toward you, growing a touch over a deepening shadow, while the pointer is on the card.
 const BTN = { w: 1.2, h: 0.21, d: 0.05, y: -0.86 }; // card units (the portrait card is 1.6 x 2.25)
-const paintButtonFace = (canvas, label, hot) => {
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = hot ? '#F02D3A' : '#0d0d0d';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(canvas.height * 0.34)}px "Space Grotesk", sans-serif`;
+// p: hover progress 0..1, the same motion as the site's .pill buttons (React Bits Pill Nav): a red circle grows up
+// from the bottom edge, the label rolls up and away and a copy rolls in from below.
+const paintButtonFace = (canvas, label, p) => {
+  const ctx = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
+  const out = 1 - Math.pow(1 - p, 3); // ease-out
+  ctx.fillStyle = '#0d0d0d'; ctx.fillRect(0, 0, W, H);
+  if (p > 0.001) { ctx.fillStyle = '#F02D3A'; ctx.beginPath(); ctx.arc(W / 2, H, out * Math.hypot(W / 2, H) * 1.02, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(H * 0.34)}px "Space Grotesk", sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(label, canvas.width / 2, canvas.height / 2 + 3);
+  ctx.fillText(label, W / 2, H / 2 + 3 - out * H * 1.1);
+  ctx.fillText(label, W / 2, H / 2 + 3 + (1 - out) * H * 1.1);
+};
+const pillGeometry = () => { // a pill-shaped slab; the caps' UVs span 0..1 across the pill for the face texture
+  const shape = new THREE.Shape();
+  traceRoundedRect(shape, -BTN.w / 2, -BTN.h / 2, BTN.w, BTN.h, BTN.h / 2);
+  const g = new THREE.ExtrudeGeometry(shape, { depth: BTN.d, bevelEnabled: false, curveSegments: 20 });
+  g.translate(0, 0, -BTN.d / 2);
+  const pos = g.getAttribute('position'), uv = g.getAttribute('uv');
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / BTN.w + 0.5, pos.getY(i) / BTN.h + 0.5);
+  return g;
 };
 const softShadowTexture = () => {
   const c = Object.assign(document.createElement('canvas'), { width: 256, height: 128 });
@@ -834,14 +847,14 @@ export function createLanyard(container, options = {}) {
     const btnTexture = makeCanvasTexture(btnCanvas, anisotropy);
     const btnSide = new THREE.MeshStandardMaterial({ color: '#050505', roughness: 0.5 });
     const btnFront = new THREE.MeshBasicMaterial({ map: btnTexture, toneMapped: false });
-    const buttonMesh = new THREE.Mesh(new THREE.BoxGeometry(BTN.w, BTN.h, BTN.d), [btnSide, btnSide, btnSide, btnSide, btnFront, btnSide]);
+    const buttonMesh = new THREE.Mesh(pillGeometry(), [btnFront, btnSide]); // groups: caps, sides
     const btnShadow = new THREE.Mesh(new THREE.PlaneGeometry(BTN.w * 1.3, BTN.h * 2.4), new THREE.MeshBasicMaterial({ map: softShadowTexture(), transparent: true, depthWrite: false, toneMapped: false }));
     btnShadow.position.z = faceZ + 0.001;
     const hasButton = () => !!settingsRef.current.button;
     buttonMesh.visible = btnShadow.visible = hasButton();
     cardGroup.add(btnShadow, buttonMesh);
-    let lift = 0, buttonHot = false;
-    const paintBtn = () => { paintButtonFace(btnCanvas, settingsRef.current.button?.label || '', buttonHot); btnTexture.needsUpdate = true; };
+    let lift = 0, buttonHot = false, btnP = 0;
+    const paintBtn = () => { paintButtonFace(btnCanvas, settingsRef.current.button?.label || '', btnP); btnTexture.needsUpdate = true; };
     paintBtn();
     document.fonts?.ready.then(paintBtn);
     scene.add(cardGroup);
@@ -1099,6 +1112,8 @@ export function createLanyard(container, options = {}) {
       btnShadow.position.y = BTN.y - 0.02 - lift * 0.05;
       btnShadow.scale.setScalar(1 + lift * 0.15);
       btnShadow.material.opacity = 0.2 + lift * 0.5;
+      const pTarget = buttonHot ? 1 : 0; // the pill hover plays out over ~half a second
+      if (Math.abs(pTarget - btnP) > 0.002) { btnP += (pTarget - btnP) * 0.14; if (Math.abs(pTarget - btnP) <= 0.002) btnP = pTarget; paintBtn(); }
       cardGroup.position.copy(sim.body.position);
       cardGroup.quaternion.copy(sim.body.quaternion);
       updateBand();
@@ -1224,7 +1239,7 @@ export function createLanyard(container, options = {}) {
       const hit = pickCard();
       hovering = !!hit;
       const hot = !!hit && hit.object === buttonMesh; // added: button hover
-      if (hot !== buttonHot) { buttonHot = hot; paintBtn(); }
+      buttonHot = hot;
       start();
       setCursor(hot ? 'pointer' : hovering ? 'grab' : '');
     };
@@ -1248,7 +1263,7 @@ export function createLanyard(container, options = {}) {
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('pointerleave', () => { // added: pointer off the canvas -> button settles back
       hovering = false;
-      if (buttonHot) { buttonHot = false; paintBtn(); }
+      buttonHot = false;
       if (!sim.grab) setCursor('');
     });
     canvas.addEventListener('pointermove', onPointerMove);
