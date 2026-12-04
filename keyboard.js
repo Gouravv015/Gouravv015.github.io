@@ -24,6 +24,14 @@ const SKILLS = [
   ["Neo4j", "neo4j", "4581C3"], ["AWS", "amazonwebservices", "FF9900", "13"], ["Docker", "docker", "6172FF"], ["GitHub Actions", "githubactions", "2088FF"],
   ["Git", "git", "F03C2E"], ["GitHub", "github", "181717"], ["Rust", "rust", "000000"],
 ];
+// Role keys: Caps, both Shifts and Enter carry Akhil's roles instead of their legends. Hovering one lights its
+// skills' backlights red (like a key press, but held) and dims the other skills a little.
+const ROLES = {
+  "DevOps": ["Kubernetes", "Docker", "AWS", "GitHub Actions", "Git", "GitHub", "Langfuse"],
+  "Full Stack": ["TypeScript", "React", "Next.js", "Tailwind CSS", "FastAPI", "Pydantic", "SQLAlchemy", "PostgreSQL", "MongoDB", "Redis", "Rust", "C++"],
+  "AI Engineer": ["Python", "LangChain", "LangGraph", "Claude", "MCP", "Hugging Face", "PyTorch", "Langfuse", "Qdrant", "Neo4j", "FastAPI", "Pydantic"],
+  "Data Science": ["Python", "pandas", "NumPy", "Jupyter", "scikit-learn", "TensorFlow", "Keras", "PyTorch", "OpenCV", "Streamlit"],
+};
 // Simple Icons (CC0). AWS was dropped from later versions, so it comes from v13. Langfuse isn't in Simple
 // Icons: its own logo (from langfuse.com, in its brand colours) is served from assets/icons.
 const ICONS = (ver = "16.39.0") => `https://cdn.jsdelivr.net/npm/simple-icons@${ver}/icons/`;
@@ -40,8 +48,8 @@ const LAYOUT = [
   [k("Esc", 1, "Escape", "x"), ...Array.from({ length: 12 }, (_, i) => k("F" + (i + 1), 1, "F" + (i + 1), "m")), k("Prt", 1, "PrintScreen", "m"), k("Del", 1, "Delete", "m"), k("", 1, null, "knob")],
   [k("~", 1, "Backquote"), ...[..."1234567890"].map((d) => k(d, 1, "Digit" + d)), k("-", 1, "Minus"), k("=", 1, "Equal"), k("⌫", 2, "Backspace", "m"), k("PgUp", 1, "PageUp", "m")],
   [k("Tab", 1.5, "Tab", "m"), ...letters("QWERTYUIOP"), k("[", 1, "BracketLeft"), k("]", 1, "BracketRight"), k("\\", 1.5, "Backslash", "m"), k("PgDn", 1, "PageDown", "m")],
-  [k("Caps", 1.75, "CapsLock", "m"), ...letters("ASDFGHJKL"), k(";", 1, "Semicolon"), k("'", 1, "Quote"), k("Enter", 2.25, "Enter", "x"), k("Home", 1, "Home", "m")],
-  [k("Shift", 2.25, "ShiftLeft", "m"), ...letters("ZXCVBNM"), k(",", 1, "Comma"), k(".", 1, "Period"), k("/", 1, "Slash"), k("Shift", 1.75, "ShiftRight", "m"), k("↑", 1, "ArrowUp", "m"), k("End", 1, "End", "m")],
+  [k("DevOps", 1.75, "CapsLock", "m"), ...letters("ASDFGHJKL"), k(";", 1, "Semicolon"), k("'", 1, "Quote"), k("AI Engineer", 2.25, "Enter", "x"), k("Home", 1, "Home", "m")],
+  [k("Full Stack", 2.25, "ShiftLeft", "m"), ...letters("ZXCVBNM"), k(",", 1, "Comma"), k(".", 1, "Period"), k("/", 1, "Slash"), k("Data Science", 1.75, "ShiftRight", "m"), k("↑", 1, "ArrowUp", "m"), k("End", 1, "End", "m")],
   [k("Ctrl", 1.25, "ControlLeft", "m"), k("Win", 1.25, "MetaLeft", "m"), k("Alt", 1.25, "AltLeft", "m"), k("", 6.25, "Space"), k("Alt", 1, "AltRight", "m"),
    k("Fn", 1, null, "m"), k("Ctrl", 1, "ControlRight", "m"), k("←", 1, "ArrowLeft", "m"), k("↓", 1, "ArrowDown", "m"), k("→", 1, "ArrowRight", "m")],
 ];
@@ -225,7 +233,7 @@ function legendTexture(key) {
     } else if (key.label.length === 1) {
       x.font = "500 50px 'Space Grotesk', sans-serif"; x.textAlign = "center"; x.fillText(key.label, Wpx / 2, H / 2 + 3);
     } else if (key.w > 1) { // modifiers: legend top-left, like real caps
-      x.font = "500 28px 'Space Grotesk', sans-serif"; x.textAlign = "left"; x.fillText(key.label, 16, 34);
+      x.font = `500 ${ROLES[key.label] ? 24 : 28}px 'Space Grotesk', sans-serif`; x.textAlign = "left"; x.fillText(key.label, 16, 34);
     } else {
       x.font = `500 ${key.label.length > 3 ? 24 : key.label.length > 2 ? 27 : 32}px 'Space Grotesk', sans-serif`; x.textAlign = "center"; x.fillText(key.label, Wpx / 2, H / 2 + 2);
     }
@@ -287,7 +295,7 @@ LAYOUT.forEach((row, r) => {
     g.position.set(cx, rest, z);
     g.rotation.x = ROW_TILT[r];
     board.add(g);
-    const entry = { g, key, rest, y: 0, pressedUntil: 0, glow: glowMat, lit: 0, drop: 0, s: 1, spin: 0 };
+    const entry = { g, key, rest, y: 0, pressedUntil: 0, glow: glowMat, lit: 0, drop: 0, s: 1, spin: 0, legend, dim: 0 };
     cap.userData.k = keys.length;
     keys.push(entry);
     hitTargets.push(cap);
@@ -309,7 +317,9 @@ let hovered = -1, tiltX = 0, tiltY = 0, inView = false, lastInput = -1e9;
 const DEFAULT_CAPTION = "hover, click or type on any key";
 function show(entry) {
   if (!entry) { caption.textContent = DEFAULT_CAPTION; return; }
-  caption.innerHTML = entry.key.skill ? `<strong>${entry.key.skill[0]}</strong>` : `<span>${entry.key.label || "space"}</span>`;
+  const role = ROLES[entry.key.label];
+  caption.innerHTML = entry.key.skill ? `<strong>${entry.key.skill[0]}</strong>`
+    : role ? `<strong>${entry.key.label}</strong> <span>· ${role.length} skills</span>` : `<span>${entry.key.label || "space"}</span>`;
 }
 function press(entry, user = true, sound = false) {
   entry.pressedUntil = performance.now() + 150;
@@ -461,7 +471,14 @@ function frame(now) {
   if (h !== hovered) { hovered = h; if (h >= 0) show(keys[h]); canvas.style.cursor = h >= 0 ? "pointer" : ""; }
 
 
+  const role = hovered >= 0 ? ROLES[keys[hovered].key.label] : null; // a role key under the pointer
   for (const [i, entry] of keys.entries()) {
+    if (role && entry.key.skill) { // its skills glow red and stay lit; the other skills dim a little
+      const mine = role.includes(entry.key.skill[0]);
+      if (mine) entry.lit = Math.max(entry.lit, 0.9);
+      entry.dim += ((mine ? 0 : 1) - entry.dim) * ease(10);
+    } else entry.dim += (0 - entry.dim) * ease(10);
+    if (entry.key.skill) entry.legend.color.setScalar(1 - 0.45 * entry.dim);
     const target = now < entry.pressedUntil ? -TRAVEL : i === hovered ? -0.05 : 0;
     entry.y += (target - entry.y) * ease(target < entry.y ? 45 : 18); // snappy down, springier up
     entry.g.position.y = entry.rest + entry.y + entry.drop;
@@ -485,7 +502,7 @@ function frame(now) {
 
   // skip the GPU work entirely while nothing on the board has moved (it sits idle most of the time)
   let sig = board.rotation.x * 7 + board.rotation.y * 13 + intro.y + intro.s + (keys.knob ? keys.knob.rotation.y : 0);
-  for (const k of keys) sig += (k.g.position.y + k.g.scale.x + k.g.rotation.y) * 1.7 + k.glow.opacity * 3.1;
+  for (const k of keys) sig += (k.g.position.y + k.g.scale.x + k.g.rotation.y) * 1.7 + k.glow.opacity * 3.1 + k.dim * 2.3;
   if (dirty || Math.abs(sig - lastSig) > 1e-5) {
     lastSig = sig; dirty = false;
     renderer.shadowMap.needsUpdate = true;
