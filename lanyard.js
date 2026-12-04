@@ -430,25 +430,24 @@ const paintFace = (canvas, image, color, fit) => {
   if (image) drawFitted(ctx, image, canvas.width, canvas.height, fit);
 };
 
-// --- added for this site: a button printed at the bottom of the front face ---
-// BUTTON_BOX: where it sits, in face UV (u across 0..1, v up 0..1)
-const BUTTON_BOX = { u0: 0.12, u1: 0.88, v0: 0.07, v1: 0.165 };
-const inButton = uv => uv && uv.x > BUTTON_BOX.u0 && uv.x < BUTTON_BOX.u1 && uv.y > BUTTON_BOX.v0 && uv.y < BUTTON_BOX.v1;
-// The button matches the rest of the site's buttons (the work cards' .dc__btn--solid in style.css): a square,
-// solid black block with bold uppercase Space Grotesk, filling with the accent red on hover, on a soft shadow.
-const paintButton = (canvas, image, fit, label, hot) => {
+// --- added for this site: a 3D button on the front of the card, in the site's button style (the work cards'
+// .dc__btn--solid: a solid black block, bold uppercase Space Grotesk, red when hovered). It sits a little proud of
+// the card and rises toward you, growing a touch over a deepening shadow, while the pointer is on the card.
+const BTN = { w: 1.2, h: 0.21, d: 0.05, y: -0.86 }; // card units (the portrait card is 1.6 x 2.25)
+const paintButtonFace = (canvas, label, hot) => {
   const ctx = canvas.getContext('2d');
-  const W = canvas.width, H = canvas.height;
-  const x = BUTTON_BOX.u0 * W, w = (BUTTON_BOX.u1 - BUTTON_BOX.u0) * W;
-  const y = (1 - BUTTON_BOX.v1) * H, h = (BUTTON_BOX.v1 - BUTTON_BOX.v0) * H;
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = h * 0.3; ctx.shadowOffsetY = h * 0.14;
   ctx.fillStyle = hot ? '#F02D3A' : '#0d0d0d';
-  ctx.fillRect(x, y, w, h);
-  ctx.restore();
-  ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(h * 0.3)}px "Space Grotesk", sans-serif`;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(canvas.height * 0.34)}px "Space Grotesk", sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(label, x + w / 2, y + h / 2 + 2);
+  ctx.fillText(label, canvas.width / 2, canvas.height / 2 + 3);
+};
+const softShadowTexture = () => {
+  const c = Object.assign(document.createElement('canvas'), { width: 256, height: 128 });
+  const ctx = c.getContext('2d'), g = ctx.createRadialGradient(128, 64, 8, 128, 64, 64);
+  g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.setTransform(2, 0, 0, 1, -128, 0); ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 128); // stretched wide like the button
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 };
 
 const paintStrap = (canvas, image, color) => {
@@ -829,6 +828,22 @@ export function createLanyard(container, options = {}) {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(RING_RADIUS, RING_TUBE, 18, 72), metalMaterial);
     ring.rotation.y = Math.PI / 2 - 0.7;
     cardGroup.add(bodyMesh, frontMesh, backMesh, ring);
+    // added: the 3D button (see BTN)
+    const faceZ = THICKNESS / 2 + BEVEL + 0.0006;
+    const btnCanvas = Object.assign(document.createElement('canvas'), { width: 1024, height: 180 });
+    const btnTexture = makeCanvasTexture(btnCanvas, anisotropy);
+    const btnSide = new THREE.MeshStandardMaterial({ color: '#050505', roughness: 0.5 });
+    const btnFront = new THREE.MeshBasicMaterial({ map: btnTexture, toneMapped: false });
+    const buttonMesh = new THREE.Mesh(new THREE.BoxGeometry(BTN.w, BTN.h, BTN.d), [btnSide, btnSide, btnSide, btnSide, btnFront, btnSide]);
+    const btnShadow = new THREE.Mesh(new THREE.PlaneGeometry(BTN.w * 1.3, BTN.h * 2.4), new THREE.MeshBasicMaterial({ map: softShadowTexture(), transparent: true, depthWrite: false, toneMapped: false }));
+    btnShadow.position.z = faceZ + 0.001;
+    const hasButton = () => !!settingsRef.current.button;
+    buttonMesh.visible = btnShadow.visible = hasButton();
+    cardGroup.add(btnShadow, buttonMesh);
+    let lift = 0, buttonHot = false;
+    const paintBtn = () => { paintButtonFace(btnCanvas, settingsRef.current.button?.label || '', buttonHot); btnTexture.needsUpdate = true; };
+    paintBtn();
+    document.fonts?.ready.then(paintBtn);
     scene.add(cardGroup);
 
     const bandGeometry = buildBandGeometry(SAMPLES);
@@ -862,8 +877,6 @@ export function createLanyard(container, options = {}) {
     let hovering = false;
     let press = null;
     let imageToken = 0;
-    let buttonHot = false; // added
-    document.fonts?.ready.then(() => alive && paintFaces()); // added: repaint once the button's font is in
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
     const paintFaces = () => {
@@ -880,7 +893,6 @@ export function createLanyard(container, options = {}) {
         backTexture.dispose();
       }
       paintFace(frontCanvas, images.front, color, s.imageFit);
-      if (s.button) paintButton(frontCanvas, images.front, s.imageFit, s.button.label, buttonHot);
       paintFace(backCanvas, images.back || images.front, color, s.imageFit);
       frontTexture.needsUpdate = true;
       backTexture.needsUpdate = true;
@@ -1080,6 +1092,13 @@ export function createLanyard(container, options = {}) {
     };
 
     const render = () => {
+      // added: the button rises while the pointer is on the card
+      lift += ((hovering && hasButton() ? 1 : 0) - lift) * 0.16;
+      buttonMesh.position.set(0, BTN.y, faceZ + BTN.d / 2 + 0.002 + lift * 0.09);
+      buttonMesh.scale.setScalar(1 + lift * 0.06);
+      btnShadow.position.y = BTN.y - 0.02 - lift * 0.05;
+      btnShadow.scale.setScalar(1 + lift * 0.15);
+      btnShadow.material.opacity = 0.2 + lift * 0.5;
       cardGroup.position.copy(sim.body.position);
       cardGroup.quaternion.copy(sim.body.quaternion);
       updateBand();
@@ -1152,7 +1171,7 @@ export function createLanyard(container, options = {}) {
 
     const pickCard = () => {
       cardGroup.updateMatrixWorld();
-      const hits = raycaster.intersectObjects([bodyMesh, frontMesh, backMesh], false);
+      const hits = raycaster.intersectObjects(hasButton() ? [bodyMesh, frontMesh, backMesh, buttonMesh] : [bodyMesh, frontMesh, backMesh], false);
       return hits[0] || null;
     };
 
@@ -1177,7 +1196,7 @@ export function createLanyard(container, options = {}) {
       toPointer(event);
       const hit = pickCard();
       if (!hit) return;
-      if (settingsRef.current.button && hit.object === frontMesh && inButton(hit.uv)) { settingsRef.current.button.onClick(); return; } // added
+      if (hit.object === buttonMesh) { settingsRef.current.button.onClick(); return; } // added
       sim.grab = {
         local: hit.point.clone().sub(sim.body.position).applyQuaternion(sim.body.quaternion.clone().invert()),
         rotation: sim.body.quaternion.clone(),
@@ -1204,8 +1223,9 @@ export function createLanyard(container, options = {}) {
       if (event.pointerType === 'touch') return;
       const hit = pickCard();
       hovering = !!hit;
-      const hot = !!(settingsRef.current.button && hit && hit.object === frontMesh && inButton(hit.uv)); // added: button hover
-      if (hot !== buttonHot) { buttonHot = hot; paintFaces(); }
+      const hot = !!hit && hit.object === buttonMesh; // added: button hover
+      if (hot !== buttonHot) { buttonHot = hot; paintBtn(); }
+      start();
       setCursor(hot ? 'pointer' : hovering ? 'grab' : '');
     };
 
@@ -1226,6 +1246,11 @@ export function createLanyard(container, options = {}) {
     };
 
     canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('pointerleave', () => { // added: pointer off the canvas -> button settles back
+      hovering = false;
+      if (buttonHot) { buttonHot = false; paintBtn(); }
+      if (!sim.grab) setCursor('');
+    });
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerup', onPointerUp);
     canvas.addEventListener('pointercancel', onPointerUp);
@@ -1266,7 +1291,9 @@ export function createLanyard(container, options = {}) {
         resizeObserver.disconnect();
         intersectionObserver.disconnect();
         document.removeEventListener('visibilitychange', onVisibility);
-        [bodyMesh, frontMesh, backMesh, ring, clampMesh, eyelet, band].forEach(mesh => mesh.geometry?.dispose());
+        [bodyMesh, frontMesh, backMesh, ring, clampMesh, eyelet, band, buttonMesh, btnShadow].forEach(mesh => mesh.geometry?.dispose());
+        [btnSide, btnFront, btnShadow.material].forEach(material => material.dispose());
+        [btnTexture, btnShadow.material.map].forEach(texture => texture.dispose());
         [frontMaterial, backMaterial, edgeMaterial, metalMaterial, bandMaterial].forEach(material => material.dispose());
         [frontTexture, backTexture, strapTexture, grain, weave].forEach(texture => texture.dispose());
         environment.dispose();
