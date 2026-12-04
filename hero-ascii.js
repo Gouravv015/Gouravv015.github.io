@@ -42,7 +42,7 @@ new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load("assets/head.glb", ({ sc
   const box = new THREE.Box3().setFromObject(m);
   m.position.sub(box.getCenter(new THREE.Vector3()));
   const g = new THREE.Group();
-  g.scale.setScalar(1.75 / box.getSize(new THREE.Vector3()).y);
+  g.scale.setScalar(1.45 / box.getSize(new THREE.Vector3()).y); // ~68% of the screen height, centred: room for the navbar above
   g.add(m);
   scene.add(g);
   model = g;
