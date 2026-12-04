@@ -5,8 +5,8 @@
 import { createSlideCommit } from "./slide-commit.js";
 
 const PEOPLE = {
-  akhil: { name: "Akhil", key: "", sub: "It lands straight in his inbox." },  // TODO: Web3Forms key made for akhilsaurabh65@gmail.com
-  gourav: { name: "Gourav", key: "", sub: "Designer & developer of this site. It lands straight in his inbox." }, // TODO: Web3Forms key made for gouravv.a0910@gmail.com
+  akhil: { name: "Akhil", key: "c9a0b7b7-3a5c-4706-8598-b6fdc40c05a5", sub: "It lands straight in his inbox." }, // Web3Forms key for akhilsaurabh65@gmail.com
+  gourav: { name: "Gourav", key: "b1ce3eb0-ec09-4efe-8af1-b70d4a6ce781", sub: "Designer & developer of this site. It lands straight in his inbox." }, // Web3Forms key for gouravv.a0910@gmail.com
 };
 
 const dlg = document.getElementById("msg");
