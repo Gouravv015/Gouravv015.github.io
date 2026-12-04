@@ -25,7 +25,7 @@ if (canvas) {
   scene.add(sun);
 
   // ---------- card (two plain rounded faces), clip and strap ----------
-  const CARD_W = 0.95, CARD_H = 1.33, N = 16; // rope points; the last one is the clip
+  const CARD_W = 1.2, CARD_H = 1.68, N = 16; // rope points; the last one is the clip
   const cardMat = new THREE.MeshStandardMaterial({ map: cardTexture(), alphaTest: 0.5, roughness: 0.42 });
   const card = new THREE.Group();
   const front = new THREE.Mesh(new THREE.PlaneGeometry(CARD_W, CARD_H), cardMat);
@@ -49,7 +49,7 @@ if (canvas) {
   const top = new THREE.Vector3(), anchor = new THREE.Vector3(), lift = new THREE.Vector3();
   let rest = 0.1, yaw = 0, dropAt = -1; // dropAt: when the drop started (s), -1 = waiting above the screen
   function hang() { // a straight strap down from the anchor, at rest, lifted off-screen until the drop
-    const len = VIS_H * (camera.aspect < 1 ? 0.17 : 0.5); // portrait: higher, the links sit below
+    const len = VIS_H * (camera.aspect < 1 ? 0.13 : 0.42); // portrait: higher, the links sit below
     rest = len / (N - 1);
     lift.set(0.2, len + CARD_H + 0.6, 0); // far enough up that nothing shows; the x offset makes it swing as it lands
     anchor.copy(top); if (dropAt < 0) anchor.add(lift);
