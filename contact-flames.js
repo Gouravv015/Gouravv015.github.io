@@ -11,7 +11,7 @@ import { LOW } from "./perf.js";
 const FRAG = `
 precision highp float;
 uniform vec2 uRes;
-uniform float uTime, uRise, uSeed, uSize;
+uniform float uTime, uRise, uSeed, uSize, uLean; // uLean: <0 the flame piles up on the left, >0 on the right
 uniform vec3 uMouse; // xy: the pointer in pixels (bottom-left origin), z: 0..1 how present it is
 uniform vec3 uColor, uHi, uBg;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -33,7 +33,7 @@ void main() {
   vec2 warp = vec2(fbm(q * 1.6 + t * 0.12), fbm(q * 1.6 - t * 0.1 + 5.2));
   float n = fbm(q * 2.2 + warp * 1.4);
   float h = 0.4 * uRise * uSize;                            // how high it reaches: about half the card, each tile its own
-  float body = n * 1.25 - p.y / max(h, 0.001) - abs(p.x) * 0.45 + 0.35;
+  float body = n * 1.25 - p.y / max(h, 0.001) - abs(p.x - uLean * 0.3) * 0.45 + uLean * p.x * 1.1 + 0.35;
   // the pointer thins the flame a little around it: blended in, not a hard clearing
   float md = length(gl_FragCoord.xy - uMouse.xy) / uRes.y, mr = 0.11 + 0.02 * sin(t * 2.0); // radius: ~11% of the card's height, breathing
   body -= uMouse.z * 0.28 * (1.0 - smoothstep(0.0, mr * 2.0, md));
@@ -71,9 +71,14 @@ function borderGlowVars(hexColor) {
 }
 
 export function initFlames(section) {
+  // every visit deals each tile a different flame: heights from low to tall and leans from left to right, shuffled
+  // separately (so a tall one isn't always the one leaning right), each nudged a little more at random
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const heights = shuffle([0.6, 0.85, 1.08, 1.32]), leans = shuffle([-0.45, -0.15, 0.15, 0.45]);
+  const looks = heights.map((h, i) => ({ size: h + (Math.random() - 0.5) * 0.1, lean: leans[i] + (Math.random() - 0.5) * 0.1 }));
   const tiles = [...section.querySelectorAll(".contact3d__links a")].map((a, i) => {
     const color = hex(getComputedStyle(a.parentElement).getPropertyValue("--brand").trim());
-    return { a, canvas: a.querySelector(".c-flame"), ctx: null, color, hi: color.map((v) => v + (1 - v) * 0.55), size: 0.75 + Math.random() * 0.35, // a lighter tone for the edges; a random height and shape each visit
+    return { a, canvas: a.querySelector(".c-flame"), ctx: null, color, hi: color.map((v) => v + (1 - v) * 0.55), size: looks[i].size, lean: looks[i].lean, // a lighter tone for the edges; this tile's own (random) flame
        seed: Math.random() * 100, rise: 0, hover: 0, drawn: false, tiltX: 0, tiltY: 0 };
   });
   const gl = document.createElement("canvas").getContext("webgl", { antialias: false, alpha: false, preserveDrawingBuffer: true });
@@ -87,7 +92,7 @@ export function initFlames(section) {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  const u = Object.fromEntries(["uRes", "uTime", "uRise", "uSize", "uSeed", "uColor", "uHi", "uBg", "uMouse"].map((n) => [n, gl.getUniformLocation(prog, n)]));
+  const u = Object.fromEntries(["uRes", "uTime", "uRise", "uSize", "uLean", "uSeed", "uColor", "uHi", "uBg", "uMouse"].map((n) => [n, gl.getUniformLocation(prog, n)]));
   gl.uniform3f(u.uBg, 0.086, 0.086, 0.102); // the tile's #16161a
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const dpr = Math.min(devicePixelRatio, LOW ? 1 : 1.5);
@@ -144,7 +149,7 @@ export function initFlames(section) {
       const w = tl.canvas.width, h = tl.canvas.height;
       gl.canvas.width !== w && (gl.canvas.width = w); gl.canvas.height !== h && (gl.canvas.height = h);
       gl.viewport(0, 0, w, h);
-      gl.uniform2f(u.uRes, w, h); gl.uniform1f(u.uTime, time); gl.uniform1f(u.uRise, tl.rise); gl.uniform1f(u.uSize, tl.size); gl.uniform3f(u.uMouse, tl.mx || 0, tl.my || 0, tl.hover); gl.uniform1f(u.uSeed, tl.seed);
+      gl.uniform2f(u.uRes, w, h); gl.uniform1f(u.uTime, time); gl.uniform1f(u.uRise, tl.rise); gl.uniform1f(u.uSize, tl.size); gl.uniform1f(u.uLean, tl.lean); gl.uniform3f(u.uMouse, tl.mx || 0, tl.my || 0, tl.hover); gl.uniform1f(u.uSeed, tl.seed);
       gl.uniform3fv(u.uColor, tl.color); gl.uniform3fv(u.uHi, tl.hi);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       tl.ctx.drawImage(gl.canvas, 0, 0);
