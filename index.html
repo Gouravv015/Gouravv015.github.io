@@ -159,7 +159,20 @@
     </section>
   </main>
 
-  <footer class="footer mono"><span>© <span id="year"></span> Akhil Saurabh</span><span>AI Software Engineer · Ahmedabad, India</span><span class="credit">Designed &amp; developed by <button type="button" class="credit__who" aria-expanded="false" aria-controls="credit-menu">Gourav</button><span class="credit__menu" id="credit-menu" hidden><a href="mailto:gouravv.a0910@gmail.com">Email</a><a href="https://wa.me/917200645692" target="_blank" rel="noopener">WhatsApp</a></span></span><a href="#top">Back to top ↑</a></footer>
+  <footer class="footer mono"><span>© <span id="year"></span> Akhil Saurabh</span><span>AI Software Engineer · Ahmedabad, India</span><span class="credit">Designed &amp; developed by <button type="button" class="credit__who" aria-haspopup="dialog">Gourav</button></span><a href="#top">Back to top ↑</a></footer>
+  <!-- "message Gourav" form, opened from the footer credit (script.js); sent through Web3Forms to his email -->
+  <dialog class="msg" id="msg" aria-labelledby="msg-title">
+    <form class="msg__form" novalidate>
+      <button type="button" class="msg__x" aria-label="Close">✕</button>
+      <h2 class="msg__title" id="msg-title">Message Gourav</h2>
+      <p class="msg__sub">Designer &amp; developer of this site. It lands straight in his inbox.</p>
+      <label class="msg__field"><span>Your name</span><input name="name" autocomplete="name" required maxlength="100"></label>
+      <label class="msg__field"><span>Your email</span><input name="email" type="email" autocomplete="email" required maxlength="200"></label>
+      <label class="msg__field"><span>Message</span><textarea name="message" rows="5" required maxlength="4000"></textarea></label>
+      <input type="checkbox" name="botcheck" class="msg__trap" tabindex="-1" autocomplete="off" aria-hidden="true"> <!-- spam trap: people never tick it -->
+      <div class="msg__foot"><p class="msg__status" role="status"></p><button type="submit" class="msg__send pill"><span class="pill__fill" aria-hidden="true"></span><span class="pill__face">SEND →</span><span class="pill__alt" aria-hidden="true">SEND →</span></button></div>
+    </form>
+  </dialog>
 
   <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "animejs": "https://cdn.jsdelivr.net/npm/animejs@4.2.2/dist/bundles/anime.esm.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
   <script type="module" src="hero-ascii.js?v=215"></script>

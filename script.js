@@ -263,13 +263,36 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
   }
 }
 
-// footer credit: the name opens a small menu (email / WhatsApp); a click elsewhere or Escape closes it
+// footer credit: the name opens a message form; it's sent with Web3Forms (a free form-to-email service) to Gourav's
+// inbox, so the visitor never leaves the site
 {
-  const who = document.querySelector(".credit__who"), menu = document.getElementById("credit-menu");
-  if (who && menu) {
-    const set = (open) => { menu.hidden = !open; who.setAttribute("aria-expanded", open); };
-    who.addEventListener("click", (e) => { e.stopPropagation(); set(menu.hidden); });
-    document.addEventListener("click", (e) => { if (!menu.contains(e.target)) set(false); });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") set(false); });
+  const WEB3FORMS_KEY = ""; // TODO: the access key from web3forms.com (made for gouravv.a0910@gmail.com)
+  const who = document.querySelector(".credit__who"), dlg = document.getElementById("msg");
+  if (who && dlg) {
+    const form = dlg.querySelector("form"), status = dlg.querySelector(".msg__status"), send = dlg.querySelector(".msg__send");
+    const say = (text, kind = "") => { status.textContent = text; status.className = "msg__status" + (kind ? " is-" + kind : ""); };
+    who.addEventListener("click", () => { say(""); window.lenis?.stop(); dlg.showModal(); });
+    dlg.addEventListener("close", () => window.lenis?.start());
+    dlg.querySelector(".msg__x").addEventListener("click", () => dlg.close());
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); }); // click outside the panel
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!form.reportValidity()) return;
+      const data = Object.fromEntries(new FormData(form));
+      if (data.botcheck) return; // a bot filled the hidden box
+      if (!WEB3FORMS_KEY) { say("Sending isn't set up yet.", "err"); return; }
+      send.disabled = true; say("Sending…");
+      try {
+        const res = await fetch("https://api.web3forms.com/submit", {
+          method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ access_key: WEB3FORMS_KEY, subject: `Portfolio message from ${data.name}`, from_name: "Akhil's portfolio", name: data.name, email: data.email, message: data.message }),
+        });
+        const out = await res.json().catch(() => ({}));
+        if (!res.ok || !out.success) throw new Error(out.message || res.status);
+        form.reset(); say("Sent ✓ Gourav will get back to you.", "ok");
+      } catch {
+        say("Couldn't send. Please try again in a moment.", "err");
+      } finally { send.disabled = false; }
+    });
   }
 }
