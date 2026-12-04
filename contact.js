@@ -2,10 +2,12 @@
 // portrait screens). It's created the first time the section fills the screen, so its intro (the card dropping in
 // from above) plays then; when the section has fully left and comes back, the card drops in again.
 import { createLanyard } from "./lanyard.js";
+import { initFlames } from "./contact-flames.js";
 
 const section = document.querySelector(".contact3d");
 const holder = section?.querySelector(".contact3d__lanyard");
 // the link rows rise in once the section is in view
+if (section) initFlames(section); // the tiles' flames
 if (section) new IntersectionObserver(([e], io) => { if (e.isIntersecting) { section.classList.add("is-in"); io.disconnect(); } }, { threshold: 0.35 }).observe(section);
 
 if (holder) {
