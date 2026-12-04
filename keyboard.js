@@ -369,7 +369,13 @@ canvas.addEventListener("pointermove", (e) => {
   lastInput = performance.now();
 });
 canvas.addEventListener("pointerleave", () => { ptr.set(9, 9); hovered = -1; show(null); canvas.style.cursor = ""; });
-canvas.addEventListener("pointerdown", () => { if (hovered >= 0) press(keys[hovered]); });
+let lockedRole = null; // a clicked role key keeps its skills up until another role key is clicked (or it's clicked again)
+canvas.addEventListener("pointerdown", () => {
+  if (hovered < 0) return;
+  press(keys[hovered]);
+  const label = keys[hovered].key.label;
+  if (ROLES[label]) lockedRole = lockedRole === label ? null : label;
+});
 addEventListener("keydown", (e) => {
   if (!inView || e.repeat || /input|textarea|select/i.test(document.activeElement?.tagName)) return;
   const entry = byCode.get(e.code);
@@ -476,7 +482,7 @@ function frame(now) {
   if (h !== hovered) { hovered = h; if (h >= 0) show(keys[h]); canvas.style.cursor = h >= 0 ? "pointer" : ""; }
 
 
-  const role = hovered >= 0 ? ROLES[keys[hovered].key.label] : null; // a role key under the pointer
+  const role = (hovered >= 0 && ROLES[keys[hovered].key.label]) || ROLES[lockedRole] || null; // a role key under the pointer, else the clicked one
   for (const [i, entry] of keys.entries()) {
     let shift = 0; // role hover: its skills pop up a little, the other skills sink
     if (role && entry.key.skill) { // its skills glow red and stay lit; the other skills dim a little
