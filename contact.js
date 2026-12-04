@@ -7,6 +7,8 @@ import * as THREE from "three";
 
 const section = document.querySelector(".contact3d");
 const canvas = section?.querySelector(".contact3d__canvas");
+// the link rows rise in once the section is in view (kept outside the WebGL code so they show even if it fails)
+if (section) new IntersectionObserver(([e], io) => { if (e.isIntersecting) { section.classList.add("is-in"); io.disconnect(); } }, { threshold: 0.35 }).observe(section);
 
 if (canvas) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -54,7 +56,7 @@ if (canvas) {
   let rest = 0.1, yaw = 0, ready = false;
   function hang() { // a V from the two top anchors down to the clip, at rest
     aL.set(top.x - SPREAD, top.y, 0); aR.set(top.x + SPREAD, top.y, 0);
-    const clipAt = new THREE.Vector3(top.x, top.y - VIS_H * 0.5, 0);
+    const clipAt = new THREE.Vector3(top.x, top.y - VIS_H * (camera.aspect < 1 ? 0.17 : 0.5), 0); // portrait: higher, the links sit below
     for (let i = 0; i < N; i++) {
       P[i].copy(i <= MID ? aL.clone().lerp(clipAt, i / MID) : clipAt.clone().lerp(aR, (i - MID) / (N - 1 - MID))); Q[i].copy(P[i]);
     }
@@ -105,6 +107,10 @@ if (canvas) {
   });
   const release = () => { drag = null; canvas.classList.remove("is-dragging"); canvas.style.touchAction = ""; };
   canvas.addEventListener("pointerup", release);
+  // hovering a link gives the card a little push, so it swings as if the row brushed it
+  section.querySelectorAll(".contact3d__links a").forEach((a, i) => a.addEventListener("pointerenter", () => {
+    if (ready && !drag && !reduce) Cq.x += (i % 2 ? -1 : 1) * 0.035;
+  }));
   canvas.addEventListener("pointercancel", release);
 
   // ---------- simulation ----------

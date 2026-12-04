@@ -536,3 +536,35 @@ a { color: inherit; }
 .contact3d { position: relative; height: 100svh; min-height: 560px; overflow: hidden; }
 .contact3d__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
 .contact3d__canvas.is-grab { cursor: grab; } .contact3d__canvas.is-dragging { cursor: grabbing; }
+/* the four links: big rows on the left, the card swings on the right (stacked under it on narrow screens) */
+.contact3d__links {
+  position: absolute; z-index: 1; left: var(--pad); top: 50%; translate: 0 -50%; width: min(46vw, 40rem);
+  list-style: none; margin: 0; padding: 0; pointer-events: none; /* only the links take the pointer; the rest is the card's */
+}
+.contact3d__links li { border-top: 1px solid var(--line); opacity: 0; translate: 0 1.5rem; transition: opacity .9s var(--ease), translate .9s var(--ease); transition-delay: calc(var(--i) * 90ms); }
+.contact3d__links li:last-child { border-bottom: 1px solid var(--line); }
+.contact3d.is-in .contact3d__links li { opacity: 1; translate: 0 0; }
+.contact3d__links a {
+  pointer-events: auto; position: relative; display: grid; grid-template-columns: 2.5rem 1fr auto; align-items: baseline;
+  gap: .25rem 1rem; padding: clamp(.9rem, 2.4svh, 1.6rem) .25rem; color: var(--fg); text-decoration: none; overflow: hidden;
+}
+.contact3d__links a::before { /* a red wash that sweeps in from the left on hover */
+  content: ""; position: absolute; inset: 0; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%;
+  transition: transform .6s var(--ease); z-index: -1;
+}
+.c-no { color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; transition: color .4s var(--ease); }
+.c-name { font-family: "Urbanist", sans-serif; font-weight: 800; font-size: clamp(2rem, 5.2vw, 4.25rem); line-height: 1; letter-spacing: -.03em; transition: translate .6s var(--ease); }
+.c-handle { grid-column: 2; color: var(--muted); font-size: .9rem; transition: color .4s var(--ease), translate .6s var(--ease); }
+.c-arrow { grid-row: 1 / span 2; grid-column: 3; align-self: center; font-size: clamp(1.5rem, 3vw, 2.4rem); transition: rotate .6s var(--ease), translate .6s var(--ease); }
+.contact3d__links a:is(:hover, :focus-visible)::before { transform: scaleX(1); }
+.contact3d__links a:is(:hover, :focus-visible) :is(.c-name, .c-handle) { translate: .75rem 0; }
+.contact3d__links a:is(:hover, :focus-visible) :is(.c-no, .c-handle) { color: var(--fg); }
+.contact3d__links a:is(:hover, :focus-visible) .c-arrow { rotate: 45deg; translate: -.5rem 0; }
+.contact3d__links a:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+@media (max-aspect-ratio: 1/1) { /* portrait: the card hangs in the top half, the links sit below it */
+  .contact3d__links { top: auto; bottom: 2rem; translate: none; right: var(--pad); width: auto; }
+  .contact3d__links { bottom: 1.25rem; }
+  .contact3d__links a { padding-block: .7rem; }
+  .c-name { font-size: clamp(1.6rem, 8vw, 2.6rem); }
+}
+@media (prefers-reduced-motion: reduce) { .contact3d__links li { opacity: 1; translate: none; transition: none; } }
