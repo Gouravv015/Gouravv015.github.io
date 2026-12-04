@@ -559,7 +559,7 @@ a { color: inherit; }
 .c-arrow { font-family: "Noto Sans Symbols 2", sans-serif; font-size: clamp(1.3rem, 2vw, 1.7rem); line-height: 1; color: #fff; -webkit-text-stroke: .9px #fff; /* bolder */ transition: color .5s var(--ease), rotate .6s cubic-bezier(.34, 1.4, .64, 1); }
 .contact3d__links a:is(:hover, :focus-visible) .c-arrow { color: var(--fg); rotate: 90deg; }
 .c-name { order: -1; margin-top: .9rem; font-family: "Urbanist", sans-serif; font-weight: 800; font-size: clamp(1.9rem, 3.5vw, 3.1rem); line-height: 1; letter-spacing: -.02em; }
-.c-handle { order: -1; color: #fff; font-size: calc(clamp(.85rem, 1.25vw, 1.1rem) * var(--hs, 1)); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 10px rgba(0, 0, 0, .7); } /* --hs: the long email runs a little smaller */
+.c-handle { order: -1; color: #fff; font-size: calc(clamp(.85rem, 1.25vw, 1.1rem) * var(--hs, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* --hs: the long email runs a little smaller */
 .c-top { order: -2; }
 .contact3d__links a:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
 @media (max-aspect-ratio: 1/1) { /* portrait: the card hangs in the top half, the tiles sit below it */
