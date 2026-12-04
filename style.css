@@ -547,14 +547,15 @@ a { color: inherit; }
 .contact3d.is-in .contact3d__links li { opacity: 1; translate: 0 0; }
 .contact3d__links a {
   /* also .border-glow-card (Border Glow, above): its border lights up near the pointer, in the brand's colour */
-  pointer-events: auto; height: 100%; aspect-ratio: 1.55; /* wider than tall */
-  display: flex; flex-direction: column; gap: .35rem; padding: clamp(1rem, 1.8vw, 1.5rem);
+  pointer-events: auto; height: 100%; aspect-ratio: 1.85; /* low and wide */
+  display: flex; flex-direction: column; gap: .3rem; padding: clamp(.8rem, 1.3vw, 1.1rem) clamp(1rem, 1.8vw, 1.5rem);
   color: var(--fg); text-decoration: none; transition: transform .45s var(--ease); will-change: transform;
 }
 .c-clip { position: absolute; inset: 1px; z-index: -1; border-radius: 11px; overflow: hidden; pointer-events: none; } /* the flame, inside the border */
 .c-flame { width: 100%; height: 100%; display: block; }
 .c-top { display: flex; justify-content: space-between; align-items: flex-start; }
-.c-logo { width: clamp(1.6rem, 2.6vw, 2.2rem); height: auto; fill: var(--brand); }
+.c-logo { width: clamp(1.35rem, 2.1vw, 1.8rem); height: auto; fill: var(--brand); }
+.c-top, .c-name, .c-handle { flex-shrink: 0; } /* never squash the text in the short tiles */
 /* 🡥 at rest; on hover it swings round a quarter turn to 🡦 */
 .c-arrow { font-family: "Noto Sans Symbols 2", sans-serif; font-size: clamp(1.3rem, 2vw, 1.7rem); line-height: 1; color: #fff; -webkit-text-stroke: .9px #fff; /* bolder */ transition: color .5s var(--ease), rotate .6s cubic-bezier(.34, 1.4, .64, 1); }
 .contact3d__links a:is(:hover, :focus-visible) .c-arrow { color: var(--fg); rotate: 90deg; }
