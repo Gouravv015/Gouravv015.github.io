@@ -596,11 +596,10 @@ a { color: inherit; }
 
 /* ---------- Contact: dithered 3D head + lanyard ID card (contact.js) ---------- */
 .contact3d { position: relative; height: 100svh; min-height: 560px; overflow: hidden; }
-/* the rope (contact.js): across the top of Contact, under the tiles, over the card's canvas */
-.contact3d__rope { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.contact3d__rope path { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
-.rope__line { stroke: var(--accent); stroke-width: 12; }
-.rope__coil { stroke: #34343a; stroke-width: 7; } /* the strap's webbing, wound round the rope */
+/* the rope (contact.js): across the top of Contact, behind the card's canvas (the strap hangs in front of it) and the tiles */
+.contact3d__rope { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.rope__line { fill: none; stroke: var(--accent); stroke-width: 12; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.rope__fold { fill: #19191b; stroke: #2c2c30; stroke-width: 1.5; opacity: 0; } /* the strap folding over the top of the rope */
 .contact3d__lanyard { position: absolute; inset: 0; overflow: hidden; }
 .lanyard-canvas { display: block; width: 100%; height: 100%; }
 /* the four links: a 2x2 grid of Shader Cards (contact-flames.js) on the left, the lanyard card on the right (on
