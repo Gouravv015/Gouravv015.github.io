@@ -354,6 +354,14 @@ a { color: inherit; }
 .footer { padding: 2rem var(--pad); border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
 .footer a { text-decoration: none; }
 .footer a:hover, .footer a:focus-visible { color: var(--accent); }
+/* "Designed & developed by Gourav": the name opens a little menu to email him or message him on WhatsApp */
+.credit { position: relative; }
+.credit__who { font: inherit; color: var(--fg); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px; }
+.credit__who:hover, .credit__who:focus-visible, .credit__who[aria-expanded="true"] { color: var(--accent); }
+.credit__menu { position: absolute; bottom: calc(100% + .6rem); right: 0; display: flex; gap: .4rem; padding: .4rem; border-radius: 999px; background: #16161a; box-shadow: inset 0 0 0 1px var(--line), 0 12px 30px -12px rgba(0, 0, 0, .8); white-space: nowrap; }
+.credit__menu[hidden] { display: none; }
+.credit__menu a { padding: .45rem .9rem; border-radius: 999px; color: var(--fg); }
+.credit__menu a:hover, .credit__menu a:focus-visible { background: var(--accent); color: #fff; }
 
 /* split-text masks (motion.js): each word or letter rises from behind its own edge */
 .sx { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .08em; margin-bottom: -.08em; }

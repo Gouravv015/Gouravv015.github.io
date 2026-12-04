@@ -262,3 +262,14 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
     addEventListener("scroll", update, { passive: true }); addEventListener("resize", update); update();
   }
 }
+
+// footer credit: the name opens a small menu (email / WhatsApp); a click elsewhere or Escape closes it
+{
+  const who = document.querySelector(".credit__who"), menu = document.getElementById("credit-menu");
+  if (who && menu) {
+    const set = (open) => { menu.hidden = !open; who.setAttribute("aria-expanded", open); };
+    who.addEventListener("click", (e) => { e.stopPropagation(); set(menu.hidden); });
+    document.addEventListener("click", (e) => { if (!menu.contains(e.target)) set(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") set(false); });
+  }
+}
