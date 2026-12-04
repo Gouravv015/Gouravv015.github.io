@@ -146,21 +146,60 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
   let holeOpen = false, holeTimer = 0;
   const holes = () => [...statement.querySelectorAll(".about-hole")];
   const topLevel = (n) => { while (n.parentNode !== statement) n = n.parentNode; return n; };
+  // The sticker's outline, slice by slice down the card: [left, right] as fractions of its width, measured from the
+  // image's alpha and turned by the card's -5deg tilt, so each line's gap is only as wide as the robot is at that
+  // height (the text runs in round its head, body and legs, not round a box). null until the image has loaded.
+  const SLICES = 80, TILT = (-5 * Math.PI) / 180;
+  let outline = null;
+  const stickerImg = card?.querySelector("img");
+  function measureOutline() {
+    const w = 120, h = Math.round((w * stickerImg.naturalHeight) / stickerImg.naturalWidth), ar = h / w;
+    const c = Object.assign(document.createElement("canvas"), { width: w, height: h }), x = c.getContext("2d", { willReadFrequently: true });
+    x.drawImage(stickerImg, 0, 0, w, h);
+    const a = x.getImageData(0, 0, w, h).data, rows = Array.from({ length: SLICES }, () => [Infinity, -Infinity]);
+    const cs = Math.cos(TILT), sn = Math.sin(TILT);
+    for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
+      if (a[(yy * w + xx) * 4 + 3] < 160) continue; // the robot and its paper edge, not the soft shadow
+      const px = (xx + 0.5) / w - 0.5, py = ((yy + 0.5) / h - 0.5) * ar; // about the centre, in card widths
+      const fx = px * cs - py * sn + 0.5, fy = (px * sn + py * cs) / ar + 0.5; // turned as the card is
+      const r = Math.floor(fy * SLICES);
+      if (r >= 0 && r < SLICES) { rows[r][0] = Math.min(rows[r][0], fx); rows[r][1] = Math.max(rows[r][1], fx); }
+    }
+    outline = rows;
+  }
+  if (stickerImg) {
+    if (stickerImg.complete && stickerImg.naturalWidth) measureOutline();
+    else stickerImg.addEventListener("load", () => { measureOutline(); relayout(); }, { once: true });
+  }
+  // how far the sticker reaches across the text between heights t and b (relative to the card's top): [left, right] in
+  // fractions of its width, or null where it doesn't reach that line at all
+  const reach = (t, b, H) => {
+    if (!outline) return t < H && b > 0 ? [0, 1] : null;
+    let l = Infinity, r = -Infinity;
+    for (let i = Math.max(0, Math.floor((t / H) * SLICES)); i <= Math.min(SLICES - 1, Math.ceil((b / H) * SLICES)); i++) { l = Math.min(l, outline[i][0]); r = Math.max(r, outline[i][1]); }
+    return l <= r ? [l, r] : null;
+  };
   function carve(imgTop, cx) {
     holes().forEach((h) => { h.nextSibling?.nodeType === 3 && h.nextSibling.remove(); h.remove(); });
     const fs = parseFloat(getComputedStyle(statement).fontSize), W = card.offsetWidth, H = card.offsetHeight, gap = fs * 0.3;
-    const left = cx - W / 2 - gap, right = cx + W / 2 + gap;
-    const top = imgTop - gap * 0.4, bottom = imgTop + H + gap * 0.4, done = []; // baselines of lines already gapped (a unit's middle sits ~.35em above its baseline)
+    const x0 = cx - W / 2, done = []; // baselines of lines already gapped (a unit's middle sits ~.35em above its baseline)
+    const span = (u) => { // this line's gap, hugging the sticker's outline at the line's height
+      const t = u.offsetTop - imgTop, ext = reach(t - gap * 0.4, t + u.offsetHeight + gap * 0.4, H);
+      return ext && [x0 + ext[0] * W - gap, x0 + ext[1] * W + gap];
+    };
     for (let guard = 0; guard < 30; guard++) {
+      let at = null;
       const u = units.find((u) => {
         const t = u.offsetTop, b = t + u.offsetHeight;
-        return b > top && t < bottom && !done.some((y) => y - (t + b) / 2 > -fs * 0.2 && y - (t + b) / 2 < fs * 0.7) && u.offsetLeft + u.offsetWidth > left;
+        if (done.some((y) => y - (t + b) / 2 > -fs * 0.2 && y - (t + b) / 2 < fs * 0.7)) return false;
+        const g = span(u);
+        return g && u.offsetLeft + u.offsetWidth > g[0] && (at = g);
       });
       if (!u) break;
       const sp = Object.assign(document.createElement("span"), { className: "about-hole" });
       sp.setAttribute("aria-hidden", "true");
-      const at = topLevel(u); at.before(sp, " ");
-      sp.style.width = `${Math.max(0, right - sp.offsetLeft)}px`;
+      topLevel(u).before(sp, " ");
+      sp.style.width = `${Math.max(0, at[1] - sp.offsetLeft)}px`;
       done.push(sp.offsetTop); // the 1px spacer sits on its line's baseline
     }
   }
