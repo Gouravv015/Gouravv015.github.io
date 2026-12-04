@@ -1112,8 +1112,8 @@ export function createLanyard(container, options = {}) {
       btnShadow.position.y = BTN.y - 0.02 - lift * 0.05;
       btnShadow.scale.setScalar(1 + lift * 0.15);
       btnShadow.material.opacity = 0.2 + lift * 0.5;
-      const pTarget = buttonHot ? 1 : 0; // the pill hover plays out over ~half a second
-      if (Math.abs(pTarget - btnP) > 0.002) { btnP += (pTarget - btnP) * 0.14; if (Math.abs(pTarget - btnP) <= 0.002) btnP = pTarget; paintBtn(); }
+      const pTarget = buttonHot ? 1 : 0; // the pill hover plays out over ~0.9 s
+      if (Math.abs(pTarget - btnP) > 0.002) { btnP += (pTarget - btnP) * 0.08; if (Math.abs(pTarget - btnP) <= 0.002) btnP = pTarget; paintBtn(); }
       cardGroup.position.copy(sim.body.position);
       cardGroup.quaternion.copy(sim.body.quaternion);
       updateBand();
