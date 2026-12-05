@@ -5,6 +5,7 @@
   --accent: #F02D3A; /* red */
   --line: #24242a;
   --pad: clamp(1.25rem, 5vw, 5rem);
+  --foot-over: 5.5rem; /* how far the glass footer lies over Contact */
   --ease: cubic-bezier(.16, 1, .3, 1); /* one easing for every hover and state change: quick out, soft landing */
 }
 
@@ -22,6 +23,10 @@ body {
   overflow-x: hidden;
 }
 a { color: inherit; }
+::selection { background: var(--accent); color: #fff; }
+html { -webkit-tap-highlight-color: transparent; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+button { cursor: pointer; }
+img { -webkit-user-drag: none; }
 .mono { font-family: "Space Grotesk", sans-serif; color: var(--muted); font-size: .85rem; }
 .accent { color: var(--accent); }
 
@@ -189,14 +194,15 @@ a { color: inherit; }
   display: flex; align-items: baseline; gap: 1rem;
 }
 
-/* Work intro: a held screen with a huge three-line title; scrolling slides the lines apart (script.js), after the
-   "What I bring" screen on gouravv015.github.io/masihuddin-portfolio */
-.work { padding: 0 0 clamp(3.5rem, 7vw, 6rem); }
-.work-intro { height: 100svh; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.work-title { margin: 0; text-align: center; white-space: nowrap; font: 800 15vw/.82 "Urbanist", sans-serif; letter-spacing: -.03em; color: #f5f5f5; text-transform: uppercase; }
-.work-title span { display: block; width: fit-content; margin: 0 auto; will-change: transform; }
-.work-title span:nth-child(2) { color: var(--accent); }
-.work-title span:nth-child(3) { color: #6f6f6f; }
+/* Work intro: one held screen whose title starts blown up (its first line spanning the screen) and shrinks into
+   place as you scroll (script.js) */
+.work { padding: 20svh 0 clamp(3.5rem, 7vw, 6rem); }
+.work-intro { height: 100svh; display: grid; place-items: center; overflow: hidden; }
+.work-title {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  font-family: "Urbanist", sans-serif; font-weight: 800; color: #ffffff; line-height: 1; letter-spacing: -.01em;
+  font-size: clamp(2.6rem, 5.2vw, 5rem); text-transform: uppercase; will-change: transform; /* where it lands: a big, readable heading */
+}
 
 /* Project drum (drum.js, after Gouravv015/akhil-portfolio): a tall track whose sticky screen holds the WebGL drum */
 .drum { height: 700vh; position: relative; } /* 7 cards, plus a hold on the last one before the page moves on */
@@ -527,7 +533,12 @@ a { color: inherit; }
 .socials a { text-decoration: none; border-bottom: 1px solid var(--muted); padding-bottom: .2rem; }
 .socials a:hover { color: var(--accent); border-color: var(--accent); }
 
-.footer { padding: 2rem var(--pad); border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
+/* frosted glass laid over the bottom of Contact: the ID card shows through it, blurred, when it swings down */
+.footer { position: relative; z-index: 5; margin-top: calc(var(--foot-over) * -1); min-height: 5.5rem; padding: 1.5rem var(--pad); align-items: center;
+  border-top: 1px solid rgba(255, 255, 255, .08); background: rgba(11, 11, 12, .38);
+  backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
+@media (max-width: 720px) { :root { --foot-over: 0rem; } }
 .footer a { text-decoration: none; }
 .footer a:hover, .footer a:focus-visible { color: var(--accent); }
 /* "Designed & developed by Gourav": the underlined name opens the message form below */
@@ -804,7 +815,7 @@ a { color: inherit; }
 .c-top { order: -2; }
 .contact3d__links a:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
 @media (max-aspect-ratio: 1/1) { /* portrait: the card hangs in the top half, the tiles sit below it */
-  .contact3d__links { top: auto; bottom: 1.25rem; translate: none; right: var(--pad); width: auto; gap: .6rem; }
+  .contact3d__links { top: auto; bottom: calc(1.25rem + var(--foot-over)); translate: none; right: var(--pad); width: auto; gap: .6rem; }
   .contact3d__links a { aspect-ratio: auto; min-height: 7.5rem; padding: .9rem; border-radius: .9rem; } /* sized to the text, so they stay clear of the card */
   .c-name { font-size: clamp(1.3rem, 6vw, 1.9rem); margin-top: .4rem; }
   .c-handle { font-size: clamp(.6rem, 2.6vw, .8rem); }

@@ -279,18 +279,23 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
       scale: 0.65, rotation: 6, y: 0, ease: "power1.out", // no downward drift: it leaves at scroll speed
       scrollTrigger: { trigger: ".about-inner", start: "top top", end: "bottom top", scrub: 0.6, invalidateOnRefresh: true },
     });
-    // Work: the title's screen is held while scrolling slides its lines apart: the first line off to the right,
-    // the middle one half as far, the last off to the left (gouravv015.github.io/masihuddin-portfolio "What I bring")
-    const [l1, l2, l3] = document.querySelectorAll(".work-title span");
-    const away = (el, dir) => { // distance that takes the line off that side of the screen, plus a fifth of its width
-      const r = el.getBoundingClientRect(), left = r.left - (Number(gsap.getProperty(el, "x")) || 0);
-      return dir > 0 ? innerWidth - (left + r.width) + r.width * 0.2 : -(left + r.width * 0.2);
-    };
-    gsap.timeline({ defaults: { ease: "none", force3D: true },
-      scrollTrigger: { trigger: ".work-intro", start: "top top", end: () => `+=${innerHeight * 1.2}`, pin: true, scrub: true, invalidateOnRefresh: true } })
-      .to(l1, { x: () => away(l1, 1) }, 0).to(l2, { x: () => away(l1, 1) / 2 }, 0).to(l3, { x: () => away(l3, -1) }, 0);
+    // Work: the title arrives blown up so its first line ("THINGS I'VE") spans the screen edge to edge, centred;
+    // once its screen is in place, scrolling on shrinks it down to its real size
+    const firstLine = document.querySelector(".work-title span");
+    const workTitle = document.querySelector(".work-title");
+    const lineMid = () => firstLine.offsetTop + firstLine.offsetHeight / 2; // first line's centre inside the title
+    const workIn = gsap.fromTo(workTitle, {
+      transformOrigin: () => `50% ${lineMid()}px`,
+      scale: () => document.documentElement.clientWidth / firstLine.offsetWidth,
+      y: () => workTitle.offsetHeight / 2 - lineMid(),
+    }, {
+      scale: 1, y: 0, ease: "power2.out",
+      scrollTrigger: { trigger: ".work-intro", start: "top top", end: "+=100%", pin: true, scrub: 0.6, invalidateOnRefresh: true },
+    });
     // after a re-measure GSAP can keep a stale frame: nudge so it redraws at its trigger's real progress
-    ScrollTrigger.addEventListener("refresh", () => { const p = aboutOut.scrollTrigger.progress; aboutOut.progress(p > 0.5 ? p - 0.01 : p + 0.01).progress(p); });
+    ScrollTrigger.addEventListener("refresh", () => {
+      for (const anim of [aboutOut, workIn]) { const p = anim.scrollTrigger.progress; anim.progress(p > 0.5 ? p - 0.01 : p + 0.01).progress(p); }
+    });
   } else { // CDN didn't load: same effect straight off native scroll
     addEventListener("scroll", update, { passive: true }); addEventListener("resize", update); update();
   }
