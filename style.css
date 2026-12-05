@@ -789,7 +789,7 @@ img { -webkit-user-drag: none; }
    portrait screens the grid sits under the card). Each tile: the brand's logo and an arrow on top, the name and
    handle under them, and a flame in the brand's colour rising from the bottom. Hover tilts it (JS) and stokes it. */
 .contact3d__links {
-  position: absolute; z-index: 1; left: var(--pad); top: 63%; translate: 0 -50%; /* level with the middle of the hanging card */
+  position: absolute; z-index: 1; left: var(--pad); top: 50%; translate: 0 -50%;
   width: min(46vw, 40rem); /* half the screen: the tiles here, the card on the other half */
   display: grid; grid-template-columns: 1fr 1fr; gap: clamp(.75rem, 1.4vw, 1.1rem);
   list-style: none; margin: 0; padding: 0; pointer-events: none; /* only the tiles take the pointer; the rest is the card's */
