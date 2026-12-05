@@ -753,6 +753,7 @@ const DEFAULTS = {
   holder: false, // added: a retractable badge reel at the top of the strap (the strap hangs from it)
   paintBack: null, // added: (ctx, width, height) => paints the back face itself instead of an image
   backLogo: null, // added: { src, width, centerY }: a logo standing up off the back face in 3D (fractions of the card)
+  backPanel: null, // added: { x, y, w, h (fractions of the card), paint(ctx, w, h) }: a raised rounded slab on the back, its face painted
   anchorTop: null // added: put the strap's top this far down the view (0..1); default: just above the top edge
 };
 
@@ -1385,10 +1386,34 @@ export function createLanyard(container, options = {}) {
     resize();
 
 
+    // added: a raised slab on the back face (the weather card): a rounded box standing off the card with real sides,
+    // its top painted by settings.backPanel.paint; repainted with the faces
+    let panel = null;
+    {
+      const bp = settingsRef.current.backPanel;
+      if (bp) {
+        const W = layout.width * bp.w, H = layout.height * bp.h, R = layout.width * 0.07, D = 0.045, B = 0.008;
+        const shape = new THREE.Shape();
+        traceRoundedRect(shape, -W / 2 + B, -H / 2 + B, W - 2 * B, H - 2 * B, R - B);
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: D, bevelEnabled: true, bevelThickness: B, bevelSize: B, bevelSegments: 4, curveSegments: 24 });
+        const pos = geo.getAttribute('position'), uv = geo.getAttribute('uv');
+        for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / W + 0.5, pos.getY(i) / H + 0.5);
+        const c = Object.assign(document.createElement('canvas'), { width: Math.round(FACE_WIDTH * bp.w), height: Math.round(FACE_WIDTH * bp.w * (H / W)) });
+        const tex = makeCanvasTexture(c, anisotropy);
+        const top = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.05, emissive: new THREE.Color(0xffffff), emissiveMap: tex, emissiveIntensity: 0.22 });
+        const side = new THREE.MeshStandardMaterial({ color: '#0d1630', roughness: 0.5, metalness: 0.2 });
+        const mesh = new THREE.Mesh(geo, [top, side]);
+        mesh.rotation.y = Math.PI; // faces out of the back
+        mesh.position.set(-(bp.x + bp.w / 2 - 0.5) * layout.width, (0.5 - (bp.y + bp.h / 2)) * layout.height, -(THICKNESS / 2 + BEVEL + 0.0008 + B));
+        cardGroup.add(mesh);
+        panel = { paint: () => { bp.paint(c.getContext('2d'), c.width, c.height); tex.needsUpdate = true; } };
+        panel.paint();
+      }
+    }
     buildBackLogo();
     return {
       set(next) { Object.assign(settingsRef.current, next); fixSettings(); applyRef.current?.(); },
-      repaint() { paintFaces(); }, // added: redraw the faces (e.g. a live clock on the back)
+      repaint() { paintFaces(); panel?.paint(); start(); }, // added: redraw the faces (e.g. a live clock on the back)
       replay() { sim.grab = null; placeHanging(sim, layout, !reducedMotion); start(); }, // drop in from above again
       destroy() {
         alive = false;

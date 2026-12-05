@@ -3,7 +3,7 @@
 // from above) plays then; when the section has fully left and comes back, the card drops in again.
 import { createLanyard } from "./lanyard.js";
 import { initFlames } from "./contact-flames.js";
-import { paintBack, loadWeather, BACK_LOGO } from "./card-back.js";
+import { paintBack, paintWeather, loadWeather, BACK_LOGO, WEATHER } from "./card-back.js";
 
 const section = document.querySelector(".contact3d");
 const holder = section?.querySelector(".contact3d__lanyard");
@@ -28,7 +28,7 @@ if (holder) {
         frontImage: "assets/about-portrait.webp", // Akhil's photo across the whole front
         cardColor: "#141414", // the card's edge: dark, so there's no light rim round the photo
         button: { label: "SEND A MESSAGE →", onClick: () => window.openMessage?.("akhil") /* the message form (msg.js), to Akhil's inbox */ },
-        paintBack, backLogo: BACK_LOGO, // the back: where he works now (card-back.js)
+        paintBack, backLogo: BACK_LOGO, backPanel: { ...WEATHER, paint: paintWeather }, // the back: where he works now (card-back.js), the weather card raised in 3D
       });
       if (!backTimers) { // keep the back's clock and weather current
         backTimers = true;

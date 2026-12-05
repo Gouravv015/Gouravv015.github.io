@@ -112,15 +112,24 @@ export function paintBack(x, w, h) {
   x.fillStyle = "#f2efe9"; x.font = `700 ${w * 0.05}px Urbanist, sans-serif`;
   x.fillText("AI Software Engineer", w / 2, h * 0.405);
   x.fillStyle = "#F02D3A"; x.fillRect(w / 2 - w * 0.05, h * 0.425, w * 0.1, h * 0.004);
+  // a soft shadow where the weather card (a raised slab, lanyard.js backPanel) stands off the card
+  const sx = w * WEATHER.x, sy = h * WEATHER.y, sw = w * WEATHER.w, sh = h * WEATHER.h;
+  x.save(); x.shadowColor = "rgba(0,0,0,.7)"; x.shadowBlur = w * 0.06; x.shadowOffsetY = w * 0.02;
+  x.fillStyle = "#0c0c0e"; x.beginPath(); x.roundRect(sx, sy, sw, sh, w * 0.07); x.fill(); x.restore();
+}
 
-  // the weather card, like a phone widget: its sky follows the real weather there (day or night)
+// where the weather card sits on the back (fractions of the card) - it's its own 3D slab (lanyard.js backPanel)
+export const WEATHER = { x: 0.07, y: 0.47, w: 0.86, h: 0.45 };
+
+// paints the weather card, like a phone widget, filling a pw x ph canvas; its sky follows the real weather there
+export function paintWeather(x, pw, ph) {
+  const w = pw / WEATHER.w, px = 0, py = 0, r = w * 0.07; // w: the whole card's width, for the sizes below
+  x.clearRect(0, 0, pw, ph);
   const [sky, kind] = SKY(weather.code), day = weather.day;
   const [c0, c1] = CARD_SKY[kind][day ? 0 : 1];
-  const px = w * 0.07, py = h * 0.47, pw = w - px * 2, ph = h * 0.45, r = w * 0.07;
-  x.save(); x.shadowColor = "rgba(0,0,0,.55)"; x.shadowBlur = w * 0.05; x.shadowOffsetY = w * 0.015;
   x.beginPath(); x.roundRect(px, py, pw, ph, r);
   const g = x.createLinearGradient(px, py, px + pw * 0.4, py + ph); g.addColorStop(0, c0); g.addColorStop(1, c1);
-  x.fillStyle = g; x.fill(); x.restore();
+  x.fillStyle = g; x.fill();
   x.save(); x.beginPath(); x.roundRect(px, py, pw, ph, r); x.clip();
   if (!day) { // a few stars on a night sky
     for (let i = 0; i < 34; i++) { x.fillStyle = `rgba(255,255,255,${0.25 + ((i * 37) % 10) / 16})`; x.beginPath(); x.arc(px + ((i * 137.5) % pw), py + ((i * 71.3) % (ph * 0.62)), ((i % 3) + 1.2) * (w / 1024), 0, Math.PI * 2); x.fill(); }
