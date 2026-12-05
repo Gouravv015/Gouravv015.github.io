@@ -814,6 +814,17 @@ img { -webkit-user-drag: none; }
 .c-name { order: -1; margin-top: .55rem; font-family: "Urbanist", sans-serif; font-weight: 600; font-size: clamp(1.7rem, 3.1vw, 2.7rem); line-height: 1; letter-spacing: -.02em; }
 .c-handle { order: -1; color: #fff; font-size: calc(clamp(.85rem, 1.25vw, 1.1rem) * var(--hs, 1)); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 10px rgba(0, 0, 0, .7); } /* --hs: the long email runs a little smaller */
 .c-top { order: -2; }
+/* glass tiles: Border Glow's colours were hidden under a solid card colour; with see-through glass they washed over the
+   whole tile. Cut them to the 1px border ring instead (the cone toward the pointer, intersected with the ring). */
+.contact3d__links a::before {
+  background: var(--gradient-one) border-box, var(--gradient-two) border-box, var(--gradient-three) border-box, var(--gradient-four) border-box,
+    var(--gradient-five) border-box, var(--gradient-six) border-box, var(--gradient-seven) border-box, var(--gradient-base) border-box;
+  -webkit-mask-image: conic-gradient(from var(--cursor-angle) at center, black calc(var(--cone-spread) * 1%), transparent calc((var(--cone-spread) + 15) * 1%), transparent calc((100 - var(--cone-spread) - 15) * 1%), black calc((100 - var(--cone-spread)) * 1%)), linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  mask-image: conic-gradient(from var(--cursor-angle) at center, black calc(var(--cone-spread) * 1%), transparent calc((var(--cone-spread) + 15) * 1%), transparent calc((100 - var(--cone-spread) - 15) * 1%), black calc((100 - var(--cone-spread)) * 1%)), linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  -webkit-mask-clip: border-box, padding-box, border-box; mask-clip: border-box, padding-box, border-box;
+  -webkit-mask-composite: source-in, xor; mask-composite: intersect, exclude;
+}
+.contact3d__links a::after { display: none; } /* its soft-light fill tinted the glass; the flame is the hover fill here */
 .contact3d__links a:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
 @media (max-aspect-ratio: 1/1) { /* portrait: the card hangs in the top half, the tiles sit below it */
   .contact3d__links { top: auto; bottom: calc(1.25rem + var(--foot-over)); translate: none; right: var(--pad); width: auto; gap: .6rem; }
