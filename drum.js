@@ -321,15 +321,17 @@ if (section && window.ScrollTrigger) {
       if (!e.isIntersecting) return;
       io.unobserve(e.target);
       e.target.classList.add("is-in");
-      e.target.querySelectorAll("[data-num]").forEach(countUp);
-    }), { root: body, threshold: 0, rootMargin: "0px 0px 10% 0px" }); // starts as soon as a section reaches the edge, a little before
-    body.querySelectorAll(".case__sec, .case__next").forEach((s) => io.observe(s));
+      if (e.target.matches(".case__ba, .case__tile, .case__built li")) e.target.querySelectorAll("[data-num]").forEach(countUp);
+    }), { root: body, threshold: 0.05 }); // plays as soon as each piece starts to come on screen
+    // sections fade in; each block of numbers counts up when it itself appears (not when its section does)
+    body.querySelectorAll(".case__sec, .case__next, .case__ba, .case__tile, .case__built li").forEach((s) => io.observe(s));
   }
-  // numbers are on screen at once and run up to their value in under a second (no hidden wait, no blur)
+  // each number rises out of a blur and counts up from 0: the same animation as before, just quick, so it lands in
+  // about a second and nobody waits for the final value
   function countUp(el) {
-    const end = el.dataset.num, o = { t: 0.15 };
-    gsap.fromTo(el, { yPercent: 20 }, { yPercent: 0, duration: 0.5, ease: "expo.out", clearProps: "transform" });
-    gsap.to(o, { t: 1, duration: 0.85, ease: "power3.out", onUpdate: () => {
+    const end = el.dataset.num, o = { t: 0 };
+    gsap.fromTo(el, { yPercent: 40, opacity: 0, filter: "blur(6px)" }, { yPercent: 0, opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "expo.out", clearProps: "filter,transform" });
+    gsap.to(o, { t: 1, duration: 0.9, ease: "power3.out", onUpdate: () => {
       el.textContent = end.replace(/\d+/g, (d) => String(Math.round(+d * o.t)).padStart(d.length, "0"));
     } });
   }
