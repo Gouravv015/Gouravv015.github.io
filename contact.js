@@ -18,7 +18,7 @@ if (holder) {
   // the whole reel shows, below the navbar: it stands ~0.86 units above the strap's top, i.e. ~19% (desktop) / 12%
   // (phone) of the view at these sizes, plus the nav's height
   const fit = () => (portrait.matches ? { anchor: "center", size: 0.3, strapLength: 0, holder: true, anchorTop: 0.22 }
-    : { anchor: "right", size: 0.45, strapLength: 0, holder: true, anchorTop: 0.28 }); // ends above the glass footer
+    : { anchor: "right", size: 0.5, strapLength: 0, holder: true, anchorTop: 0.26 }); // ends above the glass footer
   let lanyard = null;
   portrait.addEventListener("change", () => lanyard?.set(fit()));
   // built just before Contact scrolls in, hanging still (no drop-in), so it's simply there when you arrive
