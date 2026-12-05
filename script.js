@@ -279,24 +279,16 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
       scale: 0.65, rotation: 6, y: 0, ease: "power1.out", // no downward drift: it leaves at scroll speed
       scrollTrigger: { trigger: ".about-inner", start: "top top", end: "bottom top", scrub: 0.6, invalidateOnRefresh: true },
     });
-    // Work: each line of the title rolls over a drum as it passes through the screen (after the "What I've done"
-    // heading on gouravv015.github.io/masihuddin-portfolio): it comes up from below tipped back, faces you in the
-    // middle, and tips away over the top
-    const titleLines = [...document.querySelectorAll(".work-title span")];
-    let titleOn = false, titleTop = NaN;
-    ScrollTrigger.create({ trigger: ".work-title", start: "top bottom", end: "bottom top", onToggle: (st) => (titleOn = st.isActive) });
-    gsap.ticker.add(() => {
-      if (!titleOn) return;
-      const top = titleLines[0].parentElement.getBoundingClientRect().top;
-      if (top === titleTop) return;
-      titleTop = top;
-      const R = innerHeight * 0.62; // the drum's radius
-      titleLines.forEach((el) => {
-        const d = top + el.offsetTop + el.offsetHeight / 2 - innerHeight / 2, n = d / R, a = gsap.utils.clamp(-1.55, 1.55, n);
-        el.style.transform = `perspective(1200px) translate3d(0, ${(R * Math.sin(a) - d).toFixed(1)}px, ${(R * Math.cos(a) - R).toFixed(1)}px) rotateX(${(-a).toFixed(4)}rad)`;
-        el.style.opacity = Math.abs(n) > 1.5 ? "0" : (0.35 + 0.65 * Math.cos(a)).toFixed(3);
-      });
-    });
+    // Work: the title's screen is held while scrolling slides its lines apart: the first line off to the right,
+    // the middle one half as far, the last off to the left (gouravv015.github.io/masihuddin-portfolio "What I bring")
+    const [l1, l2, l3] = document.querySelectorAll(".work-title span");
+    const away = (el, dir) => { // distance that takes the line off that side of the screen, plus a fifth of its width
+      const r = el.getBoundingClientRect(), left = r.left - (Number(gsap.getProperty(el, "x")) || 0);
+      return dir > 0 ? innerWidth - (left + r.width) + r.width * 0.2 : -(left + r.width * 0.2);
+    };
+    gsap.timeline({ defaults: { ease: "none", force3D: true },
+      scrollTrigger: { trigger: ".work-intro", start: "top top", end: () => `+=${innerHeight * 1.5}`, pin: true, scrub: true, invalidateOnRefresh: true } })
+      .to(l1, { x: () => away(l1, 1) }, 0).to(l2, { x: () => away(l1, 1) / 2 }, 0).to(l3, { x: () => away(l3, -1) }, 0);
     // after a re-measure GSAP can keep a stale frame: nudge so it redraws at its trigger's real progress
     ScrollTrigger.addEventListener("refresh", () => { const p = aboutOut.scrollTrigger.progress; aboutOut.progress(p > 0.5 ? p - 0.01 : p + 0.01).progress(p); });
   } else { // CDN didn't load: same effect straight off native scroll
