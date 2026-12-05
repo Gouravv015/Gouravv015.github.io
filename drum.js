@@ -264,6 +264,7 @@ if (section && window.ScrollTrigger) {
   const openCase = (i) => {
     const p = projects[i], c = p.case, k = order.indexOf(i), next = projects[order[(k + 1) % order.length]];
     at = k;
+    dlg.style.cssText = borderGlowVars(p); // Border Glow's colours (as on the contact tiles), inherited by the cards
     dlg.style.setProperty("--cc", p.color);
     dlg.style.setProperty("--cc-soft", tint(p.color, 0.35));
     dlg.querySelector(".case__n").textContent = two(k + 1);
@@ -272,22 +273,22 @@ if (section && window.ScrollTrigger) {
     const impact = (c.impact || []).map((x) => `
       <div class="case__ba">
         <div class="case__ba-nums">
-          <div class="case__ba-was"><small>Before</small><b data-count="${x.before}">${x.before}</b><i>${esc(x.unit)}</i></div>
+          <div class="case__ba-was"><small>Before</small><b data-num="${x.before}">${x.before}</b><i>${esc(x.unit)}</i></div>
           <span class="case__ba-arrow" aria-hidden="true">→</span>
-          <div class="case__ba-now"><small>After</small><b data-count="${x.after}">${x.after}</b><i>${esc(x.unit)}</i></div>
-          <span class="case__ba-delta">+${x.after - x.before} pts</span>
+          <div class="case__ba-now"><small>After</small><b data-num="${x.after}">${x.after}</b><i>${esc(x.unit)}</i></div>
+          <span class="case__ba-delta" data-num="+${x.after - x.before} pts">+${x.after - x.before} pts</span>
         </div>
         <p class="case__ba-label">${esc(x.label)}</p>
         <div class="case__bars">
-          <span>Before</span><div class="case__track"><i style="--v:${x.before / 100}"></i></div><em>${x.before}${esc(x.unit)}</em>
-          <span>After</span><div class="case__track is-now"><i style="--v:${x.after / 100}"></i></div><em>${x.after}${esc(x.unit)}</em>
+          <span>Before</span><div class="case__track"><i style="--v:${x.before / 100}"></i></div><em data-num="${x.before}${esc(x.unit)}">${x.before}${esc(x.unit)}</em>
+          <span>After</span><div class="case__track is-now"><i style="--v:${x.after / 100}"></i></div><em data-num="${x.after}${esc(x.unit)}">${x.after}${esc(x.unit)}</em>
         </div>
       </div>`).join("");
-    const tiles = [...(c.stats || []).map(([v, l]) => `<div class="case__tile"><b>${esc(v)}</b><span>${esc(l)}</span></div>`),
-      ...(c.facts || []).map((f) => `<div class="case__tile is-fact"><span>${esc(f)}</span></div>`)].join("");
+    const tiles = [...(c.stats || []).map(([v, l]) => `<div class="case__tile border-glow-card"><span class="edge-light" aria-hidden="true"></span><b data-num="${esc(v)}">${esc(v)}</b><span>${esc(l)}</span></div>`),
+      ...(c.facts || []).map((f) => `<div class="case__tile is-fact border-glow-card"><span class="edge-light" aria-hidden="true"></span><i class="case__dot" aria-hidden="true"></i><span>${esc(f)}</span></div>`)].join("");
     body.innerHTML = `
       <header class="case__hero">
-        <p class="case__tag">${two(k + 1)} — ${esc(p.tag)}</p>
+        <p class="case__tag" data-num="${two(k + 1)} — ${esc(p.tag)}">${two(k + 1)} — ${esc(p.tag)}</p>
         <h2 class="case__t">${esc(p.title)}</h2>
         <p class="case__lead">${esc(p.blurb)}</p>
         <dl class="case__meta">${meta.map(([d, v]) => `<div><dt>${d}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
@@ -295,13 +296,13 @@ if (section && window.ScrollTrigger) {
       ${impact || tiles ? `<section class="case__sec">${impact ? label("Before → After") + impact : label("At a glance")}${tiles ? `<div class="case__tiles">${tiles}</div>` : ""}</section>` : ""}
       <section class="case__sec">${label("The problem")}<p class="case__prose">${esc(c.context)}</p></section>
       <section class="case__sec">${label(c.role === "PERSONAL PROJECT" ? "What Akhil is building" : "What Akhil built")}
-        <ol class="case__built">${c.built.map((b, n) => `<li><span>${two(n + 1)}</span><p>${esc(b)}</p></li>`).join("")}</ol></section>
+        <ol class="case__built">${c.built.map((b, n) => `<li class="border-glow-card"><span class="edge-light" aria-hidden="true"></span><span data-num="${two(n + 1)}">${two(n + 1)}</span><p>${esc(b)}</p></li>`).join("")}</ol></section>
       <section class="case__sec">${label("Stack")}<ul class="case__stack">${c.stack.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></section>
       ${p.links.length || c.linkNote ? `<section class="case__sec">${label("Links")}
         ${p.links.length ? `<div class="case__links">${p.links.map(([l, u]) => `<a class="pill" href="${esc(u)}" target="_blank" rel="noopener">${pill(`${esc(l)} ↗`)}</a>`).join("")}</div>` : ""}
         ${c.linkNote ? `<p class="case__note">${esc(c.linkNote)}</p>` : ""}</section>` : ""}
-      <button type="button" class="case__next" data-step="1" style="--nc:${next.color}">
-        <small>Next case · ${two(((k + 1) % order.length) + 1)}</small><strong>${esc(next.title)}</strong><span aria-hidden="true">→</span>
+      <button type="button" class="case__next border-glow-card" data-step="1" style="--nc:${next.color}"><span class="edge-light" aria-hidden="true"></span><span class="case__next-fill" aria-hidden="true"></span>
+        <small>Next case · ${two(((k + 1) % order.length) + 1)}</small><strong>${esc(next.title)}</strong><span class="case__next-arrow" aria-hidden="true">→</span>
       </button>`;
     body.scrollTop = 0;
     bar.style.transform = "scaleX(0)";
@@ -314,18 +315,33 @@ if (section && window.ScrollTrigger) {
     io?.disconnect();
     const secs = body.querySelectorAll(".case__hero > *, .case__sec, .case__next");
     if (reduced || !window.gsap) { secs.forEach((s) => s.classList.add("is-in")); return; }
+    body.querySelectorAll(".case__hero [data-num]").forEach((el) => countUp(el, 0.5));
     gsap.fromTo(body.querySelectorAll(".case__hero > *"), { y: 28, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, stagger: 0.07, ease: "expo.out", clearProps: "transform" });
     io = new IntersectionObserver((es) => es.forEach((e) => {
       if (!e.isIntersecting) return;
       io.unobserve(e.target);
       e.target.classList.add("is-in");
-      e.target.querySelectorAll("[data-count]").forEach((el) => {
-        const o = { v: 0 };
-        gsap.to(o, { v: +el.dataset.count, duration: 1.4, ease: "power3.out", onUpdate: () => (el.textContent = Math.round(o.v)) });
-      });
+      e.target.querySelectorAll("[data-num]").forEach(countUp);
     }), { root: body, threshold: 0.2 });
     body.querySelectorAll(".case__sec, .case__next").forEach((s) => io.observe(s));
   }
+  function countUp(el, delay = 0.15) {
+    const end = el.dataset.num, o = { t: 0 };
+    gsap.fromTo(el, { yPercent: 40, opacity: 0, filter: "blur(6px)" }, { yPercent: 0, opacity: 1, filter: "blur(0px)", duration: 0.9, delay, ease: "expo.out", clearProps: "filter,transform" });
+    gsap.to(o, { t: 1, duration: 1.6, delay, ease: "power3.out", onUpdate: () => {
+      el.textContent = end.replace(/\d+/g, (d) => String(Math.round(+d * o.t)).padStart(d.length, "0"));
+    } });
+  }
+  // Border Glow: the border lights up in a cone toward the pointer (same maths as the contact tiles)
+  body.addEventListener("pointermove", (e) => {
+    const c = e.target.closest?.(".border-glow-card");
+    if (!c) return;
+    const r = c.getBoundingClientRect(), cx = r.width / 2, cy = r.height / 2, dx = e.clientX - r.left - cx, dy = e.clientY - r.top - cy;
+    const kx = dx ? cx / Math.abs(dx) : Infinity, ky = dy ? cy / Math.abs(dy) : Infinity;
+    let ang = Math.atan2(dy, dx) * (180 / Math.PI) + 90; if (ang < 0) ang += 360;
+    c.style.setProperty("--edge-proximity", (Math.min(Math.max(1 / Math.min(kx, ky), 0), 1) * 100).toFixed(2));
+    c.style.setProperty("--cursor-angle", `${ang.toFixed(2)}deg`);
+  });
   body.addEventListener("scroll", () => {
     const m = body.scrollHeight - body.clientHeight;
     bar.style.transform = `scaleX(${m > 0 ? body.scrollTop / m : 1})`;
