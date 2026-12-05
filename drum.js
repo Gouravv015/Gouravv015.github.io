@@ -253,25 +253,91 @@ if (section && window.ScrollTrigger) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const lenis = window.lenis;
   const dlg = document.getElementById("case");
+  // the case study: a full-screen panel. A top bar (count, prev/next, close, reading progress), a hero in the
+  // project's colour, then Before → After, the problem, what was built, the stack, links, and the next case.
+  const order = projects.map((p, i) => i).filter((i) => !projects[i].noCase);
+  const body = dlg.querySelector(".case__body"), bar = dlg.querySelector(".case__progress");
+  const two = (n) => String(n).padStart(2, "0");
+  let at = 0;
+  const status = (p) => /IN PROGRESS/.test(p.note) ? "In progress" : p.links.some(([l]) => l === "LIVE DEMO") ? "Live demo" : "Shipped";
+  const label = (t) => `<p class="case__label"><span aria-hidden="true"></span>${t}</p>`;
   const openCase = (i) => {
-    const p = projects[i], c = p.case, esc = (t) => String(t).replace(/[&<>"]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[m]);
-    const nums = [...(c.impact || []).map((x) => [`${x.before}${x.unit} → ${x.after}${x.unit}`, x.label]), ...(c.stats || [])];
-    dlg.querySelector(".case__body").innerHTML = `
-      <p class="case__k">${esc(p.note)} · ${esc(c.role)}</p>
-      <h2 class="case__t">${esc(p.title)}</h2>
-      <p class="case__lead">${esc(c.context)}</p>
-      ${nums.length ? `<dl class="case__nums">${nums.map(([v, l]) => `<div><dt>${esc(l)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
-      ${c.facts ? `<ul class="case__facts">${c.facts.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}
-      <h3>What was built</h3><ul class="case__built">${c.built.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>
-      <h3>Stack</h3><ul class="case__stack">${c.stack.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
-      ${p.links.length ? `<div class="case__links">${p.links.map(([l, u]) => `<a class="pill" href="${esc(u)}" target="_blank" rel="noopener">${pill(`${esc(l)} ↗`)}</a>`).join("")}</div>` : ""}
-      ${c.linkNote ? `<p class="case__note">${esc(c.linkNote)}</p>` : ""}`;
-    dlg.querySelector(".case__body").scrollTop = 0;
-    lenis?.stop();
-    dlg.showModal();
+    const p = projects[i], c = p.case, k = order.indexOf(i), next = projects[order[(k + 1) % order.length]];
+    at = k;
+    dlg.style.setProperty("--cc", p.color);
+    dlg.style.setProperty("--cc-soft", tint(p.color, 0.35));
+    dlg.querySelector(".case__n").textContent = two(k + 1);
+    dlg.querySelector(".case__of").textContent = two(order.length);
+    const meta = [["Role", c.role], ["Where", p.note], ["Status", status(p)], ["Stack", `${c.stack.length} tools`]];
+    const impact = (c.impact || []).map((x) => `
+      <div class="case__ba">
+        <div class="case__ba-nums">
+          <div class="case__ba-was"><small>Before</small><b data-count="${x.before}">${x.before}</b><i>${esc(x.unit)}</i></div>
+          <span class="case__ba-arrow" aria-hidden="true">→</span>
+          <div class="case__ba-now"><small>After</small><b data-count="${x.after}">${x.after}</b><i>${esc(x.unit)}</i></div>
+          <span class="case__ba-delta">+${x.after - x.before} pts</span>
+        </div>
+        <p class="case__ba-label">${esc(x.label)}</p>
+        <div class="case__bars">
+          <span>Before</span><div class="case__track"><i style="--v:${x.before / 100}"></i></div><em>${x.before}${esc(x.unit)}</em>
+          <span>After</span><div class="case__track is-now"><i style="--v:${x.after / 100}"></i></div><em>${x.after}${esc(x.unit)}</em>
+        </div>
+      </div>`).join("");
+    const tiles = [...(c.stats || []).map(([v, l]) => `<div class="case__tile"><b>${esc(v)}</b><span>${esc(l)}</span></div>`),
+      ...(c.facts || []).map((f) => `<div class="case__tile is-fact"><span>${esc(f)}</span></div>`)].join("");
+    body.innerHTML = `
+      <header class="case__hero">
+        <p class="case__tag">${two(k + 1)} — ${esc(p.tag)}</p>
+        <h2 class="case__t">${esc(p.title)}</h2>
+        <p class="case__lead">${esc(p.blurb)}</p>
+        <dl class="case__meta">${meta.map(([d, v]) => `<div><dt>${d}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+      </header>
+      ${impact || tiles ? `<section class="case__sec">${impact ? label("Before → After") + impact : label("At a glance")}${tiles ? `<div class="case__tiles">${tiles}</div>` : ""}</section>` : ""}
+      <section class="case__sec">${label("The problem")}<p class="case__prose">${esc(c.context)}</p></section>
+      <section class="case__sec">${label(c.role === "PERSONAL PROJECT" ? "What Akhil is building" : "What Akhil built")}
+        <ol class="case__built">${c.built.map((b, n) => `<li><span>${two(n + 1)}</span><p>${esc(b)}</p></li>`).join("")}</ol></section>
+      <section class="case__sec">${label("Stack")}<ul class="case__stack">${c.stack.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></section>
+      ${p.links.length || c.linkNote ? `<section class="case__sec">${label("Links")}
+        ${p.links.length ? `<div class="case__links">${p.links.map(([l, u]) => `<a class="pill" href="${esc(u)}" target="_blank" rel="noopener">${pill(`${esc(l)} ↗`)}</a>`).join("")}</div>` : ""}
+        ${c.linkNote ? `<p class="case__note">${esc(c.linkNote)}</p>` : ""}</section>` : ""}
+      <button type="button" class="case__next" data-step="1" style="--nc:${next.color}">
+        <small>Next case · ${two(((k + 1) % order.length) + 1)}</small><strong>${esc(next.title)}</strong><span aria-hidden="true">→</span>
+      </button>`;
+    body.scrollTop = 0;
+    bar.style.transform = "scaleX(0)";
+    if (!dlg.open) { lenis?.stop(); dlg.showModal(); }
+    reveal();
   };
+  // entrance: hero lines rise in; each section, its bars and counters play as it scrolls into the panel
+  let io;
+  function reveal() {
+    io?.disconnect();
+    const secs = body.querySelectorAll(".case__hero > *, .case__sec, .case__next");
+    if (reduced || !window.gsap) { secs.forEach((s) => s.classList.add("is-in")); return; }
+    gsap.fromTo(body.querySelectorAll(".case__hero > *"), { y: 28, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, stagger: 0.07, ease: "expo.out", clearProps: "transform" });
+    io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      io.unobserve(e.target);
+      e.target.classList.add("is-in");
+      e.target.querySelectorAll("[data-count]").forEach((el) => {
+        const o = { v: 0 };
+        gsap.to(o, { v: +el.dataset.count, duration: 1.4, ease: "power3.out", onUpdate: () => (el.textContent = Math.round(o.v)) });
+      });
+    }), { root: body, threshold: 0.2 });
+    body.querySelectorAll(".case__sec, .case__next").forEach((s) => io.observe(s));
+  }
+  body.addEventListener("scroll", () => {
+    const m = body.scrollHeight - body.clientHeight;
+    bar.style.transform = `scaleX(${m > 0 ? body.scrollTop / m : 1})`;
+  }, { passive: true });
+  dlg.addEventListener("click", (e) => {
+    const s = e.target.closest("[data-step]");
+    if (s) openCase(order[(at + +s.dataset.step + order.length) % order.length]);
+  });
+  dlg.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") openCase(order[(at + (e.key === "ArrowRight" ? 1 : -1) + order.length) % order.length]);
+  });
   dlg.addEventListener("close", () => lenis?.start());
-  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); }); // click outside the panel
   const start = () => initWork(section, {
     reduced, lenis, openCase,
     scrollTo: (y) => (lenis ? lenis.scrollTo(y, { duration: 1 }) : scrollTo({ top: y, behavior: "smooth" })),
