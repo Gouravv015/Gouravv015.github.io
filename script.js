@@ -279,24 +279,26 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
       scale: 0.65, rotation: 6, y: 0, ease: "power1.out", // no downward drift: it leaves at scroll speed
       scrollTrigger: { trigger: ".about-inner", start: "top top", end: "bottom top", scrub: 0.6, invalidateOnRefresh: true },
     });
-    // Work: the title arrives blown up so its first line ("THINGS I'VE") spans the screen exactly edge to
-    // edge, centred; once its screen is in place, scrolling on shrinks it down to its real size
-    const firstLine = document.querySelector(".work-title span");
-    const workTitle = document.querySelector(".work-title");
-    const lineMid = () => firstLine.offsetTop + firstLine.offsetHeight / 2; // first line's centre inside the title
-    const workIn = gsap.fromTo(workTitle, {
-      // scaled around the first line's centre, and nudged down so that line sits in the middle of the screen
-      transformOrigin: () => `50% ${lineMid()}px`,
-      scale: () => document.documentElement.clientWidth / firstLine.offsetWidth,
-      y: () => workTitle.offsetHeight / 2 - lineMid(),
-    }, {
-      scale: 1, y: 0, ease: "power2.out",
-      scrollTrigger: { trigger: ".work-intro", start: "top top", end: "+=100%", pin: true, scrub: 0.4, invalidateOnRefresh: true },
+    // Work: each line of the title rolls over a drum as it passes through the screen (after the "What I've done"
+    // heading on gouravv015.github.io/masihuddin-portfolio): it comes up from below tipped back, faces you in the
+    // middle, and tips away over the top
+    const titleLines = [...document.querySelectorAll(".work-title span")];
+    let titleOn = false, titleTop = NaN;
+    ScrollTrigger.create({ trigger: ".work-title", start: "top bottom", end: "bottom top", onToggle: (st) => (titleOn = st.isActive) });
+    gsap.ticker.add(() => {
+      if (!titleOn) return;
+      const top = titleLines[0].parentElement.getBoundingClientRect().top;
+      if (top === titleTop) return;
+      titleTop = top;
+      const R = innerHeight * 0.62; // the drum's radius
+      titleLines.forEach((el) => {
+        const d = top + el.offsetTop + el.offsetHeight / 2 - innerHeight / 2, n = d / R, a = gsap.utils.clamp(-1.55, 1.55, n);
+        el.style.transform = `perspective(1200px) translate3d(0, ${(R * Math.sin(a) - d).toFixed(1)}px, ${(R * Math.cos(a) - R).toFixed(1)}px) rotateX(${(-a).toFixed(4)}rad)`;
+        el.style.opacity = Math.abs(n) > 1.5 ? "0" : (0.35 + 0.65 * Math.cos(a)).toFixed(3);
+      });
     });
-    // after a re-measure GSAP can keep a stale frame: nudge so each redraws at its trigger's real progress
-    ScrollTrigger.addEventListener("refresh", () => {
-      for (const anim of [aboutOut, workIn]) { const p = anim.scrollTrigger.progress; anim.progress(p > 0.5 ? p - 0.01 : p + 0.01).progress(p); }
-    });
+    // after a re-measure GSAP can keep a stale frame: nudge so it redraws at its trigger's real progress
+    ScrollTrigger.addEventListener("refresh", () => { const p = aboutOut.scrollTrigger.progress; aboutOut.progress(p > 0.5 ? p - 0.01 : p + 0.01).progress(p); });
   } else { // CDN didn't load: same effect straight off native scroll
     addEventListener("scroll", update, { passive: true }); addEventListener("resize", update); update();
   }
