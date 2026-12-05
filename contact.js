@@ -15,8 +15,10 @@ if (holder) {
   const portrait = matchMedia("(max-aspect-ratio: 1/1)");
   // the strap starts at a retractable badge reel (lanyard.js holder), brought down on screen so it shows
   // (a bigger card; the reel can sit partly above the top edge)
-  const fit = () => (portrait.matches ? { anchor: "center", size: 0.36, strapLength: 0.1, holder: true, anchorTop: 0.1 }
-    : { anchor: "right", size: 0.6, strapLength: 0.22, holder: true, anchorTop: 0.12 });
+  // the whole reel shows, below the navbar: it stands ~0.86 units above the strap's top, i.e. ~19% (desktop) / 12%
+  // (phone) of the view at these sizes, plus the nav's height
+  const fit = () => (portrait.matches ? { anchor: "center", size: 0.3, strapLength: 0, holder: true, anchorTop: 0.22 }
+    : { anchor: "right", size: 0.5, strapLength: 0, holder: true, anchorTop: 0.32 });
   let lanyard = null, away = false, backTimers = false;
   portrait.addEventListener("change", () => lanyard?.set(fit()));
   new IntersectionObserver(([e]) => {
