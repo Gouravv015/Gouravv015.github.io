@@ -782,8 +782,8 @@ img { -webkit-user-drag: none; }
 @media (max-width: 700px) { .book { --pw: min(47vw, 62svh); } }
 
 /* ---------- Contact: dithered 3D head + lanyard ID card (contact.js) ---------- */
-.contact3d { position: relative; height: 100svh; min-height: 560px; overflow: hidden; }
-.contact3d__lanyard { position: absolute; inset: 0; overflow: hidden; }
+.contact3d { position: relative; height: 100svh; min-height: 560px; overflow-x: clip; } /* no clip at the top: the card's canvas reaches up past it */
+.contact3d__lanyard { position: absolute; inset: -30% 0 0; overflow: hidden; } /* 30% = EXTEND in contact.js */
 .lanyard-canvas { display: block; width: 100%; height: 100%; }
 /* the four links: a 2x2 grid of Shader Cards (contact-flames.js) on the left, the lanyard card on the right (on
    portrait screens the grid sits under the card). Each tile: the brand's logo and an arrow on top, the name and

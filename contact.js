@@ -17,8 +17,13 @@ if (holder) {
   // (a bigger card; the reel can sit partly above the top edge)
   // the whole reel shows, below the navbar: it stands ~0.86 units above the strap's top, i.e. ~19% (desktop) / 12%
   // (phone) of the view at these sizes, plus the nav's height
-  const fit = () => (portrait.matches ? { anchor: "center", size: 0.3, strapLength: 0, holder: true, anchorTop: 0.22 }
-    : { anchor: "right", size: 0.5, strapLength: 0, holder: true, anchorTop: 0.16 }); // the card level with the four tiles; the reel goes up behind the nav
+  // the canvas reaches UP past the section's top by EXTEND (style.css .contact3d__lanyard), so the reel is never cut off
+  // at the section's edge while Contact scrolls in. Sizes and positions below are given against the section and
+  // converted to the taller canvas, so the card looks exactly as before.
+  const EXTEND = 0.3;
+  const onCanvas = (o) => ({ ...o, size: o.size / (1 + EXTEND), anchorTop: (EXTEND + o.anchorTop) / (1 + EXTEND) });
+  const fit = () => onCanvas(portrait.matches ? { anchor: "center", size: 0.3, strapLength: 0, holder: true, anchorTop: 0.22 }
+    : { anchor: "right", size: 0.5, strapLength: 0, holder: true, anchorTop: 0.16 }); // the card level with the four tiles
   let lanyard = null;
   portrait.addEventListener("change", () => lanyard?.set(fit()));
   // built just before Contact scrolls in, hanging still (no drop-in), so it's simply there when you arrive
