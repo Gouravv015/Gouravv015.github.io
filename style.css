@@ -199,7 +199,7 @@ a { color: inherit; }
 .work-title span:nth-child(3) { color: #6f6f6f; }
 
 /* Project drum (drum.js, after Gouravv015/akhil-portfolio): a tall track whose sticky screen holds the WebGL drum */
-.drum { height: 900vh; position: relative; } /* 7 cards, plus a hold on the last one before the page moves on */
+.drum { height: 700vh; position: relative; } /* 7 cards, plus a hold on the last one before the page moves on */
 .drum-pin { position: sticky; top: 0; height: 100vh; overflow: hidden; }
 
 .work-3d { position: absolute; inset: 0; }
@@ -621,7 +621,7 @@ a { color: inherit; }
 }
 
 /* ---------- Things that fuel me: an old leather-bound book (fuel.js) ---------- */
-.fuel { position: relative; z-index: 2; height: 640svh; } /* scroll room for: rise in, open, a long look (and a play with the stickers), close, leave */
+.fuel { position: relative; z-index: 2; height: 440svh; } /* held while it opens, gets a long look (and a play with the stickers) and closes; it rises in and leaves as the screens scroll */
 .fuel__stage { position: sticky; top: 0; height: 100svh; display: grid; place-items: center; perspective: 1800px; } /* no overflow clip: the book can rise in over Journey and leave over Contact without being cut */
 .book-anim { will-change: transform; } /* anime.js owns this wrapper (drop in / throw out); GSAP owns .book inside it */
 .book {

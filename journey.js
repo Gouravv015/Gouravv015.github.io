@@ -55,7 +55,7 @@
         defaults: { ease: "none" },
         scrollTrigger: {
           trigger: stage, start: "top top",
-          end: () => `+=${innerHeight * (marks.length * 0.7 + 0.4)}`,
+          end: () => `+=${innerHeight * (marks.length * 0.55 + 0.3)}`,
           pin: true, scrub: 0.6, // the line trails the scroll a touch, so drawing and retracting both glide
           // no invalidateOnRefresh: none of the tweens depend on layout, and re-recording their start values on a
           // refresh (fonts, the loader, a reload partway down) could capture "every chapter shown" as the start,

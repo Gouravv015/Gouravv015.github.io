@@ -19,26 +19,24 @@ if (holder) {
   // (phone) of the view at these sizes, plus the nav's height
   const fit = () => (portrait.matches ? { anchor: "center", size: 0.3, strapLength: 0, holder: true, anchorTop: 0.22 }
     : { anchor: "right", size: 0.5, strapLength: 0, holder: true, anchorTop: 0.32 });
-  let lanyard = null, away = false, backTimers = false;
+  let lanyard = null;
   portrait.addEventListener("change", () => lanyard?.set(fit()));
-  new IntersectionObserver(([e]) => {
-    if (e.intersectionRatio >= 0.85) {
-      if (!lanyard) lanyard = createLanyard(holder, {
-        ...fit(),
+  // built just before Contact scrolls in, hanging still (no drop-in), so it's simply there when you arrive
+  new IntersectionObserver(([e], io) => {
+    if (e.isIntersecting) {
+      io.disconnect();
+      lanyard = createLanyard(holder, {
+        ...fit(), intro: false, breeze: 0, // hangs still and settles, so it stops rendering until touched
         frontImage: "assets/about-portrait.webp", // Akhil's photo across the whole front
         cardColor: "#141414", // the card's edge: dark, so there's no light rim round the photo
         button: { label: "SEND A MESSAGE →", onClick: () => window.openMessage?.("akhil") /* the message form (msg.js), to Akhil's inbox */ },
         paintBack, backLogo: BACK_LOGO, backPanel: { ...WEATHER, paint: paintWeather }, // the back: where he works now (card-back.js), the weather card raised in 3D
       });
-      if (!backTimers) { // keep the back's clock and weather current
-        backTimers = true;
-        const redraw = () => lanyard.repaint();
-        loadWeather(redraw);
-        setInterval(redraw, 30000);
-        setInterval(() => loadWeather(redraw), 10 * 60000);
-      }
-      else if (away) lanyard.replay();
-      away = false;
-    } else if (!e.isIntersecting) away = true;
-  }, { threshold: [0, 0.85] }).observe(section);
+      // keep the back's clock and weather current
+      const redraw = () => lanyard.repaint();
+      loadWeather(redraw);
+      setInterval(redraw, 30000);
+      setInterval(() => loadWeather(redraw), 10 * 60000);
+    }
+  }, { rootMargin: "100% 0px" }).observe(section);
 }

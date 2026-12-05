@@ -1364,7 +1364,7 @@ export function createLanyard(container, options = {}) {
     const resize = () => {
       view.width = Math.max(1, container.clientWidth);
       view.height = Math.max(1, container.clientHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); // 1.5: sharp enough, far cheaper than 2
       renderer.setSize(view.width, view.height, false);
       apply();
       render();

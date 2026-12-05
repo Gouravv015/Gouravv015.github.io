@@ -287,7 +287,7 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
       return dir > 0 ? innerWidth - (left + r.width) + r.width * 0.2 : -(left + r.width * 0.2);
     };
     gsap.timeline({ defaults: { ease: "none", force3D: true },
-      scrollTrigger: { trigger: ".work-intro", start: "top top", end: () => `+=${innerHeight * 1.5}`, pin: true, scrub: true, invalidateOnRefresh: true } })
+      scrollTrigger: { trigger: ".work-intro", start: "top top", end: () => `+=${innerHeight * 1.2}`, pin: true, scrub: true, invalidateOnRefresh: true } })
       .to(l1, { x: () => away(l1, 1) }, 0).to(l2, { x: () => away(l1, 1) / 2 }, 0).to(l3, { x: () => away(l3, -1) }, 0);
     // after a re-measure GSAP can keep a stale frame: nudge so it redraws at its trigger's real progress
     ScrollTrigger.addEventListener("refresh", () => { const p = aboutOut.scrollTrigger.progress; aboutOut.progress(p > 0.5 ? p - 0.01 : p + 0.01).progress(p); });

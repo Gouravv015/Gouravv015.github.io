@@ -87,7 +87,7 @@ if (book) {
     const tl = gsap.timeline({
       defaults: { ease: "none" },
       // runs between the entry and the exit (each takes one screen of scroll while the stage is held)
-      scrollTrigger: { trigger: section, start: "top -100%", end: "bottom 200%", scrub: 0.6, invalidateOnRefresh: true },
+      scrollTrigger: { trigger: section, start: "top top", end: "bottom bottom", scrub: 0.6, invalidateOnRefresh: true },
     });
     const TURN = 1, OPEN_FOR = 2.2;
     const turn = (leaf, at, from, slide) => { // turn a leaf over the spine onto the left, sliding the book by `slide`
@@ -165,10 +165,10 @@ if (book) {
     gsap.fromTo(wrap,
       { y: () => off(), rotationX: 40, rotation: -14, scale: 0.85 },
       { y: 0, rotationX: 0, rotation: 0, scale: 1, ease: "power2.out",
-        scrollTrigger: { trigger: section, start: "top top", end: "top -100%", scrub: 1.2, invalidateOnRefresh: true } });
+        scrollTrigger: { trigger: section, start: "top bottom", end: "top top", scrub: 1.2, invalidateOnRefresh: true } });
     gsap.fromTo(wrap,
       { y: 0, rotationX: 0, rotation: 0, scale: 1 },
       { y: () => -off(), rotationX: -36, rotation: 12, scale: 0.85, ease: "power2.in", immediateRender: false,
-        scrollTrigger: { trigger: section, start: "bottom 200%", end: "bottom bottom", scrub: 1.2, invalidateOnRefresh: true } });
+        scrollTrigger: { trigger: section, start: "bottom bottom", end: "bottom top", scrub: 1.2, invalidateOnRefresh: true } });
   }
 }
