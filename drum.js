@@ -315,20 +315,21 @@ if (section && window.ScrollTrigger) {
     io?.disconnect();
     const secs = body.querySelectorAll(".case__hero > *, .case__sec, .case__next");
     if (reduced || !window.gsap) { secs.forEach((s) => s.classList.add("is-in")); return; }
-    body.querySelectorAll(".case__hero [data-num]").forEach((el) => countUp(el, 0.5));
-    gsap.fromTo(body.querySelectorAll(".case__hero > *"), { y: 28, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, stagger: 0.07, ease: "expo.out", clearProps: "transform" });
+    body.querySelectorAll(".case__hero [data-num]").forEach((el) => countUp(el));
+    gsap.fromTo(body.querySelectorAll(".case__hero > *"), { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, stagger: 0.05, ease: "expo.out", clearProps: "transform" });
     io = new IntersectionObserver((es) => es.forEach((e) => {
       if (!e.isIntersecting) return;
       io.unobserve(e.target);
       e.target.classList.add("is-in");
       e.target.querySelectorAll("[data-num]").forEach(countUp);
-    }), { root: body, threshold: 0.2 });
+    }), { root: body, threshold: 0, rootMargin: "0px 0px 10% 0px" }); // starts as soon as a section reaches the edge, a little before
     body.querySelectorAll(".case__sec, .case__next").forEach((s) => io.observe(s));
   }
-  function countUp(el, delay = 0.15) {
-    const end = el.dataset.num, o = { t: 0 };
-    gsap.fromTo(el, { yPercent: 40, opacity: 0, filter: "blur(6px)" }, { yPercent: 0, opacity: 1, filter: "blur(0px)", duration: 0.9, delay, ease: "expo.out", clearProps: "filter,transform" });
-    gsap.to(o, { t: 1, duration: 1.6, delay, ease: "power3.out", onUpdate: () => {
+  // numbers are on screen at once and run up to their value in under a second (no hidden wait, no blur)
+  function countUp(el) {
+    const end = el.dataset.num, o = { t: 0.15 };
+    gsap.fromTo(el, { yPercent: 20 }, { yPercent: 0, duration: 0.5, ease: "expo.out", clearProps: "transform" });
+    gsap.to(o, { t: 1, duration: 0.85, ease: "power3.out", onUpdate: () => {
       el.textContent = end.replace(/\d+/g, (d) => String(Math.round(+d * o.t)).padStart(d.length, "0"));
     } });
   }
