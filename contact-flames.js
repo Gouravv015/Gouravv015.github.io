@@ -13,7 +13,7 @@ precision highp float;
 uniform vec2 uRes;
 uniform float uTime, uRise, uSeed, uSize, uLean; // uLean: <0 the flame piles up on the left, >0 on the right
 uniform vec3 uMouse; // xy: the pointer in pixels (bottom-left origin), z: 0..1 how present it is
-uniform vec3 uColor, uHi, uBg;
+uniform vec3 uColor, uHi;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
@@ -47,7 +47,7 @@ void main() {
   col += (hash(gl_FragCoord.xy + fract(t) * 91.0) - 0.5) * 0.09 * fill;     // grain
   col *= 1.0 - smoothstep(0.38, 0.7, uv.y);               // fade toward the top: the text lives there
   col = 1.0 - exp(-col * 1.3);                              // soft roll-off instead of clipping to flat colour
-  gl_FragColor = vec4(uBg + col * (1.0 - uBg), 1.0);
+  gl_FragColor = vec4(col, max(col.r, max(col.g, col.b))); // light only (premultiplied): the glass tile shows round it
 }`;
 const VERT = "attribute vec2 a; void main() { gl_Position = vec4(a, 0.0, 1.0); }";
 
@@ -61,7 +61,7 @@ function borderGlowVars(hexColor) {
   h = Math.round((h * 60 + 360) % 360);
   const sat = d ? 90 : 0, lum = 72;
   const tint = (k) => "#" + hex(hexColor).map((v) => Math.round((v + (1 - v) * k) * 255).toString(16).padStart(2, "0")).join("");
-  const vars = { "--card-bg": "#16161a", "--edge-sensitivity": 30, "--border-radius": "12px", "--glow-padding": "40px", "--cone-spread": 25, "--fill-opacity": 0.5 };
+  const vars = { "--card-bg": "rgba(22, 22, 26, .42)", /* frosted glass, as the footer */ "--edge-sensitivity": 30, "--border-radius": "12px", "--glow-padding": "40px", "--cone-spread": 25, "--fill-opacity": 0.5 };
   ["", "-60", "-50", "-40", "-30", "-20", "-10"].forEach((k, i) => (vars[`--glow-color${k}`] = `hsl(${h}deg ${sat}% ${lum}% / ${[100, 60, 50, 40, 30, 20, 10][i]}%)`));
   const colors = [tint(0.35), tint(0.6), hexColor];
   const pos = ["80% 55%", "69% 34%", "8% 6%", "41% 38%", "86% 85%", "82% 18%", "51% 4%"], map = [0, 1, 2, 0, 1, 2, 1];
@@ -81,7 +81,7 @@ export function initFlames(section) {
     return { a, canvas: a.querySelector(".c-flame"), ctx: null, color, hi: color.map((v) => v + (1 - v) * 0.55), size: looks[i].size, lean: looks[i].lean, // a lighter tone for the edges; this tile's own (random) flame
        seed: Math.random() * 100, rise: 0, hover: 0, drawn: false, tiltX: 0, tiltY: 0 };
   });
-  const gl = document.createElement("canvas").getContext("webgl", { antialias: false, alpha: false, preserveDrawingBuffer: true });
+  const gl = document.createElement("canvas").getContext("webgl", { antialias: false, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
   if (!gl || !tiles.length) return; // no WebGL: the tiles stay plain dark cards
   const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
   const prog = gl.createProgram();
@@ -92,8 +92,7 @@ export function initFlames(section) {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  const u = Object.fromEntries(["uRes", "uTime", "uRise", "uSize", "uLean", "uSeed", "uColor", "uHi", "uBg", "uMouse"].map((n) => [n, gl.getUniformLocation(prog, n)]));
-  gl.uniform3f(u.uBg, 0.086, 0.086, 0.102); // the tile's #16161a
+  const u = Object.fromEntries(["uRes", "uTime", "uRise", "uSize", "uLean", "uSeed", "uColor", "uHi", "uMouse"].map((n) => [n, gl.getUniformLocation(prog, n)]));
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const dpr = Math.min(devicePixelRatio, LOW ? 1 : 1.5);
 
@@ -152,6 +151,7 @@ export function initFlames(section) {
       gl.uniform2f(u.uRes, w, h); gl.uniform1f(u.uTime, time); gl.uniform1f(u.uRise, tl.rise); gl.uniform1f(u.uSize, tl.size); gl.uniform1f(u.uLean, tl.lean); gl.uniform3f(u.uMouse, tl.mx || 0, tl.my || 0, tl.hover); gl.uniform1f(u.uSeed, tl.seed);
       gl.uniform3fv(u.uColor, tl.color); gl.uniform3fv(u.uHi, tl.hi);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      tl.ctx.clearRect(0, 0, w, h); // the flame has see-through parts now, so wipe the last frame first
       tl.ctx.drawImage(gl.canvas, 0, 0);
     }
   };
