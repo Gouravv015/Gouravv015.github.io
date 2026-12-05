@@ -302,23 +302,52 @@ document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
   }
 }
 
-// Nav: shrink into the compact pill once the page has scrolled a little; mark the section you're in; phone menu
+// Nav: shrink into the compact pill once the page has scrolled a little; phone menu; Pill Nav's fill size and the dot
+// under the section you're in (a spring, as in React Bits' Pill Nav: k 360, bounce 0.3)
 {
   const nav = document.getElementById("nav");
   if (nav) {
     const compact = () => nav.classList.toggle("is-compact", scrollY > 120);
     addEventListener("scroll", compact, { passive: true }); compact();
-    const toggle = nav.querySelector(".nav__toggle"), links = [...nav.querySelectorAll(".nav__link")];
+    const toggle = nav.querySelector(".nav__toggle"), pn = nav.querySelector(".pn"), links = [...nav.querySelectorAll(".pn__item")];
     const setOpen = (open) => { nav.classList.toggle("is-open", open); toggle.setAttribute("aria-expanded", open); };
     toggle.addEventListener("click", () => setOpen(!nav.classList.contains("is-open")));
     links.forEach((a) => a.addEventListener("click", () => setOpen(false)));
     addEventListener("keydown", (e) => { if (e.key === "Escape") setOpen(false); });
-    const byId = new Map(links.map((a) => [a.getAttribute("href").slice(1), a]));
+    // the hover fill: a circle just big enough to cover the pill from the middle of its bottom edge
+    const sizeFills = () => links.forEach((a) => a.parentElement.style.setProperty("--pn-fill", `${Math.ceil(2 * Math.sqrt((a.offsetWidth / 2) ** 2 + a.offsetHeight ** 2)) + 2}px`));
+    new ResizeObserver(sizeFills).observe(pn); sizeFills();
+    // the dot
+    const dot = nav.querySelector(".pn__dot"), dotState = { x: 0, v: 0, a: 0 };
+    let active = -1, raf = 0, last = 0;
+    const centre = () => (active < 0 ? null : links[active].parentElement.offsetLeft + links[active].offsetWidth / 2);
+    const tick = (now) => {
+      const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016); last = now;
+      const c = centre(), k = 360, bounce = 0.3;
+      if (c != null) {
+        if (dotState.a < 0.02) { dotState.x = c; dotState.v = 0; }
+        else for (let i = 0, n = Math.ceil(dt / (1 / 240)), h = dt / n; i < n; i++) { dotState.v += (-k * (dotState.x - c) - 2 * (1 - 0.5 * bounce) * Math.sqrt(k) * dotState.v) * h; dotState.x += dotState.v * h; }
+      }
+      dotState.a += ((c == null ? 0 : 1) - dotState.a) * (1 - Math.exp(-dt / 0.1));
+      const pull = Math.min(2.2, Math.abs(dotState.v) / 700);
+      dot.style.transform = `translate3d(${dotState.x}px, 0, 0) scaleX(${1 + pull})`; dot.style.opacity = dotState.a;
+      const busy = c == null ? dotState.a > 0.001 : Math.abs(dotState.x - c) > 0.05 || Math.abs(dotState.v) > 0.5 || dotState.a < 0.999;
+      raf = busy ? requestAnimationFrame(tick) : 0;
+    };
+    const kick = () => { if (!raf) { last = 0; raf = requestAnimationFrame(tick); } };
+    nav.addEventListener("transitionend", kick); // the bar resizing moves the items
+    links.forEach((a, i) => { // the dot turns dark while its item is hovered (the white fill covers it)
+      a.addEventListener("pointerenter", () => pn.toggleAttribute("data-dot-lit", i === active));
+      a.addEventListener("pointerleave", () => pn.removeAttribute("data-dot-lit"));
+    });
+    const byId = new Map(links.map((a, i) => [a.getAttribute("href").slice(1), i]));
     const io = new IntersectionObserver((entries) => entries.forEach((e) => {
       if (!e.isIntersecting) return;
-      links.forEach((a) => a.removeAttribute("aria-current"));
-      byId.get(e.target.id)?.setAttribute("aria-current", "true");
+      active = byId.get(e.target.id) ?? -1;
+      links.forEach((a, i) => (i === active ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+      kick();
     }), { rootMargin: "-45% 0px -50% 0px" });
     byId.forEach((_, id) => { const s = document.getElementById(id); if (s) io.observe(s); });
+    addEventListener("scroll", () => { if (scrollY < innerHeight * 0.5 && active !== -1) { active = -1; links.forEach((a) => a.removeAttribute("aria-current")); kick(); } }, { passive: true });
   }
 }
